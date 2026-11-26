@@ -197,6 +197,46 @@ Four claims, each with its own evidence column:
 Residue identity is the mirror image throughout: **0.9996** 20-way accuracy
 from a linear readout of 8 numbers, against 0.124 from the Ca trace.
 
+### 3a. Bottom line: which properties can we actually extract?
+
+The ladder above is about *difficulty*. This is the question underneath it:
+for each property, does `z` let us recover it, and does `z` add anything over
+what the backbone alone already tells us?
+
+| property | best without `z` | best using `z` | what `z` adds |
+|---|---|---|---|
+| **residue identity** | 0.124 (Ca trace) | **0.9996** | the whole thing — nothing else knows it |
+| **chi1 MAE** | 43.4° (type lookup) | **33.1°** | −10.3°, a 24% error cut |
+| **chi1 rotamer** | 0.567 (majority) | **0.797** | +0.23 |
+| **psi MAE** | 17.8° (Ca trace) | **6.7°** | −11.1°, a 62% error cut |
+| **secondary structure** | 0.839 (Ca trace) | **0.915** | +0.076 |
+| **burial** | 0.849 (Ca trace) | 0.865 | **+0.016 — essentially nothing** |
+
+So: **yes for everything about the side chain and the local backbone, no for
+solvent accessibility.** Side-chain state is where `z` is irreplaceable — the
+Ca trace cannot know it (rotamer 0.425, barely above chance), and `z` carries
+it. Backbone torsions and secondary structure are refinements: the Ca trace
+already does well, and `z` sharpens it, which makes sense because `z` supplies
+the N, C and O positions the trace omits. Burial is the clean negative, and it
+agrees with the clustering result in §3b (within-type lift 1.01) — exposure is
+a property of a residue's surroundings, and `z` encodes only the residue.
+
+**Three method choices are what make the information reachable**, and all three
+follow from the equivariance diagnosis rather than from trial and error:
+
+1. **Canonicalise the residue's backbone frame** — the biggest win available to
+   a *simple* readout: linear chi1 goes 58.6° → 37.0°, rotamer 0.460 → 0.733,
+   beating gradient boosting on the raw latent (§3c).
+2. **Supply the local Ca geometry** — gives the invariants a frame to be
+   measured against; psi 60.4° → 6.7°, Q3 0.581 → 0.915.
+3. **Use quadratic terms, not just linear** — the rotation-invariant functions
+   of an equivariant code are quadratic, so the 36 pairwise products are the
+   principled next rung: rotamer 0.466 → 0.561 with identity untouched.
+
+And the ceiling is the decoder: chi1 at **1.85°**, sequence recovery 1.000. No
+probe result here should be read as "the information is missing." Every number
+in this report measures *accessibility*, not content.
+
 ### 3b. Does the space *cluster* by biophysical property? Mostly no.
 
 This is the proposal's original Part A question, asked directly: for each
