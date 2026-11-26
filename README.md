@@ -1,0 +1,508 @@
+# Interpreting the latent space of La-Proteina
+
+La-Proteina generates all-atom protein structures by flow matching in a
+*partially latent* space: alpha-carbon positions stay explicit, while the
+sequence and every other heavy atom are compressed into an **8-dimensional
+per-residue latent `z`**. The paper shows a t-SNE of `z` clustering by amino-acid
+identity and a single-residue perturbation experiment, then stops. This project
+asks what else is in there, and — more importantly — *how it is arranged*.
+
+- Paper: [arXiv:2507.09466](https://arxiv.org/abs/2507.09466) (Geffner et al., NVIDIA)
+- Code: [NVIDIA-BioNeMo/la-proteina](https://github.com/NVIDIA-BioNeMo/la-proteina) (Apache 2.0; weights under NVIDIA Open Model License)
+
+## The framing that matters
+
+The autoencoder reconstructs all-atom structure at **~0.1 Å with perfect
+sequence recovery** from `(Ca, z)` alone. We reproduced this independently:
+**0.064 Å all-atom RMSD and 1.0000 sequence recovery** on a pLDDT-98 protein.
+
+That has a consequence which reshapes the project: `z` **must** contain residue
+identity and side-chain conformation. Demonstrating that a probe can read them
+out is an information-theoretic certainty, not a finding. So the questions here
+are about the *geometry* of the code:
+
+| | Question | Why it is not trivial |
+|---|---|---|
+| **Q1** | How many of the 8 dimensions are used, at what precision? | The KL weight is 1e-4, so dimensions can collapse silently. |
+| **Q2** | How much of the code is spent on identity vs everything else? | Measured rate is 20.8 bits/residue; identity alone needs log2(20) = 4.3. |
+| **Q3** | How *accessible* is what `z` contains? | Decoding settles content (chi1 at 1.85°). A ladder of readouts — linear, quadratic, per-type, boosted, with and without the Ca trace — measures arrangement, against the identity-only floor and the decoder ceiling. |
+| **Q4** | Is conformation written in a shared direction, or conditionally per residue type? | Decides whether Part B steering can use one direction or needs 20. |
+
+Q4 is the crux. If a chi1 direction fitted on leucine transfers to isoleucine,
+the code is disentangled and steering is easy; if the transfer matrix is
+near-diagonal, the same geometric move means different things inside different
+residue-type islands, and Part B must be per-type.
+
+## A correction to the proposal
+
+The proposal says SLAE's latent space was shown to reflect "backbone angles that
+match the Ramachandran plots." That is **not** in the SLAE paper
+(Chen, Lu, Zhao, Wayment-Steele & Huang, ICML 2026, PMLR v306 pp. 15919-15944;
+bioRxiv 10.1101/2025.10.03.680398). "Ramachandran" does not appear in it, and
+`torsion` appears once — stating the method works *without* torsion angles.
+
+What SLAE actually did: UMAP of kNN centroids coloured by solvent accessibility
+and secondary structure; native-vs-decoy PCA; a leave-one-protein-out logistic
+probe (AUROC 0.659); latent displacement vs environment change (R^2 = 0.55); and
+linear interpolation between experimental conformers. Notably, SLAE used
+Frechet Protein Distance to audit generative models and **found La-Proteina
+biased in its sampling of Ser/Thr/Val** — side-chain-rich small residues, which
+is exactly where this project looks.
+
+This is good news for novelty: probing phi/psi and chi1 rotamer states in a
+latent structure code appears to be an actual gap rather than a replication. The
+proposal sentence should be fixed before submission.
+
+## Method notes that are easy to get wrong
+
+- **Units and centring.** The encoder consumes coordinates in **nanometres**,
+  centred on the Ca centroid. The Angstrom `coords` entry feeds only the
+  rotation-invariant torsion features and is deliberately left uncentred, as in
+  the training transforms. Feeding Angstrom throughout puts you 10x off.
+- **Atom37 ordering** follows OpenFold's `restype_order`; `laprot.constants` is
+  verified equal to the vendored `openfold.np.residue_constants` at import time.
+- **Latents are not normalised** (`normalize_latent: false`, `ln_z = Identity`),
+  so everything standardises `z` before PCA, t-SNE or probing.
+- **Deterministic latents** use the posterior `mean`; the flow model trains on
+  the sampled `z_latent`. Per-dimension `log_scale` is kept so the rate of each
+  channel can be measured.
+- **Angles need circular statistics.** The arithmetic mean of omega over a
+  protein is ~94 degrees, which is meaningless; the circular mean is 177.9.
+  Angles are regressed as sin/cos pairs and scored with wrapped error.
+- **Side chains below pLDDT 70 are not trustworthy**, so chi-based analyses
+  filter on per-residue pLDDT.
+- **Rotamer bins** are Dunbrack's: `p` = [0,120), `t` = [120,240), `m` = [240,360)
+  (equivalently g+ / t / g-). Proline is excluded — its chi1 is locked near
+  +/-30 by the ring pucker, so the staggered partition is meaningless.
+  Pi-periodic chi angles (ASP chi2, GLU chi3, PHE chi2, TYR chi2) are folded to
+  180 degrees.
+- **The honest baseline is the Ca trace.** `laprot.features.ca_trace_features`
+  builds the classical Ca-only descriptors (i,i+2 / i,i+3 / i,i+4 distances,
+  pseudo-bond angle, pseudo-dihedral, local density) in the spirit of P-SEA.
+  `aa` one-hot with a linear model *is* the trivial baseline: for classification
+  it reduces to per-residue-type propensity, for angles to the per-type
+  circular mean.
+- **25% of La-Proteina's published AFDB IDs are retired accessions** — the list
+  is from AFDB v4 (2022) and AFDB is now v6, which 403s old versions. Download
+  URLs are resolved through the prediction API.
+
+## Part A results
+
+674 AFDB proteins, 118,439 residues. Numbers below are out-of-fold, grouped by
+protein. Regenerate with the three scripts under `scripts/`.
+
+### 0. The biology checks out first
+
+Before trusting anything about the latent, the labels have to be right. Every
+one of these is a known fact the pipeline reproduces without being told:
+
+| check | measured | expected |
+|---|---|---|
+| alpha-helix phi/psi | −65.4°, −38.3° (sd 13°) | ≈ −63, −42 |
+| beta-sheet phi/psi | −111.5°, +133.8° | ≈ −120, +130 |
+| Pro phi (ring-locked) | −63.1° ± 9.1° | tight, ≈ −63 |
+| left-handed alpha region | Gly enriched **8.7×**, Asn 2.5× | Gly has no C-beta, so phi>0 is allowed |
+| cis peptide bond at Pro | **3.72%** vs 0.027% elsewhere (**136×**) | ~5% vs ~0.03% |
+| Val chi1 trans | **82%** | beta-branched; trans is the staggered optimum |
+| Leu chi1 g+ (`p`) | **0.6%** | sterically forbidden |
+| Ser/Thr chi1 g+ (`p`) | 48% / 46% | OG hydrogen-bonds the backbone |
+| Pro chi1 trans | **0.0%** | ring pucker permits only ±30° |
+| mean RSA, hydrophobic vs polar | 0.246 vs 0.392 | hydrophobics bury |
+
+The Ser/Thr/Val trio is worth noting: SLAE independently found La-Proteina
+biased in exactly those three residues, and they are the ones with the most
+unusual chi1 distributions.
+
+### 1. The latent is an *equivariant* code — this explains everything else
+
+`scripts/equivariance.py`. Re-encoding the same protein after a random global
+rotation moves `z` by **87% of its own magnitude**; a random translation moves
+it by **0.4%** (we centre on the Ca centroid, as training does).
+
+The encoder consumes *absolute* atom37 coordinates, so there is no
+architectural reason for `z` to be rotation-invariant, and it is not. `z` holds
+geometry **in the global frame**. The consequence is the organising fact of this
+whole analysis:
+
+> A rotation-invariant property (chi1, secondary structure) cannot be a linear
+> function of a frame-dependent code. A frame-independent property (residue
+> identity) can be.
+
+### 2. What `z` contains: everything, to ~2 degrees
+
+`scripts/reconstruction.py`, 250 proteins. Decoding `(Ca, z)` back to structure:
+
+| | value |
+|---|---|
+| sequence recovery | **1.0000** (every residue type) |
+| per-residue all-atom RMSD | 0.067 Å |
+| chi1 MAE | **2.15°** (≥99.6% within 20°, every type) |
+| phi / psi MAE | 2.41° / 2.19° |
+
+ARG (2.70°) and LYS (2.55°) are reconstructed as well as everyone else, so
+nothing below is an information-content limit. Even pLDDT < 50 side chains come
+back at 3.19° — the autoencoder faithfully stores whatever AlphaFold produced,
+which rules out noisy labels as an explanation.
+
+### 3. The accessibility ladder
+
+Information content is settled (chi1 at 1.85°). The ladder measures
+*arrangement* — how hard a readout must work to reach it. Out-of-fold, grouped
+by protein; boosted rungs subsample to 40k residues.
+
+| readout | chi1 MAE | rotamer acc. | SS Q3 | psi MAE | identity acc. |
+|---|---|---|---|---|---|
+| label statistics only (no features) | 59.2° | **0.567** | 0.429 | — | 0.05 |
+| residue identity only | **43.4°** | 0.569 | 0.468 | 71.8° | — |
+| local Ca trace | 58.8° | 0.425 | 0.839 | 17.8° | 0.124 |
+| **z, linear** | **58.6°** | **0.466** | **0.411** | **73.5°** | **0.9996** |
+| z + quadratic invariants, linear | 52.0° | 0.561 | 0.488 | 69.4° | 0.9999 |
+| z per residue type, linear | 47.5° | 0.583 | 0.491 | 65.5° | — |
+| z, nonlinear | 42.9° | 0.700 | 0.581 | 60.4° | — |
+| z + neighbour latents, nonlinear | 44.5° | 0.689 | 0.672 | 50.4° | — |
+| **z + local Ca, nonlinear** | **33.1°** | **0.797** | **0.915** | **6.7°** | — |
+| **decoder (full model)** | **1.85°** | ~1.00 | — | **2.19°** | **1.0000** |
+
+Four claims, each with its own evidence column:
+
+- **A linear readout of `z` is not merely weak — it is below trivial.** Q3
+  0.411 sits *under* the majority-class baseline (always predict helix: 0.429)
+  and barely above frequency-matched chance (0.360). chi1 58.6° loses to a
+  lookup table that knows only the residue type and predicts that type's modal
+  rotamer (**43.4°**), and nearly loses to the global circular mean (59.2°).
+  Rotamer accuracy 0.466 is likewise below majority class (**0.567**).
+  So on all three geometric targets the honest reading is not "weakly linear"
+  but **not linearly accessible at all**: the only thing the linear probe reads out is residue identity
+  (0.9996), and the geometric numbers are what identity alone implies, or
+  worse. Yet all of it decodes at ~2°. The gap is arrangement, not content.
+  *(Note on the identity baseline: ridge on a one-hot gives 50.5° for chi1
+  because it averages a multimodal angle; the modal-rotamer lookup at 43.4° is
+  the stronger and fairer identity baseline, so we quote that.)*
+- **Quadratic invariants help geometry and nothing else.** rotamer
+  0.466 → 0.561, chi1 58.6° → 52.0° — while identity does not move
+  (0.9996 → 0.9999) because it was already frame-independent. This is the
+  predicted fingerprint of an equivariant code, and it is the cleanest single
+  piece of evidence for the interpretation.
+- **`z` only becomes legible next to the backbone frame.** Adding 12 local Ca
+  features to a nonlinear readout moves psi from 60.4° to **6.7°**, phi to
+  6.9°, and Q3 to **0.915** — far past what either source gives alone (Ca
+  alone: 17.8°, 0.839). Exactly what equivariance predicts: invariants need a
+  frame to be extracted against.
+- **Locality is side-chain-specific.** Neighbour latents do *not* help chi1
+  (42.9° → 44.5°, slightly worse) — independent corroboration of the locality
+  the paper argues from its perturbation experiment. They *do* help backbone
+  properties (Q3 0.581 → 0.672, psi 60.4° → 50.4°), which is unsurprising since
+  secondary structure is inherently a multi-residue property.
+
+Residue identity is the mirror image throughout: **0.9996** 20-way accuracy
+from a linear readout of 8 numbers, against 0.124 from the Ca trace.
+
+### 3b. Does the space *cluster* by biophysical property? Mostly no.
+
+This is the proposal's original Part A question, asked directly: for each
+residue, what fraction of its 50 nearest latent neighbours share its property,
+against the rate expected by chance (`lift = purity / chance`)?
+
+| property | scope | purity | chance | **lift** |
+|---|---|---|---|---|
+| **residue identity** | global | 0.939 | 0.059 | **15.8×** |
+| chi1 rotamer | global | 0.596 | 0.430 | 1.39× |
+| DSSP 8-state | global | 0.331 | 0.243 | 1.36× |
+| DSSP 3-state | global | 0.457 | 0.361 | 1.27× |
+| burial | global | 0.574 | 0.515 | 1.12× |
+| chi1 rotamer | within residue type | 0.605 | 0.513 | 1.18× |
+| DSSP 3-state | within residue type | 0.462 | 0.395 | 1.17× |
+| **burial** | within residue type | 0.579 | 0.571 | **1.01×** |
+
+**The hypothesis in the proposal is half right, and the half that fails is the
+interesting one.** The latent space is organised by amino-acid identity and
+almost nothing else: identity gets a 15.8× lift, every biophysical property
+sits between 1.1× and 1.4×, and burial within a residue type is **1.01× —
+indistinguishable from random**. `figures/latent_tsne_by_property.png` shows
+this directly: the 20 islands are crisp, and inside each one the secondary
+structure, rotamer and RSA colours are speckled rather than segregated.
+
+So "residues with similar biophysical properties occupy similar latent regions"
+is **not** what the geometry does — while, at the same time, decoding recovers
+every one of those properties to ~2°. Present, but not laid out.
+
+**This is a real contrast with SLAE**, and it is explainable. SASA and
+secondary structure organise SLAE's latent because SLAE encodes a residue's
+local all-atom *environment*. La-Proteina's `z` encodes only the residue's own
+atoms — the environment is carried by the explicit Ca trace and the decoder's
+attention, so solvent exposure has no reason to be in `z` at all. The partially
+latent design predicts exactly the burial result we measure.
+
+### 3c. Canonicalise the frame and the code becomes linear
+
+If §1 is right and `z` is equivariant, the arbitrary global orientation is pure
+noise in every probe. Remove it: re-encode the protein rotated so the residue
+of interest has the identity backbone frame, and read that residue's latent
+(`scripts/canonicalise.py`, one forward pass per residue).
+
+All four rows below are **linear** probes on 8 features, 2,592 residues from
+144 proteins, grouped CV:
+
+| features | rotamer acc. | chi1 MAE |
+|---|---|---|
+| majority / global circular mean | 0.560 | 61.9° |
+| z, global frame | 0.460 | 57.9° |
+| **z, local-frame canonicalised** | **0.733** | **37.0°** |
+| both (16 features) | **0.791** | **33.2°** |
+
+**The nonlinearity was the frame, not the code.** A plain logistic regression on
+canonicalised `z` (0.733) beats gradient boosting on raw `z` (0.700) and nearly
+matches boosted `z` + 12 Ca features (0.797) using 8 linear features. With both
+views it reaches 0.791 / 33.2° — the best number anywhere in this analysis from
+a linear model.
+
+Caveat worth stating: canonicalisation is not a free lunch, because rotating
+the whole protein to canonicalise residue *i* also re-orients everything else.
+That it works this well anyway says the encoder's per-residue latent is
+dominated by local geometry — consistent with the locality result in §3.
+
+### 3d. Why not sparse autoencoders?
+
+Worth ruling out explicitly, since SAEs are the default tool in mechanistic
+interpretability. They target **superposition**: many more features than
+dimensions, sparsely active, linearly represented. This latent is the opposite
+on all three counts, measured:
+
+| SAE premise | measured here |
+|---|---|
+| features >> dimensions | 8 dims, ~20.8 bits/residue — near capacity, nothing spare |
+| sparse activation | 43–67% of residues activate each dim; excess kurtosis 0.60 (Gaussian = 0) |
+| low effective rank | **participation ratio 7.96 of 8**; eigenvalues 1.14 → 0.91, essentially flat |
+| features are linear directions | **no rotation-invariant linear subspace exists** (§1) |
+
+The last row is the fatal one. An SAE dictionary element is a linear direction;
+since every direction in `z` is frame-dependent, each biophysical concept would
+be shredded across many dictionary elements by protein orientation alone. You
+would see something that looks like feature splitting but is just a coordinate
+system. Canonicalise first; then a dictionary method would at least be asking
+a well-posed question — though with 8 dense dimensions there is little left for
+it to disentangle.
+
+### 4. Where it lives in the 8 dimensions — with a caveat that limits it
+
+**First the caveat, because it bounds everything in this section.** A VAE with
+an isotropic prior is unidentified up to a rotation of its latent: rotating `z`
+and absorbing the inverse into the decoder leaves the prior and the
+reconstruction unchanged. We checked what that does to a per-dimension claim —
+applying one arbitrary orthogonal rotation to `z` reshuffles the per-dimension
+eta² for identity from `[0.72 0.11 0.33 0.79 0.35 0.65 0.63 0.91]` to
+`[0.52 0.62 0.82 0.31 0.32 0.64 0.76 0.74]`, moving the top channel from dim 7
+to dim 2. **Per-dimension attribution of a biophysical property is therefore
+not robust, and "which dimension carries chi1" is close to ill-posed.**
+
+What *does* survive is anything resting on the posterior, because the encoder
+emits a **diagonal** covariance: rotating `z` would make it non-diagonal, i.e.
+a different model, so the per-dimension noise levels genuinely do single out
+these axes. Read the sigma and KL numbers below as real and the eta²/importance
+split as suggestive only.
+
+Dimensions are not interchangeable. Posterior sigma spans **0.072 to 0.621**:
+dims 3 and 7 are high-precision channels (SNR 14.6 and 9.1), dims 1 and 2 are
+nearly collapsed to the prior (SNR 1.1). Measured rate is **20.8 bits/residue**
+against the 4.3 needed for identity alone — the code runs near its budget.
+Per-dimension KL, in bits: `[1.3, 0.8, 0.9, 4.7, 3.6, 2.1, 3.9, 3.5]`.
+
+That 20.8 is genuine mutual information, which is worth checking rather than
+assuming: the average per-sample KL to the prior equals `I(x;z) +
+KL(q(z)||prior)`, and at beta = 1e-4 the second term could in principle eat
+most of it. It does not — the aggregate posterior turns out to sit almost
+exactly on the prior (per-dimension mean within 0.03 of 0, variance within
+0.09 of 1, worst off-diagonal correlation 0.08), giving
+`KL(q(z)||prior) = 0.02 bits`. So **I(x;z) = 20.8 bits/residue** stands.
+
+The tempting conclusion — that identity and conformation occupy *different*
+dimensions — is wrong, and the permutation importances say so. Both read
+mainly from the **same** two high-precision channels:
+
+| dim | eta² identity | importance: identity | importance: rotamer |
+|---|---|---|---|
+| 3 | 0.79 | 0.420 | 0.130 |
+| 7 | 0.91 | 0.569 | 0.134 |
+| 1 | 0.11 | 0.016 | 0.027 |
+
+Dim 1 carries the most *within*-type variance (eta² = 0.11 between) yet is
+nearly useless for rotamer — its within-type variance is something else, not
+side-chain state. So identity and conformation are **superposed in the same
+channels**, not factorised across them: identity picks the island, and position
+within that island carries conformation.
+
+### 5. The code is conditional on residue identity
+
+A chi1 `t`-vs-`m` direction fitted inside one residue type and tested on another
+gives mean AUROC **0.504** (chance), versus **0.651** on its own type, across 17
+types. Per-type directions are near-orthogonal (mean cosine +0.062, mean |cos|
+0.370). Own-type separability varies enormously — VAL 0.99, THR 0.86, ILE 0.81,
+SER 0.78, but ARG/TRP ~0.55 — and tracks side-chain length: short rigid side
+chains get a clean linear rotamer axis, long flexible ones do not. Within-type PCA
+shows VAL's rotamer states arranged as a *core and shell* rather than either
+side of a plane — visibly radial, not linear.
+
+## Part B results: steering the rotamer works
+
+The proposal's Part B asks whether we can change a residue's chi1 rotamer by
+editing its latent, without changing the residue's identity or its backbone.
+We can, reliably.
+
+**Setup.** Directions are the difference of class means between two rotamer
+clouds, fitted per residue type on **144 proteins** and applied to **744
+residues in 124 disjoint held-out proteins** — so this is a transfer test, as
+the proposal requires. The edit is made in the residue's own backbone frame
+(§3c); the Ca trace is held fixed, which is exact because the decoder passes
+Ca through unchanged (verified to 1.2e-6 A). Dose is measured in standard
+deviations of the source cloud along the direction. Every dose is run twice:
+once along the fitted direction, once along a **random direction of the same
+norm**.
+
+| dose | reached target | identity kept | clash | | random: reached | random: identity |
+|---|---|---|---|---|---|---|
+| 0 | 0.001 | 1.000 | 0.024 | | 0.001 | 1.000 |
+| 2 | 0.089 | 1.000 | 0.077 | | 0.009 | 0.981 |
+| 3 | 0.378 | 0.996 | 0.135 | | 0.018 | 0.916 |
+| **4** | **0.702** | **0.996** | 0.213 | | 0.036 | 0.823 |
+| **6** | **0.951** | **0.992** | 0.325 | | 0.084 | 0.634 |
+| 8 | 0.992 | 0.954 | 0.362 | | 0.101 | 0.474 |
+
+![steering dose-response](figures/steering_dose_response.png)
+
+**The control is what makes this a result.** At dose 6 the fitted direction
+reaches the target rotamer **95.1%** of the time while keeping identity
+**99.2%** of the time. A random direction of identical magnitude reaches it
+8.4% of the time — and *destroys* identity, down to 63.4%, falling to 47.4% at
+dose 8. So the latent is not simply fragile under perturbation: there is a
+specific direction that moves conformation while leaving identity intact, and
+almost every other direction does the opposite. Backbone displacement stays at
+0.09 A throughout, so these really are side-chain-only edits.
+
+13 of the 20 fitted transitions reach **100%** success at dose 6 with 100%
+identity retention, including both directions of ARG, LYS, LEU, ASP and SER.
+
+**The honest cost is sterics.** Clashes rise with dose, and at dose 6 the
+fitted direction actually clashes *more* than random (0.325 vs 0.220) — which
+makes sense, because it is the one genuinely relocating a side chain into a
+new rotamer well, while random edits mostly produce small displacements. The
+cost is strongly residue-dependent: the bulky aromatics are worst (PHE m->t
+0.774, TYR m->t 0.647) and the small polars are nearly free (SER t->m 0.059,
+THR p->m 0.115, SER p->m 0.119). The decoder optimises local geometry, not
+packing against the rest of the structure, and it shows.
+
+**Operating point:** dose 4–6. Dose 4 gives 70% success at 21% clash; dose 6
+gives 95% at 33%. Past 8 identity finally starts to break.
+
+**Why this worked, and why it nearly didn't.** The direction is fitted and
+applied in the residue's local backbone frame. Doing the same thing in the
+global frame would have produced a confident null result, because a direction
+fitted in one orientation is meaningless in another (§1, §3c). The Part A
+mechanism is what made Part B work — which is the cleanest justification we
+have for the analysis being worth doing.
+
+## Layout
+
+```
+laprot/
+  constants.py   Atom37 order, chi definitions, rotamer bins, max-ASA  (verified vs openfold)
+  circular.py    circular statistics; sin/cos targets; wrapped error
+  afdb.py        AFDB download via the prediction API, with retry
+  features.py    per-residue biophysics: torsions, chi, DSSP, SASA, pLDDT, Ca-trace baseline
+  encoder.py     La-Proteina autoencoder wrapper (hand-built batch, no graphein/PyG needed)
+  recon.py       round-trip decoding: the ground truth for what z contains
+  canonical.py   read a residue's latent in its own backbone frame
+  probes.py      grouped-CV probes (linear / conditional / quadratic / boosted)
+  geometry.py    latent capacity, variance decomposition, direction transfer
+  steering.py    Part B: rotamer directions, clash and backbone-shift metrics
+  figures.py     figures (validated palette, 3-hue scatter cap, small multiples)
+scripts/
+  build_dataset.py  AFDB -> one parquet of residue rows with latents attached
+  reconstruction.py what z contains, measured by decoding it back
+  equivariance.py   rotation/translation sensitivity of the latent
+  canonicalise.py   does removing the global frame make z linearly readable?
+  part_a.py         the Part A analysis end to end
+  part_b.py         steer the chi1 rotamer, against a matched-norm random control
+  audit.py          baselines, basis dependence, and is the rate really information?
+  selftest.py       validates constants vs openfold, torsions vs mdtraj, AE fidelity
+vendor/
+  la-proteina/   upstream repo (shallow clone)
+  shims/         pure-torch stand-in for the torch_scatter extension
+```
+
+Features and latents live in **one parquet**, so they cannot fall out of
+alignment.
+
+## Setup
+
+```bash
+uv venv --python 3.11 .venv
+uv pip install --python .venv/bin/python numpy scipy scikit-learn pandas \
+  matplotlib tqdm requests biopython mdtraj torch pyarrow dm-tree \
+  lightning einops jaxtyping loguru wandb ml-collections hydra-core omegaconf
+
+git clone --depth 1 https://github.com/NVIDIA-BioNeMo/la-proteina.git vendor/la-proteina
+
+# AE1 (pairs with the 512-residue unconditional models), 4.1 GB
+curl -L -o checkpoints/AE1_ucond_512.ckpt \
+  "https://api.ngc.nvidia.com/v2/resources/nvidia/clara/ae1_ucond_512.ckpt/versions/1.0/files/AE1_ucond_512.ckpt"
+# verify: sha256 starts 898da17022cdeaaaea7c
+shasum -a 256 checkpoints/AE1_ucond_512.ckpt
+
+# La-Proteina's published AFDB training IDs (<=512 residues)
+curl -L -o /tmp/ids.zip \
+  "https://api.ngc.nvidia.com/v2/resources/nvidia/clara/la_proteina_afdb_ids.zip/versions/1.0/files/La-Proteina_AFDB_IDs.zip"
+unzip -j /tmp/ids.zip AFDB_IDs-512.txt -d data/
+```
+
+CPU only is fine: no CUDA kernels are involved, and encoding runs at roughly
+0.2 s for a 142-residue chain. (MPS is *not* recommended — the side-chain-angle
+feature runs in float64, which MPS does not support.)
+
+The checkpoint is a fat Lightning file carrying optimiser and EMA state; only
+~128 M encoder + ~128 M decoder parameters are actually used.
+
+## Run
+
+```bash
+.venv/bin/python scripts/build_dataset.py --n 1000 --out data/residues.parquet
+.venv/bin/python scripts/selftest.py --model      # validate before trusting anything
+.venv/bin/python scripts/reconstruction.py --n 250
+.venv/bin/python scripts/equivariance.py --n 10
+.venv/bin/python scripts/part_a.py --data data/residues.parquet --tsne
+.venv/bin/python scripts/audit.py                 # read this before the Part A tables
+.venv/bin/python scripts/canonicalise.py --proteins 160 --per-protein 18
+.venv/bin/python scripts/part_b.py --test-proteins 140 --per-protein 6
+```
+
+`canonicalise.py` must run before `part_b.py`: it writes the latents the
+steering directions are fitted on.
+
+Tables land in `results/`, figures in `figures/`.
+
+`selftest.py` checks the things that fail silently: our residue constants
+against the vendored openfold, our dihedrals against mdtraj (agreement is
+<2e-4 degrees), and the autoencoder round trip against the paper's reported
+fidelity. Run it after any change to `constants.py` or `features.py`.
+
+## Caveats
+
+- Proteins are sampled from La-Proteina's **training** ID list, so the
+  autoencoder has seen them. Probes are still evaluated on held-out *proteins*
+  (grouped CV), so probe generalisation is honest, but these numbers are not a
+  statement about autoencoder generalisation.
+- Linear decodability is not causal influence — probing work on structure
+  models has found directions with high held-out F1 and no measurable effect
+  when added to activations. That is why Part B carries its own controls
+  (held-out proteins, matched-norm random directions, a dose sweep, clash and
+  identity checks) rather than resting on the probe. Here the intervention did
+  work, but the controls are what licence the claim, not the probe accuracy.
+- **Steering is validated for chi1 only, on 9 residue types and 4 transitions.**
+  Nothing here shows that chi2+, secondary structure or burial are steerable,
+  and the small/polar vs bulky/aromatic split in clash rate suggests the
+  aromatics would need a packing-aware objective rather than a bigger dose.
+- Clashes are counted against the *decoded* structure with a flat 2.5 A
+  heavy-atom cutoff. That is a crude proxy for a real packing check; a proper
+  evaluation would relax the structure or score it with a force field.
+- Per-dimension claims (§4) are limited by latent rotation-invariance, as
+  measured there. Treat the sigma and KL numbers as solid and the per-dimension
+  property attribution as indicative.

@@ -1,0 +1,6 @@
+target,baseline,value
+ss3,frequency-matched chance,0.36036666794809624
+ss3,majority class ('H'),0.4286172628948235
+chi1,global circular mean,59.206648082979505
+chi1,modal rotamer per residue type,43.350907632939716
+rotamer,majority class,0.5666554368720398

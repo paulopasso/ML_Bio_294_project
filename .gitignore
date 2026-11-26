@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.qodo/
+
+# large artefacts, all reproducible from the README's Run section
+data/
+checkpoints/
+vendor/la-proteina/
+
+# intermediate; regenerate with scripts/reconstruction.py
+results/reconstruction.parquet

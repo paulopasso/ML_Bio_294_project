@@ -1,0 +1,87 @@
+"""Round-trip reconstruction: the ground truth for what `z` actually contains.
+
+A probe can only report what is *linearly* readable. Decoding tells us what is
+present at all: run structure -> z -> structure and measure how well each
+geometric property survives. The gap between the two is the finding -- a
+property the decoder recovers but a linear probe cannot read is present but
+nonlinearly embedded.
+"""
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from .circular import angle_error
+from .constants import AA_INDEX, CHI_ATOMS, CHI_PI_PERIODIC, THREE_TO_ONE
+from .features import backbone_torsions, chi_angles, load_atom37
+
+
+def roundtrip(ae, pdb_path, pid: str | None = None) -> pd.DataFrame:
+    """Encode then decode one structure; report per-residue recovery.
+
+    Chi angles are recomputed from the decoded coordinates using the TRUE
+    residue identities, so a chi error is a geometry error and never a
+    mislabelled atom. Pi-periodic chi angles are compared modulo 180 degrees.
+    """
+    st = load_atom37(pdb_path)
+    coords, mask, resname = st["coords"], st["mask"], st["resname"]
+    aatype = np.array([AA_INDEX[r] for r in resname])
+
+    z = ae.encode(coords, mask, aatype, st["resseq"])["mean"]
+    ca_nm = coords[:, 1, :] * 0.1
+    ca_nm = ca_nm - ca_nm.mean(0)
+    dec = ae.decode(z, ca_nm)
+
+    # common frame: both centred on the Ca centroid
+    true_c = np.nan_to_num(coords) - coords[:, 1, :].mean(0)
+    rec = dec["coords_ang"]
+    both = mask & dec["atom_mask"]
+
+    chi_t = chi_angles(true_c, mask, resname)
+    chi_r = chi_angles(rec, both, resname)
+    bb_t = backbone_torsions(true_c, mask, st["resseq"])
+    bb_r = backbone_torsions(rec, both, st["resseq"])
+
+    per_res_rmsd = np.full(len(resname), np.nan)
+    for i in range(len(resname)):
+        m = both[i]
+        if m.any():
+            per_res_rmsd[i] = np.sqrt(((rec[i, m] - true_c[i, m]) ** 2).sum(-1).mean())
+
+    out = pd.DataFrame(dict(
+        pid=pid or str(pdb_path).split("/")[-1].split(".")[0],
+        aa3=resname,
+        aa=[THREE_TO_ONE[r] for r in resname],
+        plddt=st["plddt"],
+        n_atoms=both.sum(1),
+        res_rmsd=per_res_rmsd,
+        seq_ok=dec["aatype"] == aatype,
+        n_chi=[len(CHI_ATOMS[r]) for r in resname],
+    ))
+    for k in range(4):
+        period = np.array([180.0 if k in CHI_PI_PERIODIC.get(r, []) else 360.0
+                           for r in resname])
+        out[f"chi{k+1}_true"] = chi_t[:, k]
+        out[f"chi{k+1}_err"] = np.abs(angle_error(chi_r[:, k], chi_t[:, k], period))
+    for a in ("phi", "psi"):
+        out[f"{a}_true"] = bb_t[a]
+        out[f"{a}_err"] = np.abs(angle_error(bb_r[a], bb_t[a], 360.0))
+    return out
+
+
+def summarise(df: pd.DataFrame) -> pd.DataFrame:
+    """Per-residue-type reconstruction quality, with chi1 as the headline."""
+    g = df.groupby("aa3")
+    tab = pd.DataFrame(dict(
+        n=g.size(),
+        n_chi=g.n_chi.first(),
+        seq_recovery=g.seq_ok.mean(),
+        res_rmsd=g.res_rmsd.mean(),
+        chi1_mae=g.chi1_err.mean(),
+        chi1_within20=g.chi1_err.apply(
+            lambda s: (s.dropna() < 20).mean() if s.notna().any() else np.nan),
+        chi2_mae=g.chi2_err.mean(),
+        phi_mae=g.phi_err.mean(),
+        psi_mae=g.psi_err.mean(),
+    ))
+    return tab.reset_index()
