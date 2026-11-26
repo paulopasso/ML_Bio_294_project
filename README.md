@@ -113,7 +113,7 @@ The Ser/Thr/Val trio is worth noting: SLAE independently found La-Proteina
 biased in exactly those three residues, and they are the ones with the most
 unusual chi1 distributions.
 
-### 1. The latent is an *equivariant* code — this explains everything else
+### 1. The latent is frame-entangled — this explains everything else
 
 `scripts/equivariance.py`. Re-encoding the same protein after a random global
 rotation moves `z` by **87% of its own magnitude**; a random translation moves
@@ -127,6 +127,46 @@ whole analysis:
 > A rotation-invariant property (chi1, secondary structure) cannot be a linear
 > function of a frame-dependent code. A frame-independent property (residue
 > identity) can be.
+
+**But "equivariant" would be the wrong word, and we checked rather than
+assumed** (`scripts/irreps.py`). Equivariance in the group-theoretic sense
+means `z` transforms as a *representation*: rotating the structure by R should
+send `z` to `rho(R) z` for some 8x8 matrix. Two tests say it does not.
+
+*The best linear map explains only 61% of it.* Fitting the optimal 8x8
+`rho(R)` for each of 48 random rotations gives **R² = 0.614** (range
+0.536–0.731). Nearly 40% of how `z` moves under rotation is captured by no
+linear map at all.
+
+*And there is no vector block.* The pullback metric transforms by conjugation,
+`M -> rho(R) M rho(R)^T`, so its average over uniform random orientations must
+commute with `rho`. By Schur's lemma that average is then scalar on each irrep
+block — an `l=1` (vector) block would show up as **three equal eigenvalues**.
+Averaging over 48 orientations, the spectrum is
+
+`6.016, 3.248, 2.131, 0.367, 0.168, 0.0043, 0.0014, 0.0013`
+
+with consecutive gaps of 46%, 34%, 83%, 54%, 97%, 67%. The best within-triplet
+spread is **43%** for 5 scalars + 1 vector and **51%** for 2 scalars + 2
+vectors, against the ~0% a real vector block requires. (The only near-tie,
+k=6 vs k=7, is between two directions 4,600× smaller than the leading one —
+that is the noise floor, not an irrep.) An earlier character-trace test of ours
+suggested "5 scalars + 1 vector"; it was over-reading a noisy statistic on a
+map that explains only 61% of the variance, and this supersedes it.
+
+**So the accurate statement is: `z` is rotation-*entangled*, not equivariant.**
+It is a non-equivariant transformer trained with rotation augmentation, so it
+learned to be approximately rotation-*robust in outcome* without its internal
+code transforming linearly. Nothing downstream depends on the stronger claim —
+every consequence in this report (invariants are not linear in `z`; quadratic
+terms help geometry; canonicalising the frame makes the code linearly
+readable) follows from rotation-dependence alone.
+
+One thing does survive orientation averaging, and it matters for §4: the
+averaged spectrum is still anisotropic by **4,600×**, with the top three
+directions carrying **95.5%** of the total. The "three directions do the
+geometric work" result is therefore a property of the decoder, not an artefact
+of the orientations the structures happened to be in.
 
 ### 2. What `z` contains: everything, to ~2 degrees
 
@@ -181,12 +221,12 @@ Four claims, each with its own evidence column:
 - **Quadratic invariants help geometry and nothing else.** rotamer
   0.476 → 0.563, chi1 58.3° → 51.7° — while identity does not move
   (0.9998 → 0.9999) because it was already frame-independent. This is the
-  predicted fingerprint of an equivariant code, and it is the cleanest single
+  predicted fingerprint of a frame-dependent code, and it is the cleanest single
   piece of evidence for the interpretation.
 - **`z` only becomes legible next to the backbone frame.** Adding 12 local Ca
   features to a nonlinear readout moves psi from 60.8° to **6.6°**, phi to
   6.9°, and Q3 to **0.914** — far past what either source gives alone (Ca
-  alone: 17.8°, 0.838). Exactly what equivariance predicts: invariants need a
+  alone: 17.8°, 0.838). Exactly what frame-dependence predicts: invariants need a
   frame to be extracted against.
 - **Locality is side-chain-specific.** Neighbour latents do *not* help chi1
   (43.0° → 44.5°, slightly worse) — independent corroboration of the locality
@@ -222,7 +262,7 @@ agrees with the clustering result in §3b (within-type lift 1.01) — exposure i
 a property of a residue's surroundings, and `z` encodes only the residue.
 
 **Three method choices are what make the information reachable**, and all three
-follow from the equivariance diagnosis rather than from trial and error:
+follow from the frame-dependence diagnosis rather than from trial and error:
 
 1. **Canonicalise the residue's backbone frame** — the biggest win available to
    a *simple* readout: linear chi1 goes 58.3° → 37.2°, rotamer 0.477 → 0.739,
@@ -230,8 +270,10 @@ follow from the equivariance diagnosis rather than from trial and error:
 2. **Supply the local Ca geometry** — gives the invariants a frame to be
    measured against; psi 60.8° → 6.6°, Q3 0.579 → 0.914.
 3. **Use quadratic terms, not just linear** — the rotation-invariant functions
-   of an equivariant code are quadratic, so the 36 pairwise products are the
-   principled next rung: rotamer 0.476 → 0.563 with identity untouched.
+   of coordinates are built from dot products, so the 36 pairwise products are
+   the natural next rung: rotamer 0.476 → 0.563 with identity untouched. (This
+   argument survives §1's negative result — it needs `z` to carry geometry in
+   the global frame, not to be a clean representation.)
 
 And the ceiling is the decoder: chi1 at **1.85°**, sequence recovery 1.000. No
 probe result here should be read as "the information is missing." Every number
@@ -275,7 +317,7 @@ latent design predicts exactly the burial result we measure.
 
 ### 3c. Canonicalise the frame and the code becomes linear
 
-If §1 is right and `z` is equivariant, the arbitrary global orientation is pure
+If §1 is right and `z` is frame-dependent, the arbitrary global orientation is pure
 noise in every probe. Remove it: re-encode the protein rotated so the residue
 of interest has the identity backbone frame, and read that residue's latent
 (`scripts/canonicalise.py`, one forward pass per residue).
@@ -529,6 +571,7 @@ scripts/
   part_a.py         the Part A analysis end to end
   part_b.py         steer the chi1 rotamer, against a matched-norm random control
   jacobian.py       what each latent direction physically does (the decoder's own basis)
+  irreps.py         is z an SO(3) representation? (no) and does it have a vector block? (no)
   audit.py          baselines, basis dependence, and is the rate really information?
   selftest.py       validates constants vs openfold, torsions vs mdtraj, AE fidelity
 vendor/
@@ -578,6 +621,7 @@ The checkpoint is a fat Lightning file carrying optimiser and EMA state; only
 .venv/bin/python scripts/part_a.py --data data/residues.parquet --tsne
 .venv/bin/python scripts/audit.py                 # read this before the Part A tables
 .venv/bin/python scripts/jacobian.py --proteins 40 --per-protein 4
+.venv/bin/python scripts/irreps.py --proteins 4 --per-protein 2 --rotations 48
 .venv/bin/python scripts/canonicalise.py --proteins 420 --per-protein 15
 .venv/bin/python scripts/part_b.py --test-proteins 140 --per-protein 6
 ```
