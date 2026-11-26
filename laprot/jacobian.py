@@ -58,3 +58,22 @@ def reach(J, i, atom_mask) -> np.ndarray:
     w = np.linalg.norm(J, axis=(2, 3))          # (L, 37) Frobenius over (3,8)
     w = np.where(atom_mask, w, 0.0)
     return np.sqrt((w ** 2).sum(1))
+
+
+def encoder_reach(ae, coords, mask, aatype, resseq, j, eps: float = 0.5,
+                  seed: int = 0) -> np.ndarray:
+    """How much does perturbing residue j's side chain change every z?
+
+    The decoder's receptive field says how far a latent WRITES. This says how
+    far the encoder READS: displace residue j's side-chain atoms by `eps`
+    Angstrom and measure |dz| at every residue. Returns (L,).
+    """
+    rng = np.random.default_rng(seed)
+    base = ae.encode(coords, mask, aatype, resseq)["mean"]
+    moved = coords.copy()
+    sc = [k for k in SIDECHAIN if mask[j, k]]
+    if not sc:
+        return np.full(len(coords), np.nan)
+    d = rng.normal(size=3)
+    moved[j, sc] += eps * d / np.linalg.norm(d)
+    return np.linalg.norm(ae.encode(moved, mask, aatype, resseq)["mean"] - base, axis=1)

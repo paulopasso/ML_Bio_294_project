@@ -25,7 +25,8 @@ warnings.filterwarnings("ignore")
 from laprot.constants import AA_INDEX, ATOM37_INDEX
 from laprot.encoder import Autoencoder
 from laprot.features import load_atom37
-from laprot.jacobian import BACKBONE, SIDECHAIN, latent_jacobian, pullback_metric, reach
+from laprot.jacobian import (BACKBONE, SIDECHAIN, encoder_reach, latent_jacobian,
+                             pullback_metric, reach)
 
 DOSE = 3.0
 
@@ -134,6 +135,50 @@ def main() -> None:
         args.out / "receptive_field.csv", index=False)
     print(f"\neffect landing outside the residue itself: "
           f"{(np.nansum(R)-R[8])/np.nansum(R):.1%}")
+
+    # the complementary question: how far does the ENCODER read?
+    enc = []
+    rows = []
+    for path in sorted(args.structures.glob("*.pdb"))[: args.proteins]:
+        st = load_atom37(path)
+        L = len(st["resname"])
+        if not 60 <= L <= 200:
+            continue
+        aa = np.array([AA_INDEX[r] for r in st["resname"]])
+        X, M_ = np.nan_to_num(st["coords"]), st["mask"]
+        ok = np.flatnonzero(M_[:, 4:].any(1))
+        if len(ok) < 4:
+            continue
+        ca = X[:, 1, :]
+        for j in rng.choice(ok, size=4, replace=False):
+            dz = encoder_reach(ae, X, M_, aa, st["resseq"], int(j))
+            off = np.arange(L) - j
+            sel = np.abs(off) <= 8
+            pad = np.full(17, np.nan)
+            pad[off[sel] + 8] = dz[sel]
+            enc.append(pad)
+            d3 = np.linalg.norm(ca - ca[j], axis=1)
+            for i2 in range(L):
+                rows.append(dict(dz=dz[i2], dist=d3[i2], seqsep=abs(i2 - j)))
+    E = np.nanmean(np.stack(enc), axis=0)
+    print("\n=== encoder receptive field (perturb a side chain, watch z) ===")
+    for o in range(-4, 5):
+        print(f"  offset {o:+d}: {E[o+8]/E[8]:6.1%}")
+    print(f"  on-residue share: {E[8]/np.nansum(E):.1%}  (decoder: "
+          f"{R[8]/np.nansum(R):.1%})")
+    pd.DataFrame({"offset": np.arange(-8, 9), "dz": E}).to_csv(
+        args.out / "encoder_reach.csv", index=False)
+
+    sp = pd.DataFrame(rows).dropna()
+    far = sp[sp.seqsep > 4]
+    print("\n=== is the encoder spatially aware? (sequence-distant pairs only) ===")
+    for lo, hi in [(0, 6), (6, 8), (8, 10), (10, 12), (12, 16), (16, 1e9)]:
+        sub = far[(far.dist >= lo) & (far.dist < hi)]
+        if len(sub):
+            print(f"  {lo:>3}-{hi if hi < 1e9 else 'inf':>3} A: "
+                  f"{sub.dz.mean()/E[8]:7.2%} of own-residue  (n={len(sub)})")
+    print(f"  close/far ratio: {far[far.dist<8].dz.mean()/far[far.dist>16].dz.mean():.2f}x")
+    sp.to_csv(args.out / "encoder_spatial.csv", index=False)
 
 
 if __name__ == "__main__":

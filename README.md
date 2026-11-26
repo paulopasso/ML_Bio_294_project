@@ -389,26 +389,52 @@ Two useful side-effects of the same computation:
 
 ### 4b. How far does one residue's latent reach?
 
-The same Jacobian gives the decoder's receptive field directly, as the
-displacement at residue *j* per unit change in `z` at residue *i*:
+Three measurements, which together explain the burial null.
+
+**The decoder writes locally.** From the same Jacobian, the displacement at
+residue *j* per unit change in `z` at residue *i*:
 
 | offset | −4 | −2 | −1 | **0** | +1 | +2 | +4 |
 |---|---|---|---|---|---|---|---|
 | Å per unit | 0.018 | 0.026 | 0.114 | **4.453** | 0.102 | 0.019 | 0.009 |
 | relative | 0.4% | 0.6% | 2.6% | **100%** | 2.3% | 0.4% | 0.2% |
 
-**92.6% of a latent's effect lands on its own residue.** Immediate neighbours
-get ~2.5% each and it is background noise by ±3.
+**92.6% of a latent's effect lands on its own residue**, and it is background
+noise by ±3.
 
-This is the mechanism behind two results that otherwise look unrelated. It is
-why neighbour latents do not help chi1 (§3) — there is almost nothing about a
-neighbour in a residue's latent to begin with. And it is why **burial is the
-one property we cannot extract** (§3a, +0.016 over the Ca trace; §3b, a
-within-type clustering lift of 1.01): solvent exposure is a fact about a
-residue's surroundings, and this code physically does not reach that far. The
-partially latent design puts the environment in the explicit Ca trace and
-leaves `z` to describe one residue's own atoms — and the Jacobian shows it
-doing exactly that, to within 7%.
+**The encoder reads more broadly, and asymmetrically.** Displacing residue
+*j*'s side chain by 0.5 Å and measuring |Δz| elsewhere:
+
+| offset | −4 | −2 | **−1** | **0** | **+1** | +2 | +4 |
+|---|---|---|---|---|---|---|---|
+| relative | 2.3% | 5.7% | **19.8%** | **100%** | **7.3%** | 2.7% | 0.7% |
+
+Only **68.7%** of the signal is on-residue here, against 92.6% for the
+decoder — so `z` is *computed* with real neighbourhood context even though it
+is *spent* almost entirely locally. The N-side asymmetry (−1 at 19.8% vs +1 at
+7.3%) is what peptide geometry predicts, since residue *i*'s phi and its
+backbone N depend on the preceding carbonyl.
+
+**But spatially, the encoder is almost blind.** For pairs more than 4 apart in
+sequence — i.e. genuine 3D neighbours, which is what burial is made of:
+
+| Cα–Cα distance | 0–6 Å | 6–8 Å | 8–10 Å | 12–16 Å | >16 Å |
+|---|---|---|---|---|---|
+| change in `z`, vs own residue | **0.56%** | 0.24% | 0.29% | 0.10% | 0.07% |
+
+The encoder is not *blind* to spatial context — a sequence-distant residue
+within 6 Å moves `z` **5.36×** more than one beyond 16 Å, so the information
+does reach it. But it arrives at **about 0.5% of the amplitude** of the
+residue's own atoms.
+
+**That is the burial result, mechanically.** Solvent exposure is not missing
+from `z` because the encoder cannot see a residue's surroundings; it can. It
+is missing because that signal enters at 1/200th the strength of everything
+else, into eight dimensions already running at ~20.8 bits/residue. In a code
+at capacity, a 0.5%-amplitude channel does not survive. This predicts exactly
+what we measure: burial gains +0.016 over the Cα trace (§3a) and clusters at
+a within-type lift of 1.01 (§3b), while every property of the residue's *own*
+atoms is recoverable.
 
 ### 5. The code is conditional on residue identity
 
