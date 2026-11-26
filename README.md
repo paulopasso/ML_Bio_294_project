@@ -280,21 +280,21 @@ noise in every probe. Remove it: re-encode the protein rotated so the residue
 of interest has the identity backbone frame, and read that residue's latent
 (`scripts/canonicalise.py`, one forward pass per residue).
 
-All four rows below are **linear** probes on 8 features, 2,592 residues from
-144 proteins, grouped CV:
+All four rows below are **linear** probes. 5,625 residues from 375
+proteins, grouped CV:
 
 | features | rotamer acc. | chi1 MAE |
 |---|---|---|
-| majority / global circular mean | 0.560 | 61.9° |
-| z, global frame | 0.460 | 57.9° |
-| **z, local-frame canonicalised** | **0.733** | **37.0°** |
-| both (16 features) | **0.791** | **33.2°** |
+| majority / global circular mean | 0.559 | 61.9° |
+| z, global frame (8 features) | 0.477 | 58.8° |
+| **z, local-frame canonicalised** (8) | **0.739** | **37.2°** |
+| **both** (16 features) | **0.804** | **32.9°** |
 
-**The nonlinearity was the frame, not the code.** A plain logistic regression on
-canonicalised `z` (0.733) beats gradient boosting on raw `z` (0.700) and nearly
-matches boosted `z` + 12 Ca features (0.797) using 8 linear features. With both
-views it reaches 0.791 / 33.2° — the best number anywhere in this analysis from
-a linear model.
+**The nonlinearity was the frame, not the code.** A plain logistic regression
+on canonicalised `z` (0.739) beats gradient boosting on raw `z` (0.700) using
+the same 8 features. With both views, 16 linear features reach **0.804 /
+32.9°** — better than *every* nonlinear readout in this report, including
+boosted `z` + 12 Ca features (0.797 / 33.1°).
 
 Caveat worth stating: canonicalisation is not a free lunch, because rotating
 the whole protein to canonicalise residue *i* also re-orients everything else.
