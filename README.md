@@ -323,53 +323,92 @@ system. Canonicalise first; then a dictionary method would at least be asking
 a well-posed question — though with 8 dense dimensions there is little left for
 it to disentangle.
 
-### 4. Where it lives in the 8 dimensions — with a caveat that limits it
+### 4. What each latent direction physically does
 
-**First the caveat, because it bounds everything in this section.** A VAE with
-an isotropic prior is unidentified up to a rotation of its latent: rotating `z`
-and absorbing the inverse into the decoder leaves the prior and the
-reconstruction unchanged. We checked what that does to a per-dimension claim —
-applying one arbitrary orthogonal rotation to `z` reshuffles the per-dimension
-eta² for identity from `[0.72 0.11 0.33 0.79 0.35 0.65 0.63 0.91]` to
+The earlier version of this section attributed properties to individual raw
+dimensions. That was not sound, and the fix turned out to be more interesting
+than the original claim.
+
+**Why the raw axes were the wrong place to look.** A VAE with an isotropic
+prior is unidentified up to a rotation of its latent. Applying one arbitrary
+rotation reshuffles the per-dimension eta² for identity from
+`[0.72 0.11 0.33 0.79 0.35 0.65 0.63 0.91]` to
 `[0.52 0.62 0.82 0.31 0.32 0.64 0.76 0.74]`, moving the top channel from dim 7
-to dim 2. **Per-dimension attribution of a biophysical property is therefore
-not robust, and "which dimension carries chi1" is close to ill-posed.**
+to dim 2 (`scripts/audit.py`). Any claim of the form "dimension *k* carries
+property *P*" is therefore not well posed in the raw basis.
 
-What *does* survive is anything resting on the posterior, because the encoder
-emits a **diagonal** covariance: rotating `z` would make it non-diagonal, i.e.
-a different model, so the per-dimension noise levels genuinely do single out
-these axes. Read the sigma and KL numbers below as real and the eta²/importance
-split as suggestive only.
+**The decoder supplies a basis that is not arbitrary.** At d = 8 the decoder
+Jacobian `J = d(coords)/dz` is cheap to compute exactly, and the eigenbasis of
+the pullback metric `M = JᵀJ` is defined by the decoder rather than by the
+prior. `scripts/jacobian.py` computes it over 124 residues, then pushes along
+each eigendirection to see what it changes:
 
-Dimensions are not interchangeable. Posterior sigma spans **0.072 to 0.621**:
-dims 3 and 7 are high-precision channels (SNR 14.6 and 9.1), dims 1 and 2 are
-nearly collapsed to the prior (SNR 1.1). Measured rate is **20.8 bits/residue**
-against the 4.3 needed for identity alone — the code runs near its budget.
-Per-dimension KL, in bits: `[1.3, 0.8, 0.9, 4.7, 3.6, 2.1, 3.9, 3.5]`.
+| direction | share of motion | moves atoms @3sd | identity flips | **flips per Å** | backbone frac. |
+|---|---|---|---|---|---|
+| 0 | 48.5% | 9.06 Å | 71.4% | **0.079** | 18% |
+| 1 | 27.2% | 6.47 Å | 60.5% | **0.094** | 23% |
+| 2 | 19.3% | 5.28 Å | 25.0% | **0.047** | 20% |
+| 3 | 3.6% | 2.27 Å | 81.9% | **0.361** | 17% |
+| 4 | 1.2% | 1.24 Å | 40.3% | **0.326** | 19% |
+| 5 | 0.1% | 0.31 Å | 21.8% | **0.706** | 42% |
+| 6 | 0.0% | 0.22 Å | 8.5% | **0.384** | 40% |
+| 7 | 0.0% | 0.20 Å | 6.0% | **0.302** | 38% |
 
-That 20.8 is genuine mutual information, which is worth checking rather than
-assuming: the average per-sample KL to the prior equals `I(x;z) +
-KL(q(z)||prior)`, and at beta = 1e-4 the second term could in principle eat
-most of it. It does not — the aggregate posterior turns out to sit almost
-exactly on the prior (per-dimension mean within 0.03 of 0, variance within
-0.09 of 1, worst off-diagonal correlation 0.08), giving
-`KL(q(z)||prior) = 0.02 bits`. So **I(x;z) = 20.8 bits/residue** stands.
+**Identity and geometry are factorised after all — just not along the raw
+axes.** The normalised column splits the eight directions into two families
+with no overlap. Directions 0–2 carry **95% of all geometric motion** at
+0.05–0.09 identity flips per Ångström. Directions 3–7 barely move an atom
+(0.2–2.3 Å) yet flip identity at 0.30–0.71 per Ångström — up to **15× more
+identity-disruptive per unit of motion**. The quiet directions are also
+relatively more backbone-directed (38–42% vs 17–23%), consistent with their
+job being to place N/C/O for a given residue type rather than to swing a side
+chain.
 
-The tempting conclusion — that identity and conformation occupy *different*
-dimensions — is wrong, and the permutation importances say so. Both read
-mainly from the **same** two high-precision channels:
+This reverses what the earlier eta²-based reading of this section concluded.
+That reading said identity and conformation were superposed in shared
+channels; it was measured in the arbitrary basis, and `scripts/audit.py` shows
+that measurement does not survive a rotation. The Jacobian answer is the one
+to trust.
 
-| dim | eta² identity | importance: identity | importance: rotamer |
-|---|---|---|---|
-| 3 | 0.79 | 0.420 | 0.130 |
-| 7 | 0.91 | 0.569 | 0.134 |
-| 1 | 0.11 | 0.016 | 0.027 |
+**The code is stored isotropically and read anisotropically.** The latent
+*distribution* has participation ratio **7.96 of 8** — essentially a white
+Gaussian ball, which is what the prior asks for. The decoder's *response* has
+participation ratio **2.88 of 8**, with an anisotropy of 1797×. So the eight
+numbers are spread evenly, but only about three of their directions are doing
+visible geometric work.
 
-Dim 1 carries the most *within*-type variance (eta² = 0.11 between) yet is
-nearly useless for rotamer — its within-type variance is something else, not
-side-chain state. So identity and conformation are **superposed in the same
-channels**, not factorised across them: identity picks the island, and position
-within that island carries conformation.
+Two useful side-effects of the same computation:
+
+- **`d(Ca)/dz` is exactly 0.00e+00.** The decoder passes the alpha-carbon
+  trace through bit-exactly, which is what makes "edit the latent, hold the
+  backbone fixed" an exact operation rather than an approximate one.
+- **The raw axes are closer to canonical than the rotation argument implies.**
+  The eigenvectors have mean |cos| of **0.925** with their nearest raw axis.
+  The diagonal posterior does partially pin the basis — so the raw axes are
+  not meaningless, just not trustworthy enough to carry a claim on their own.
+
+### 4b. How far does one residue's latent reach?
+
+The same Jacobian gives the decoder's receptive field directly, as the
+displacement at residue *j* per unit change in `z` at residue *i*:
+
+| offset | −4 | −2 | −1 | **0** | +1 | +2 | +4 |
+|---|---|---|---|---|---|---|---|
+| Å per unit | 0.018 | 0.026 | 0.114 | **4.453** | 0.102 | 0.019 | 0.009 |
+| relative | 0.4% | 0.6% | 2.6% | **100%** | 2.3% | 0.4% | 0.2% |
+
+**92.6% of a latent's effect lands on its own residue.** Immediate neighbours
+get ~2.5% each and it is background noise by ±3.
+
+This is the mechanism behind two results that otherwise look unrelated. It is
+why neighbour latents do not help chi1 (§3) — there is almost nothing about a
+neighbour in a residue's latent to begin with. And it is why **burial is the
+one property we cannot extract** (§3a, +0.016 over the Ca trace; §3b, a
+within-type clustering lift of 1.01): solvent exposure is a fact about a
+residue's surroundings, and this code physically does not reach that far. The
+partially latent design puts the environment in the explicit Ca trace and
+leaves `z` to describe one residue's own atoms — and the Jacobian shows it
+doing exactly that, to within 7%.
 
 ### 5. The code is conditional on residue identity
 
@@ -454,6 +493,7 @@ laprot/
   probes.py      grouped-CV probes (linear / conditional / quadratic / boosted)
   geometry.py    latent capacity, variance decomposition, direction transfer
   steering.py    Part B: rotamer directions, clash and backbone-shift metrics
+  jacobian.py    decoder Jacobian: what each latent direction does, and how far it reaches
   figures.py     figures (validated palette, 3-hue scatter cap, small multiples)
 scripts/
   build_dataset.py  AFDB -> one parquet of residue rows with latents attached
@@ -462,6 +502,7 @@ scripts/
   canonicalise.py   does removing the global frame make z linearly readable?
   part_a.py         the Part A analysis end to end
   part_b.py         steer the chi1 rotamer, against a matched-norm random control
+  jacobian.py       what each latent direction physically does (the decoder's own basis)
   audit.py          baselines, basis dependence, and is the rate really information?
   selftest.py       validates constants vs openfold, torsions vs mdtraj, AE fidelity
 vendor/
@@ -510,6 +551,7 @@ The checkpoint is a fat Lightning file carrying optimiser and EMA state; only
 .venv/bin/python scripts/equivariance.py --n 10
 .venv/bin/python scripts/part_a.py --data data/residues.parquet --tsne
 .venv/bin/python scripts/audit.py                 # read this before the Part A tables
+.venv/bin/python scripts/jacobian.py --proteins 40 --per-protein 4
 .venv/bin/python scripts/canonicalise.py --proteins 160 --per-protein 18
 .venv/bin/python scripts/part_b.py --test-proteins 140 --per-protein 6
 ```

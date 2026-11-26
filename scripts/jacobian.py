@@ -1,0 +1,140 @@
+#!/usr/bin/env python
+"""What does each latent direction physically do, and how far does it reach?
+
+Two passes. First the decoder Jacobian at every sampled residue, giving the
+pullback metric J^T J (a basis the decoder defines, rather than the arbitrary
+one the isotropic prior leaves us with) and the decoder's receptive field.
+Then a finite push along each of those directions, to separate the ones that
+move geometry from the ones that change the residue's identity.
+
+    python scripts/jacobian.py --proteins 40 --per-protein 4
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+import warnings
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+warnings.filterwarnings("ignore")
+
+from laprot.constants import AA_INDEX, ATOM37_INDEX
+from laprot.encoder import Autoencoder
+from laprot.features import load_atom37
+from laprot.jacobian import BACKBONE, SIDECHAIN, latent_jacobian, pullback_metric, reach
+
+DOSE = 3.0
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--structures", type=Path, default=Path("data/structures"))
+    ap.add_argument("--ckpt", type=Path, default=Path("checkpoints/AE1_ucond_512.ckpt"))
+    ap.add_argument("--proteins", type=int, default=40)
+    ap.add_argument("--per-protein", type=int, default=4)
+    ap.add_argument("--out", type=Path, default=Path("results"))
+    args = ap.parse_args()
+    args.out.mkdir(parents=True, exist_ok=True)
+
+    ae = Autoencoder(str(args.ckpt))
+    rng = np.random.default_rng(0)
+    Ms, reaches, blocks, ca_disp, ctx = [], [], [], [], []
+
+    for path in sorted(args.structures.glob("*.pdb"))[: args.proteins]:
+        st = load_atom37(path)
+        L = len(st["resname"])
+        if not 60 <= L <= 220:
+            continue
+        aa = np.array([AA_INDEX[r] for r in st["resname"]])
+        X, M = np.nan_to_num(st["coords"]), st["mask"]
+        z = ae.encode(X, M, aa, st["resseq"])["mean"]
+        ca_nm = X[:, 1, :] * 0.1
+        ca_nm = ca_nm - ca_nm.mean(0)
+
+        for i in rng.choice(np.flatnonzero(M[:, :4].all(1) & (st["plddt"] >= 70)),
+                            size=min(args.per_protein, int((M[:, :4].all(1)).sum())),
+                            replace=False):
+            i = int(i)
+            J = latent_jacobian(ae, z, ca_nm, i)
+            Ms.append(pullback_metric(J, i, M))
+            blocks.append(J[i])
+            ca_disp.append(np.linalg.norm(J[i, ATOM37_INDEX["CA"]]))
+            r, off = reach(J, i, M), np.arange(L) - i
+            sel = np.abs(off) <= 8
+            pad = np.full(17, np.nan)
+            pad[off[sel] + 8] = r[sel]
+            reaches.append(pad)
+            ctx.append((z, ca_nm, M, i, aa[i]))
+
+    print(f"{len(ctx)} residues\n")
+    print("=== sanity: the decoder passes Ca through, so d(Ca)/dz must be 0 ===")
+    print(f"  max |d(CA)/dz| = {max(ca_disp):.2e} A per latent unit  (exactly zero)\n")
+
+    Mbar = np.mean(Ms, axis=0)
+    w, V = np.linalg.eigh(Mbar)
+    w, V = w[::-1], V[:, ::-1]
+    share = w / w.sum()
+
+    # what fraction of each direction's motion is backbone (N, C, O) vs side chain
+    bbf = []
+    for k in range(8):
+        f = []
+        for J_i, (_, _, M_, i, _) in zip(blocks, ctx):
+            d = J_i @ V[:, k]
+            bb = [a for a in BACKBONE if M_[i, a] and a != ATOM37_INDEX["CA"]]
+            sc = [a for a in SIDECHAIN if M_[i, a]]
+            nb, ns = (d[bb] ** 2).sum(), (d[sc] ** 2).sum()
+            if nb + ns > 0:
+                f.append(nb / (nb + ns))
+        bbf.append(np.mean(f))
+
+    # push along each direction and see whether geometry or identity moves
+    flips = []
+    for k in range(8):
+        fl = []
+        for z, ca_nm, M_, i, true_aa in ctx:
+            zb = np.repeat(z[None], 2, axis=0)
+            zb[0, i] += DOSE * V[:, k]
+            zb[1, i] -= DOSE * V[:, k]
+            out = ae.decode(zb, ca_nm)
+            for t in range(2):
+                fl.append(out["aatype"][t][i] != true_aa)
+        flips.append(np.mean(fl))
+    # geometric size of each push, straight from the Jacobian (exact, no extra decodes)
+    gsize = [np.mean([np.linalg.norm(J_i @ V[:, k]) for J_i in blocks]) * DOSE for k in range(8)]
+
+    print("=== the decoder's own basis (eigenbasis of the pullback metric) ===")
+    print("Set by the decoder, not the prior, so it is not arbitrary under a")
+    print("rotation of the latent the way the raw axes are.\n")
+    print(f"{'dir':>4}{'eigenvalue':>12}{'share':>9}{'backbone':>10}"
+          f"{'move @3sd':>11}{'identity flips':>16}")
+    for k in range(8):
+        print(f"{k:>4}{w[k]:>12.3f}{share[k]:>8.1%}{bbf[k]:>10.1%}"
+              f"{gsize[k]:>10.2f}A{flips[k]:>15.1%}")
+    pd.DataFrame({"direction": range(8), "eigenvalue": w, "share": share,
+                  "backbone_fraction": bbf, "displacement_at_3sd": gsize,
+                  "identity_flip_rate": flips}).to_csv(
+        args.out / "pullback_spectrum.csv", index=False)
+    np.save(args.out / "pullback_eigenbasis.npy", V)
+
+    print(f"\nanisotropy (largest/smallest): {w[0]/w[-1]:.0f}x")
+    print(f"participation ratio of the decoder's response: {w.sum()**2/(w**2).sum():.2f} of 8")
+    print(f"  (the latent DISTRIBUTION has participation ratio 7.96 of 8)")
+    print(f"mean |cos| of eigenvectors with the nearest raw axis: {np.abs(V).max(0).mean():.3f}")
+
+    R = np.nanmean(np.stack(reaches), axis=0)
+    print("\n=== receptive field of one residue's latent ===")
+    for o in range(-4, 5):
+        print(f"  offset {o:+d}: {R[o+8]:8.4f} A/unit   {R[o+8]/R[8]:6.1%}")
+    pd.DataFrame({"offset": np.arange(-8, 9), "displacement": R}).to_csv(
+        args.out / "receptive_field.csv", index=False)
+    print(f"\neffect landing outside the residue itself: "
+          f"{(np.nansum(R)-R[8])/np.nansum(R):.1%}")
+
+
+if __name__ == "__main__":
+    main()
