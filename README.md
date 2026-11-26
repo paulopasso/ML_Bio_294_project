@@ -24,7 +24,7 @@ are about the *geometry* of the code:
 | | Question | Why it is not trivial |
 |---|---|---|
 | **Q1** | How many of the 8 dimensions are used, at what precision? | The KL weight is 1e-4, so dimensions can collapse silently. |
-| **Q2** | How much of the code is spent on identity vs everything else? | Measured rate is 20.8 bits/residue; identity alone needs log2(20) = 4.3. |
+| **Q2** | How much of the code is spent on identity vs everything else? | Measured mutual information is 20.7 bits/residue; identity alone needs log2(20) = 4.3. |
 | **Q3** | How *accessible* is what `z` contains? | Decoding settles content (chi1 at 1.85°). A ladder of readouts — linear, quadratic, per-type, boosted, with and without the Ca trace — measures arrangement, against the identity-only floor and the decoder ceiling. |
 | **Q4** | Is conformation written in a shared direction, or conditionally per residue type? | Decides whether Part B steering can use one direction or needs 20. |
 
@@ -88,7 +88,7 @@ proposal sentence should be fixed before submission.
 
 ## Part A results
 
-674 AFDB proteins, 118,439 residues. Numbers below are out-of-fold, grouped by
+3,407 AFDB proteins, 609,906 residues. Numbers below are out-of-fold, grouped by
 protein. Regenerate with the three scripts under `scripts/`.
 
 ### 0. The biology checks out first
@@ -152,50 +152,50 @@ by protein; boosted rungs subsample to 40k residues.
 
 | readout | chi1 MAE | rotamer acc. | SS Q3 | psi MAE | identity acc. |
 |---|---|---|---|---|---|
-| label statistics only (no features) | 59.2° | **0.567** | 0.429 | — | 0.05 |
-| residue identity only | **43.4°** | 0.569 | 0.468 | 71.8° | — |
-| local Ca trace | 58.8° | 0.425 | 0.839 | 17.8° | 0.124 |
-| **z, linear** | **58.6°** | **0.466** | **0.411** | **73.5°** | **0.9996** |
-| z + quadratic invariants, linear | 52.0° | 0.561 | 0.488 | 69.4° | 0.9999 |
-| z per residue type, linear | 47.5° | 0.583 | 0.491 | 65.5° | — |
-| z, nonlinear | 42.9° | 0.700 | 0.581 | 60.4° | — |
-| z + neighbour latents, nonlinear | 44.5° | 0.689 | 0.672 | 50.4° | — |
-| **z + local Ca, nonlinear** | **33.1°** | **0.797** | **0.915** | **6.7°** | — |
+| label statistics only (no features) | 59.1° | **0.567** | 0.416 | — | 0.05 |
+| residue identity only | **43.3°** | 0.558 | 0.467 | 72.6° | — |
+| local Ca trace | 58.8° | 0.420 | 0.838 | 17.8° | 0.126 |
+| **z, linear** | **58.3°** | **0.476** | **0.412** | **74.8°** | **0.9998** |
+| z + quadratic invariants, linear | 51.7° | 0.563 | 0.486 | 70.2° | 0.9999 |
+| z per residue type, linear | 47.4° | 0.583 | 0.491 | 66.2° | — |
+| z, nonlinear | 43.0° | 0.703 | 0.579 | 60.8° | — |
+| z + neighbour latents, nonlinear | 44.5° | 0.689 | 0.676 | 50.5° | — |
+| **z + local Ca, nonlinear** | **33.4°** | **0.794** | **0.914** | **6.6°** | — |
 | **decoder (full model)** | **1.85°** | ~1.00 | — | **2.19°** | **1.0000** |
 
 Four claims, each with its own evidence column:
 
 - **A linear readout of `z` is not merely weak — it is below trivial.** Q3
-  0.411 sits *under* the majority-class baseline (always predict helix: 0.429)
-  and barely above frequency-matched chance (0.360). chi1 58.6° loses to a
+  0.412 sits *under* the majority-class baseline (always predict helix: 0.416)
+  and barely above frequency-matched chance (0.356). chi1 58.3° loses to a
   lookup table that knows only the residue type and predicts that type's modal
-  rotamer (**43.4°**), and nearly loses to the global circular mean (59.2°).
-  Rotamer accuracy 0.466 is likewise below majority class (**0.567**).
+  rotamer (**43.3°**), and nearly loses to the global circular mean (59.1°).
+  Rotamer accuracy 0.476 is likewise below majority class (**0.567**).
   So on all three geometric targets the honest reading is not "weakly linear"
   but **not linearly accessible at all**: the only thing the linear probe reads out is residue identity
-  (0.9996), and the geometric numbers are what identity alone implies, or
+  (0.9998), and the geometric numbers are what identity alone implies, or
   worse. Yet all of it decodes at ~2°. The gap is arrangement, not content.
   *(Note on the identity baseline: ridge on a one-hot gives 50.5° for chi1
-  because it averages a multimodal angle; the modal-rotamer lookup at 43.4° is
+  because it averages a multimodal angle; the modal-rotamer lookup at 43.3° is
   the stronger and fairer identity baseline, so we quote that.)*
 - **Quadratic invariants help geometry and nothing else.** rotamer
-  0.466 → 0.561, chi1 58.6° → 52.0° — while identity does not move
-  (0.9996 → 0.9999) because it was already frame-independent. This is the
+  0.476 → 0.563, chi1 58.3° → 51.7° — while identity does not move
+  (0.9998 → 0.9999) because it was already frame-independent. This is the
   predicted fingerprint of an equivariant code, and it is the cleanest single
   piece of evidence for the interpretation.
 - **`z` only becomes legible next to the backbone frame.** Adding 12 local Ca
-  features to a nonlinear readout moves psi from 60.4° to **6.7°**, phi to
-  6.9°, and Q3 to **0.915** — far past what either source gives alone (Ca
-  alone: 17.8°, 0.839). Exactly what equivariance predicts: invariants need a
+  features to a nonlinear readout moves psi from 60.8° to **6.6°**, phi to
+  6.9°, and Q3 to **0.914** — far past what either source gives alone (Ca
+  alone: 17.8°, 0.838). Exactly what equivariance predicts: invariants need a
   frame to be extracted against.
 - **Locality is side-chain-specific.** Neighbour latents do *not* help chi1
-  (42.9° → 44.5°, slightly worse) — independent corroboration of the locality
+  (43.0° → 44.5°, slightly worse) — independent corroboration of the locality
   the paper argues from its perturbation experiment. They *do* help backbone
-  properties (Q3 0.581 → 0.672, psi 60.4° → 50.4°), which is unsurprising since
+  properties (Q3 0.579 → 0.676, psi 60.8° → 50.5°), which is unsurprising since
   secondary structure is inherently a multi-residue property.
 
-Residue identity is the mirror image throughout: **0.9996** 20-way accuracy
-from a linear readout of 8 numbers, against 0.124 from the Ca trace.
+Residue identity is the mirror image throughout: **0.9998** 20-way accuracy
+from a linear readout of 8 numbers, against 0.126 from the Ca trace.
 
 ### 3a. Bottom line: which properties can we actually extract?
 
@@ -205,16 +205,16 @@ what the backbone alone already tells us?
 
 | property | best without `z` | best using `z` | what `z` adds |
 |---|---|---|---|
-| **residue identity** | 0.124 (Ca trace) | **0.9996** | the whole thing — nothing else knows it |
-| **chi1 MAE** | 43.4° (type lookup) | **33.1°** | −10.3°, a 24% error cut |
-| **chi1 rotamer** | 0.567 (majority) | **0.797** | +0.23 |
-| **psi MAE** | 17.8° (Ca trace) | **6.7°** | −11.1°, a 62% error cut |
-| **secondary structure** | 0.839 (Ca trace) | **0.915** | +0.076 |
-| **burial** | 0.849 (Ca trace) | 0.865 | **+0.016 — essentially nothing** |
+| **residue identity** | 0.126 (Ca trace) | **0.9998** | the whole thing — nothing else knows it |
+| **chi1 MAE** | 43.3° (type lookup) | **33.4°** | −9.9°, a 23% error cut |
+| **chi1 rotamer** | 0.567 (majority) | **0.794** | +0.227 |
+| **psi MAE** | 17.8° (Ca trace) | **6.6°** | −11.2°, a 63% error cut |
+| **secondary structure** | 0.838 (Ca trace) | **0.914** | +0.076 |
+| **burial** | 0.847 (Ca trace) | 0.866 | **+0.019 — essentially nothing** |
 
 So: **yes for everything about the side chain and the local backbone, no for
 solvent accessibility.** Side-chain state is where `z` is irreplaceable — the
-Ca trace cannot know it (rotamer 0.425, barely above chance), and `z` carries
+Ca trace cannot know it (rotamer 0.420, barely above chance), and `z` carries
 it. Backbone torsions and secondary structure are refinements: the Ca trace
 already does well, and `z` sharpens it, which makes sense because `z` supplies
 the N, C and O positions the trace omits. Burial is the clean negative, and it
@@ -225,13 +225,13 @@ a property of a residue's surroundings, and `z` encodes only the residue.
 follow from the equivariance diagnosis rather than from trial and error:
 
 1. **Canonicalise the residue's backbone frame** — the biggest win available to
-   a *simple* readout: linear chi1 goes 58.6° → 37.0°, rotamer 0.460 → 0.733,
+   a *simple* readout: linear chi1 goes 58.3° → 37.2°, rotamer 0.477 → 0.739,
    beating gradient boosting on the raw latent (§3c).
 2. **Supply the local Ca geometry** — gives the invariants a frame to be
-   measured against; psi 60.4° → 6.7°, Q3 0.581 → 0.915.
+   measured against; psi 60.8° → 6.6°, Q3 0.579 → 0.914.
 3. **Use quadratic terms, not just linear** — the rotation-invariant functions
    of an equivariant code are quadratic, so the 36 pairwise products are the
-   principled next rung: rotamer 0.466 → 0.561 with identity untouched.
+   principled next rung: rotamer 0.476 → 0.563 with identity untouched.
 
 And the ceiling is the decoder: chi1 at **1.85°**, sequence recovery 1.000. No
 probe result here should be read as "the information is missing." Every number
@@ -245,18 +245,18 @@ against the rate expected by chance (`lift = purity / chance`)?
 
 | property | scope | purity | chance | **lift** |
 |---|---|---|---|---|
-| **residue identity** | global | 0.939 | 0.059 | **15.8×** |
-| chi1 rotamer | global | 0.596 | 0.430 | 1.39× |
-| DSSP 8-state | global | 0.331 | 0.243 | 1.36× |
-| DSSP 3-state | global | 0.457 | 0.361 | 1.27× |
-| burial | global | 0.574 | 0.515 | 1.12× |
-| chi1 rotamer | within residue type | 0.605 | 0.513 | 1.18× |
-| DSSP 3-state | within residue type | 0.462 | 0.395 | 1.17× |
-| **burial** | within residue type | 0.579 | 0.571 | **1.01×** |
+| **residue identity** | global | 0.939 | 0.059 | **15.9×** |
+| chi1 rotamer | global | 0.597 | 0.429 | 1.39× |
+| DSSP 8-state | global | 0.323 | 0.237 | 1.36× |
+| DSSP 3-state | global | 0.448 | 0.356 | 1.26× |
+| burial | global | 0.574 | 0.514 | 1.12× |
+| chi1 rotamer | within residue type | 0.606 | 0.516 | 1.17× |
+| DSSP 3-state | within residue type | 0.454 | 0.389 | 1.17× |
+| **burial** | within residue type | 0.578 | 0.570 | **1.01×** |
 
 **The hypothesis in the proposal is half right, and the half that fails is the
 interesting one.** The latent space is organised by amino-acid identity and
-almost nothing else: identity gets a 15.8× lift, every biophysical property
+almost nothing else: identity gets a 15.9× lift, every biophysical property
 sits between 1.1× and 1.4×, and burial within a residue type is **1.01× —
 indistinguishable from random**. `figures/latent_tsne_by_property.png` shows
 this directly: the 20 islands are crisp, and inside each one the secondary
@@ -310,7 +310,7 @@ on all three counts, measured:
 
 | SAE premise | measured here |
 |---|---|
-| features >> dimensions | 8 dims, ~20.8 bits/residue — near capacity, nothing spare |
+| features >> dimensions | 8 dims, ~20.7 bits/residue — near capacity, nothing spare |
 | sparse activation | 43–67% of residues activate each dim; excess kurtosis 0.60 (Gaussian = 0) |
 | low effective rank | **participation ratio 7.96 of 8**; eigenvalues 1.14 → 0.91, essentially flat |
 | features are linear directions | **no rotation-invariant linear subspace exists** (§1) |
@@ -430,9 +430,9 @@ residue's own atoms.
 **That is the burial result, mechanically.** Solvent exposure is not missing
 from `z` because the encoder cannot see a residue's surroundings; it can. It
 is missing because that signal enters at 1/200th the strength of everything
-else, into eight dimensions already running at ~20.8 bits/residue. In a code
+else, into eight dimensions already running at ~20.7 bits/residue. In a code
 at capacity, a 0.5%-amplitude channel does not survive. This predicts exactly
-what we measure: burial gains +0.016 over the Cα trace (§3a) and clusters at
+what we measure: burial gains +0.019 over the Cα trace (§3a) and clusters at
 a within-type lift of 1.01 (§3b), while every property of the residue's *own*
 atoms is recoverable.
 
@@ -571,14 +571,14 @@ The checkpoint is a fat Lightning file carrying optimiser and EMA state; only
 ## Run
 
 ```bash
-.venv/bin/python scripts/build_dataset.py --n 1000 --out data/residues.parquet
+.venv/bin/python scripts/build_dataset.py --n 5000 --out data/residues.parquet
 .venv/bin/python scripts/selftest.py --model      # validate before trusting anything
 .venv/bin/python scripts/reconstruction.py --n 250
 .venv/bin/python scripts/equivariance.py --n 10
 .venv/bin/python scripts/part_a.py --data data/residues.parquet --tsne
 .venv/bin/python scripts/audit.py                 # read this before the Part A tables
 .venv/bin/python scripts/jacobian.py --proteins 40 --per-protein 4
-.venv/bin/python scripts/canonicalise.py --proteins 160 --per-protein 18
+.venv/bin/python scripts/canonicalise.py --proteins 420 --per-protein 15
 .venv/bin/python scripts/part_b.py --test-proteins 140 --per-protein 6
 ```
 
