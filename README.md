@@ -247,6 +247,81 @@ minority of it that is not already spent on orientation.
 frame to make the code linearly readable, which looked like a probing trick.
 It is better than that: the global frame is consuming three-fifths of an 8-d
 code, and removing it is recovering capacity, not just rotating a readout.
+What it is *not* is evidence that the frame could simply be deleted -- see
+§1c, which was written to test that and refutes it.
+
+### 1c. The pose is not a frame bolted onto the content
+
+§1b invites an obvious reading: if ~59% of the bits describe the global frame,
+and the decoder already receives the Ca trace (which pins the frame, and which
+`d(Ca)/dz = 0` confirms is passed through untouched), then the code is
+re-encoding something it already has and those bits are simply wasted. Two
+measurements say that reading is wrong, and the real picture is more specific.
+
+**The pose is not a function of the residue's own frame.**
+`scripts/redundancy.py` writes `z[i,m] = zbar[i] + delta[i,m]` over 24
+orientations of 24 proteins (107,304 residue-orientation rows), splitting
+content from pose deviation, then predicts `delta` from a bilinear model in
+(frame, content) -- pose should be a frame acting on content, so the design is
+vec(F) outer [1, zbar]. Out-of-fold, grouped by protein:
+
+| frame supplied | degree 1 | degree 2 | degree 3 |
+|---|---|---|---|
+| true backbone frame (N, CA, C) | 13.1% | 12.7% | 12.5% |
+| Ca-trace frame (CA i-1, i, i+1) | 9.1% | 8.5% | 8.0% |
+| content only, no frame *(control)* | — | **0.000** | — |
+
+Flat across degree, so **~13% is a ceiling, not under-fitting**. (Establishing
+that required tuning the ridge penalty inside each fold: at a fixed penalty the
+out-of-fold R2 *fell* with degree, 0.127 to 0.070 to −0.051, which looks like a
+ceiling and is really just 1,971 features overfitting.) The control at exactly
+0.000 confirms the decomposition is sound. So the pose component of `z` is
+**not** recoverable from the residue's local frame -- it is not "content times
+a rotation".
+
+**But the response to rotation is nevertheless almost perfectly simple.**
+`scripts/harmonics.py` rotates a structure about a fixed axis through a full
+turn and takes the Fourier spectrum of `z(theta)`, which assumes no functional
+form at all. Of the rotation-*varying* power:
+
+| angular frequency | f=1 | f=2 | f=3 | f>=4 |
+|---|---|---|---|---|
+| share of varying power | **96.40%** | 3.36% | 0.22% | 0.02% |
+
+A single first harmonic. (74.2% of the *total* power is f=0, the invariant
+part.) Taken alone this looks like a scalar-plus-vector code and appears to
+contradict §1's finding that there is no vector block.
+
+**It does not, and the resolution is the point.** f=1 dominance says each
+channel traces an ellipse as the structure turns. A genuine l=1 triplet
+requires more: for a fixed axis, every residue must oscillate in the *same*
+2-d subspace of the latent -- the vector block's span -- differing only in
+amplitude and phase. Averaging the per-residue oscillation-plane projectors
+tests exactly that, since a shared plane gives two eigenvalues of 1 and six of
+0. Over 144 residue-axis pairs the top-2 share is **0.520**, against a
+finite-sample null of **0.297 ± 0.007** for independent planes (2,000
+simulations) and **1.000** for a shared one. That is 33 sd above the null --
+the planes are definitely not independent -- but only **31.7% of the way** to
+a common subspace.
+
+So the code is **first-harmonic in form, partially aligned in direction, and
+residue-specific in amplitude and phase.** Every earlier number falls out of
+that one sentence:
+
+- a single shared linear `rho(R)` reaches R2 = **0.614** (§1) -- partial
+  alignment, partially fit;
+- the orientation-averaged metric has **no degenerate triplet** (§1) -- no
+  common subspace to be degenerate over;
+- a frame-times-content model caps at **13%** (above) -- the amplitude and
+  phase are not a function of the content vector.
+
+**And this is why §3c works at all.** The entanglement is per-residue, so no
+global change of basis can undo it -- which is consistent with the raw axes
+being nearly as good as any other basis (mean |cos| 0.925 with the decoder's
+eigenvectors, §4). Canonicalisation is not a change of basis: it re-encodes
+the structure in *each residue's own* frame, one forward pass per residue,
+which is the only kind of operation that can remove a per-residue
+entanglement. The 0.477 -> 0.739 jump in §3c is that argument's receipt.
 
 ### 2. What `z` contains: everything, to ~2 degrees
 
@@ -275,6 +350,8 @@ by protein; boosted rungs subsample to 40k residues.
 | label statistics only (no features) | 59.1° | **0.567** | 0.416 | — | 0.05 |
 | residue identity only | **43.3°** | 0.558 | 0.467 | 72.6° | — |
 | local Ca trace | 58.8° | 0.420 | 0.838 | 17.8° | 0.126 |
+| **local Ca trace, NONLINEAR** | **49.9°** | **0.557** | **0.915** | **6.71°** | 0.204 |
+| **sequence + Ca, nonlinear** | **33.6°** | **0.796** | **0.916** | **6.46°** | — |
 | **z, linear** | **58.3°** | **0.476** | **0.412** | **74.8°** | **0.9998** |
 | z + quadratic invariants, linear | 51.7° | 0.563 | 0.486 | 70.2° | 0.9999 |
 | z per residue type, linear | 47.4° | 0.583 | 0.491 | 66.2° | — |
@@ -282,6 +359,15 @@ by protein; boosted rungs subsample to 40k residues.
 | z + neighbour latents, nonlinear | 44.5° | 0.689 | 0.676 | 50.5° | — |
 | **z + local Ca, nonlinear** | **33.4°** | **0.794** | **0.914** | **6.6°** | — |
 | **decoder (full model)** | **1.85°** | ~1.00 | — | **2.19°** | **1.0000** |
+
+The two bold baseline rows were added after the fact and they change the
+reading of this table, so they belong in it rather than in a footnote. The
+first version compared `z` only against a *linear* Ca probe; a *boosted* one
+is the fair comparison for the boosted `z` rungs, and it reaches Q3 0.915 and
+psi 6.71° on the backbone alone — matching or beating every `z` row. Adding
+sequence takes chi1 to 33.6° and rotamer to 0.796 without `z` at all. Both
+rows are from `scripts/burial_control.py` on a 40,000-row subsample, the same
+budget the other boosted rungs use. See §3a for what survives.
 
 Four claims, each with its own evidence column:
 
@@ -305,9 +391,14 @@ Four claims, each with its own evidence column:
   piece of evidence for the interpretation.
 - **`z` only becomes legible next to the backbone frame.** Adding 12 local Ca
   features to a nonlinear readout moves psi from 60.8° to **6.6°**, phi to
-  6.9°, and Q3 to **0.914** — far past what either source gives alone (Ca
-  alone: 17.8°, 0.838). Exactly what frame-dependence predicts: invariants need a
-  frame to be extracted against.
+  6.9°, and Q3 to **0.914**. This is a statement about `z` becoming readable,
+  and *not* a claim that the pair beats either source alone — the first
+  version said "far past what either source gives alone (Ca alone: 17.8°,
+  0.838)", comparing against a LINEAR Ca probe. A boosted Ca probe alone
+  reaches 6.71° and 0.915, so the combination adds nothing over the backbone
+  for these two targets (§3a). What the move does show is the predicted
+  frame-dependence: an invariant target is unreachable from `z` by itself and
+  becomes reachable once a frame is supplied alongside it.
 - **Locality is side-chain-specific.** Neighbour latents do *not* help chi1
   (43.0° → 44.5°, slightly worse) — independent corroboration of the locality
   the paper argues from its perturbation experiment. They *do* help backbone
@@ -320,26 +411,66 @@ from a linear readout of 8 numbers, against 0.126 from the Ca trace.
 ### 3a. Bottom line: which properties can we actually extract?
 
 The ladder above is about *difficulty*. This is the question underneath it:
-for each property, does `z` let us recover it, and does `z` add anything over
-what the backbone alone already tells us?
+does `z` let us recover each property, and does it add anything over what is
+already available without it?
 
-| property | best without `z` | best using `z` | what `z` adds |
-|---|---|---|---|
-| **residue identity** | 0.126 (Ca trace) | **0.9998** | the whole thing — nothing else knows it |
-| **chi1 MAE** | 43.3° (type lookup) | **33.4°** | −9.9°, a 23% error cut |
-| **chi1 rotamer** | 0.567 (majority) | **0.794** | +0.227 |
-| **psi MAE** | 17.8° (Ca trace) | **6.6°** | −11.2°, a 63% error cut |
-| **secondary structure** | 0.838 (Ca trace) | **0.914** | +0.076 |
-| **burial** | 0.847 (Ca trace) | 0.866 | **+0.019 — essentially nothing** |
+**This section was wrong in its first version, in a way worth stating plainly,
+because the error is the most common one in probing work.** Every "what `z`
+adds" figure subtracted a *linear* Ca-trace baseline from a *gradient-boosted*
+`z` + Ca model. Part of each gap was therefore the model class, not the
+latent. A boosted Ca-only baseline was never run. The table also mixed two
+different baselines without saying so: a sequence baseline for chi1 (the
+modal-rotamer lookup, 43.3°) and a backbone baseline for psi, SS and burial.
+`scripts/burial_control.py` fixes both -- every rung below is fit on one
+identical 40,000-row subsample with the same grouped folds, so the only thing
+varying is the feature set.
 
-So: **yes for everything about the side chain and the local backbone, no for
-solvent accessibility.** Side-chain state is where `z` is irreplaceable — the
-Ca trace cannot know it (rotamer 0.420, barely above chance), and `z` carries
-it. Backbone torsions and secondary structure are refinements: the Ca trace
-already does well, and `z` sharpens it, which makes sense because `z` supplies
-the N, C and O positions the trace omits. Burial is the clean negative, and it
-agrees with the clustering result in §3b (within-type lift 1.01) — exposure is
-a property of a residue's surroundings, and `z` encodes only the residue.
+Two baselines are reported, because they answer different questions. *Backbone*
+is what the decoder itself already holds, since residue identity reaches it
+only through `z`. *Backbone + sequence* is what a practitioner always has, and
+it is the harder bar.
+
+| property | backbone only | backbone + sequence | best with `z` | `z` adds over bb+seq |
+|---|---|---|---|---|
+| **residue identity** | 0.204 | — | **0.9990** | **+0.795** |
+| **chi1 rotamer** | 0.557 | 0.796 | **0.820** | **+0.025** |
+| **chi1 MAE** | 49.9° | 33.6° | **31.9°** | **−1.6°, 4.9%** |
+| psi MAE | 6.71° | **6.46°** | 6.59° | +0.13° (worse) |
+| phi MAE | 7.34° | **6.63°** | 6.89° | +0.26° (worse) |
+| secondary structure | **0.9152** | **0.9161** | 0.9141 | −0.002 (worse) |
+| burial | 0.8558 | **0.8688** | 0.8661 | −0.003 (worse) |
+
+**To a probe, `z` is almost exactly "residue identity, plus a 5% refinement of
+chi1."** That is the honest summary and it is narrower than the original
+claim. Three of the six properties the first version credited to `z` are
+recovered *better* without it:
+
+- **Secondary structure: `z` adds nothing.** A boosted Ca-only probe reaches
+  Q3 **0.9152**, slightly *beating* `z` + Ca at 0.9141. The original +0.076
+  was entirely the model class.
+- **Backbone torsions: `z` adds nothing.** psi's "63% error cut" is **1.8%**
+  against a fair backbone baseline (6.71° → 6.59°) and *negative* against
+  backbone + sequence. The 17.8° it was compared against was a linear probe.
+- **Burial: `z` adds nothing**, confirming the original conclusion while
+  halving the number (+0.019 → +0.010 over backbone, −0.003 over bb+sequence).
+
+And the two that survive, survive strongly:
+
+- **Identity is the whole story.** 0.999 from 8 numbers, against 0.204 from the
+  backbone. Nothing else in the model knows it.
+- **Side-chain state is the only geometric gain, and it is mostly identity in
+  disguise.** `z` + Ca reaches rotamer 0.820 against 0.557 from the backbone
+  alone -- but *0.796* of that is reached by sequence + backbone, which is a
+  learned backbone-dependent rotamer library (the Dunbrack construction). `z`
+  adds **+0.025** on top. So almost all of `z`'s apparent predictive power for
+  side-chain geometry flows through the identity it encodes, not through
+  independent conformational information.
+
+This is not a contradiction of §2, where the decoder recovers chi1 to **1.85°**.
+It sharpens the accessibility gap: `z` *determines* chi1 almost exactly, while
+a boosted probe extracts it only to 31.9° -- about what sequence and backbone
+give for free. The information is present and nearly inaccessible, which is
+the finding of this report.
 
 **Three method choices are what make the information reachable**, and all three
 follow from the frame-dependence diagnosis rather than from trial and error:
@@ -348,7 +479,9 @@ follow from the frame-dependence diagnosis rather than from trial and error:
    a *simple* readout: linear chi1 goes 58.3° → 37.2°, rotamer 0.477 → 0.739,
    beating gradient boosting on the raw latent (§3c).
 2. **Supply the local Ca geometry** — gives the invariants a frame to be
-   measured against; psi 60.8° → 6.6°, Q3 0.579 → 0.914.
+   measured against; psi 60.8° → 6.6°, Q3 0.579 → 0.914. (Read as a statement
+   about `z` becoming legible, not about beating a backbone baseline: the Ca
+   trace reaches those numbers on its own.)
 3. **Use quadratic terms, not just linear** — the rotation-invariant functions
    of coordinates are built from dot products, so the 36 pairwise products are
    the natural next rung: rotamer 0.476 → 0.563 with identity untouched. (This
@@ -570,6 +703,110 @@ chains get a clean linear rotamer axis, long flexible ones do not. Within-type P
 shows VAL's rotamer states arranged as a *core and shell* rather than either
 side of a plane — visibly radial, not linear.
 
+### 6. The burial null is about the code, not about AlphaFold
+
+Every number above is measured on AFDB predictions filtered to mean pLDDT >= 80
+-- the population La-Proteina was trained on, and an idealised one: no solvent,
+no crystal contacts, no observed alternate conformations, side chains placed by
+a model. Solvent exposure is precisely the property a *predicted* structure has
+least direct evidence for, so the burial null could have been an artefact of
+the labels. `scripts/crystal_burial.py` repeats the measurement on **270
+single-entity X-ray structures below 2.0 A** (54,527 residues), where RSA comes
+from observed density.
+
+It is not an artefact. With the comparison matched (identical rows, identical
+model class, §3a's method):
+
+| | AFDB (pLDDT>=80) | X-ray (<2.0 A) |
+|---|---|---|
+| burial, `z` adds over backbone | +0.0103 | **+0.0115** |
+| burial, `z` adds over backbone+sequence | −0.0027 | **−0.0046** |
+| burial within-type clustering lift | 1.014× | **1.01×** |
+| *control:* identity clustering lift | 15.93× | 15.58× |
+| *control:* Q3, `z` + Ca nonlinear | 0.914 | 0.907 |
+| *control:* rotamer, `z` + Ca nonlinear | 0.820 | 0.797 |
+
+The two populations agree on burial to within 0.001, and the positive controls
+reproduce, which is what licenses reading the agreement as meaningful.
+
+**One warning from this exercise.** An earlier run of it reported `z` adding
+**+0.038** on crystal structures against +0.019 on AFDB, and that looked like
+a real difference between observed and predicted structures. It was not: the
+crystal run had used every available row for the boosted rung while the AFDB
+figure used a 40,000-row subsample, and both compared against a linear
+baseline. Matched, the difference disappears. The lesson is the one in §3a --
+a cross-dataset comparison is only as good as the matching behind it.
+
+### 7. Does the flow model pay for the entanglement?
+
+Sections 1b through 4b all interpret the **autoencoder**. The inference in §1b
+-- that because ~59% of the code's bits describe the frame, the generative
+model must spend capacity on pose -- cannot be checked that way, because the
+latent distribution the AE induces is not the distribution the flow model
+learns. `laprot/flow.py` samples **LD1**, the latent diffusion model that pairs
+with AE1, so its latents live in the same 8-d space as everything above.
+16 samples at lengths 100 and 200, 400 integration steps, 2,400 residues.
+
+(The upstream entry point cannot be used: `generate.py`'s `setup()` hard-asserts
+`torch.cuda.is_available()` because its default pipeline runs ESMFold for
+designability. `flow.py` replicates the body of `Proteina.predict_step` and
+returns the raw `gen_samples` dict, which carries the generated `z` directly.)
+
+**The generated latent is narrower than the real one.**
+
+| | generated | encoded |
+|---|---|---|
+| total variance | **4.971** | 6.362 |
+| participation ratio | 6.444 | 7.340 |
+| anisotropy | 4.263 | 2.484 |
+
+78% of the variance, and concentrated into fewer effective directions. The
+per-dimension standard deviations are below the encoded ones in all 8 channels.
+
+**And it does not place `z` in the frame its own backbone implies.** This is
+the test that bears on §1b. LD1 generates `z` and the Ca trace *jointly*, and
+§1b says most of what `z` encodes is the frame -- so a generated `z` has to
+agree with the frame implied by its own generated Ca trace. Decode the sample
+to all-atom, re-encode it with the AE, and compare:
+
+| | relative drift |
+|---|---|
+| **generated `z` vs re-encoded** | **0.1897** |
+| AE round trip on *real* geometry | 0.0889 |
+| AE round trip on *generated* geometry | **0.0357** |
+
+The third row is the control, and it is the one that matters. "Generated drift
+exceeds real drift" would also be true if the AE simply handled non-native
+geometry worse, with LD1 placing `z` perfectly. So we measure the AE's *own*
+round-trip drift on the very same generated structures -- and it is **lower**
+than on real ones (0.0357 vs 0.0889), as one would expect for smoother model
+output. Against that floor the flow model's latent is off by **5.31×**, not the
+2.13× the naive comparison suggests. The confound is ruled out in the direction
+that strengthens the result.
+
+**The side-chain distribution is measurably skewed**, which is where §3a says a
+shortfall should surface first, since side-chain state is the only thing `z`
+contributes:
+
+| chi1 rotamer | m | p | t |
+|---|---|---|---|
+| generated | 0.656 | **0.054** | 0.291 |
+| native | 0.569 | **0.139** | 0.293 |
+
+The `p` (gauche+) state is under-produced **2.6×**, with the loss absorbed
+almost entirely by `m`; `t` matches to 0.002.
+
+**So the §1b inference holds, with a caveat about its size.** The flow model
+does measurably worse at the pose-entangled part of its job than the
+autoencoder's own floor allows, under-disperses the code, and gets the rotamer
+balance wrong. That is the predicted shape of a cost. But this rests on **16
+samples at two lengths**, which is enough to establish the drift ratio and the
+rotamer deficit (both are large relative to their sampling error) and not
+enough to characterise how the cost varies with length, or to separate "pose is
+hard" from "this code is hard" in general. A proper version would sample the
+paper's full 500-structure protocol and compare canonicalised against raw
+latents, which needs a GPU.
+
 ## Part B results: steering the rotamer works
 
 The proposal's Part B asks whether we can change a residue's chi1 rotamer by
@@ -643,12 +880,19 @@ laprot/
   geometry.py    latent capacity, variance decomposition, direction transfer
   steering.py    Part B: rotamer directions, clash and backbone-shift metrics
   jacobian.py    decoder Jacobian: what each latent direction does, and how far it reaches
+  flow.py        LD1 latent flow sampler (CPU; bypasses the CUDA-only entry point)
+  rcsb.py        fetch and clean experimental structures from the PDB
   figures.py     figures (validated palette, 3-hue scatter cap, small multiples)
 scripts/
   build_dataset.py  AFDB -> one parquet of residue rows with latents attached
   reconstruction.py what z contains, measured by decoding it back
   equivariance.py   rotation/translation sensitivity of the latent
   pose_cost.py      what the entanglement costs: bits spent on pose, degrees lost
+  redundancy.py     is the pose recoverable from the frame the decoder already has? (no)
+  harmonics.py      angular frequency content of z(theta), and the shared-plane test
+  burial_control.py matched baselines: what z adds with the model class held fixed
+  crystal_burial.py the burial null, repeated on X-ray structures
+  flow_latents.py   does LD1, the flow model, pay for the entanglement?
   canonicalise.py   does removing the global frame make z linearly readable?
   part_a.py         the Part A analysis end to end
   part_b.py         steer the chi1 rotamer, against a matched-norm random control
@@ -701,6 +945,11 @@ The checkpoint is a fat Lightning file carrying optimiser and EMA state; only
 .venv/bin/python scripts/reconstruction.py --n 250
 .venv/bin/python scripts/equivariance.py --n 10
 .venv/bin/python scripts/pose_cost.py --n 24 --reps 24   # what the entanglement costs
+.venv/bin/python scripts/redundancy.py --n 24 --reps 24
+.venv/bin/python scripts/harmonics.py --n 2 --axes 3 --steps 128
+.venv/bin/python scripts/crystal_burial.py --n 300       # downloads from the RCSB
+.venv/bin/python scripts/burial_control.py               # needs crystal_burial.py first
+.venv/bin/python scripts/flow_latents.py --lengths 100 200 --nsamples 8
 .venv/bin/python scripts/part_a.py --data data/residues.parquet --tsne
 .venv/bin/python scripts/audit.py                 # read this before the Part A tables
 .venv/bin/python scripts/jacobian.py --proteins 40 --per-protein 4
@@ -710,7 +959,17 @@ The checkpoint is a fat Lightning file carrying optimiser and EMA state; only
 ```
 
 `canonicalise.py` must run before `part_b.py`: it writes the latents the
-steering directions are fitted on.
+steering directions are fitted on, and `crystal_burial.py` before
+`burial_control.py`, which compares the two populations.
+
+`flow_latents.py` additionally needs the LD1 checkpoint (2.9 GB), which pairs
+with AE1:
+
+```bash
+curl -L -o checkpoints/LD1_ucond_notri_512.ckpt \
+  "https://api.ngc.nvidia.com/v2/resources/nvidia/clara/ld1_ucond_notri_512.ckpt/versions/1.0/files/LD1_ucond_notri_512.ckpt"
+# verify: sha256 6d9ec013f73be6bc305876a02f2aa5dbf3183a938332bac9262aa30f8c963f66
+```
 
 Tables land in `results/`, figures in `figures/`.
 

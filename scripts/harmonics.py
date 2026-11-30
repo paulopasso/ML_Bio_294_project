@@ -72,7 +72,7 @@ def main() -> None:
     paths = sorted(args.structures.glob("*.pdb"))[: args.n]
     thetas = np.arange(args.steps) * 2 * np.pi / args.steps
 
-    spectra, invariant_share, dc_rel = [], [], []
+    spectra, invariant_share, dc_rel, planes = [], [], [], []
     for p in paths:
         st = load_atom37(p)
         coords, mask = np.nan_to_num(st["coords"]), st["mask"]
@@ -89,6 +89,11 @@ def main() -> None:
             P = np.abs(C) ** 2
             P[1:] *= 2.0                                    # fold negative freqs
             spectra.append(P)
+            # First-harmonic response per residue, as an 8x2 real matrix.
+            # z(theta) = c0 + 2 Re(C1 e^{i theta})
+            #          = c0 + 2 (Re C1) cos theta - 2 (Im C1) sin theta
+            B = np.stack([2 * C[1].real, -2 * C[1].imag], axis=-1)  # (R, 8, 2)
+            planes.append(B)
             tot = P.sum(0)
             invariant_share.append((P[0] / np.maximum(tot, 1e-30)))
             # size of the varying part relative to the mean latent magnitude
@@ -133,7 +138,37 @@ def main() -> None:
     print(f"f>=4 share of the varying part    : {resp[3:].sum():.2%}")
     print(f"\nvarying part / mean |z| per channel (median): "
           f"{np.median(np.concatenate([d.ravel() for d in dc_rel])):.3f}")
-    print(f"wrote {args.out/'harmonics.csv'}")
+
+    # ---- is the oscillation plane SHARED across residues? --------------
+    # f=1 dominance is necessary but NOT sufficient for a vector block. For a
+    # fixed axis, a genuine l=1 triplet confines the oscillation to ONE 2-d
+    # subspace of the latent -- the vector block's span -- so every residue
+    # must oscillate in the same plane, differing only in amplitude and phase.
+    # Averaging the per-residue projectors tests exactly that: a shared plane
+    # gives two eigenvalues of 1 and six of 0; independent planes give 2/8 =
+    # 0.25 everywhere.
+    B = np.concatenate(planes, axis=0)                    # (N, 8, 2)
+    keep, proj = 0, np.zeros((LATENT_DIM, LATENT_DIM))
+    for b in B:
+        if np.linalg.norm(b) < 1e-12:
+            continue
+        Q, _ = np.linalg.qr(b)                            # (8, 2) orthonormal
+        proj += Q @ Q.T
+        keep += 1
+    proj /= max(keep, 1)
+    ev = np.sort(np.linalg.eigvalsh(proj))[::-1]
+    shared = float(ev[:2].sum() / ev.sum())
+
+    print(f"\nshared-plane test over {keep:,} residue-axis pairs")
+    print(f"  mean projector eigenvalues: {np.round(ev, 3)}")
+    print(f"  top-2 share: {shared:.1%}   "
+          f"(1.00 = one plane shared by every residue, 0.25 = independent)")
+    print("  a vector block requires ~1.00; anything near 0.25 means the"
+          " first\n  harmonic is residue-specific and spans no common subspace.")
+    pd.DataFrame([dict(n_pairs=keep, top2_share=shared,
+                       **{f"ev{i}": float(ev[i]) for i in range(LATENT_DIM)})
+                  ]).to_csv(args.out / "harmonics_planes.csv", index=False)
+    print(f"wrote {args.out/'harmonics.csv'}, {args.out/'harmonics_planes.csv'}")
 
 
 if __name__ == "__main__":

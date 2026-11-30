@@ -100,7 +100,7 @@ def main() -> None:
     fs = FlowSampler(str(args.ld), str(args.ae), nsteps=args.nsteps)
 
     # ---- generate -------------------------------------------------------
-    gen_z, gen_drift, gen_chi = [], [], []
+    gen_z, gen_drift, gen_chi, cache = [], [], [], []
     for L in args.lengths:
         out = fs.sample(nres=L, nsamples=args.nsamples, seed=args.seed)
         print(f"sampled {args.nsamples} x L={L}")
@@ -116,7 +116,23 @@ def main() -> None:
                 source="generated", length=L, sample=b,
                 drift=float(np.linalg.norm(zre - z, axis=1).mean()),
                 znorm=float(np.linalg.norm(z, axis=1).mean())))
+
+            # CONTROL. "Generated drift exceeds real drift" would also follow
+            # if the AE simply handles non-native geometry worse, with the flow
+            # model placing z perfectly. So measure the AE's OWN round-trip
+            # drift on this same generated structure: encode it, decode that,
+            # re-encode. Any excess of the flow's drift over THIS is the flow
+            # model failing to place z in the frame its own backbone implies.
+            ca_g = coords[:, 1, :] * 0.1
+            dec_g = ae.decode(zre, ca_g - ca_g.mean(0))
+            zre2 = ae.encode(np.nan_to_num(dec_g["coords_ang"]),
+                             dec_g["atom_mask"], dec_g["aatype"])["mean"]
+            gen_drift.append(dict(
+                source="AE round trip on generated geometry", length=L, sample=b,
+                drift=float(np.linalg.norm(zre2 - zre, axis=1).mean()),
+                znorm=float(np.linalg.norm(zre, axis=1).mean())))
             gen_z.append(z)
+            cache.append(dict(z=z, ca=ca, coords=coords, aatype=aat, mask=am))
             gen_chi.append(chi1_table(coords, am, resname).assign(source="generated"))
 
     # ---- real structures: the round-trip floor and the native stats -----
@@ -137,6 +153,9 @@ def main() -> None:
         real_z.append(z)
         real_chi.append(chi1_table(coords, mask, resname).assign(source="native"))
 
+    np.savez_compressed(args.out / "flow_samples.npz",
+                        **{f"{k}_{i}": v[k] for i, v in enumerate(cache)
+                           for k in v})
     GZ, RZ = np.concatenate(gen_z), np.concatenate(real_z)
     drift = pd.DataFrame(gen_drift)
     drift["drift_rel"] = drift.drift / drift.znorm
@@ -160,8 +179,12 @@ def main() -> None:
                                     drift_rel=("drift_rel", "mean"))
     print(g.round(4).to_string())
     gd = float(drift[drift.source == "generated"].drift_rel.mean())
-    rd = float(drift[drift.source != "generated"].drift_rel.mean())
-    print(f"\ngenerated drift / AE round-trip floor = {gd/max(rd,1e-9):.2f}x")
+    rd = float(drift[drift.source == "real (AE round trip)"].drift_rel.mean())
+    cd = float(drift[drift.source
+                     == "AE round trip on generated geometry"].drift_rel.mean())
+    print(f"\ngenerated drift / AE floor on REAL geometry      = {gd/max(rd,1e-9):.2f}x")
+    print(f"generated drift / AE floor on GENERATED geometry = {gd/max(cd,1e-9):.2f}x"
+          f"   <- the confound-free comparison")
 
     # ---- 3. side-chain geometry -----------------------------------------
     chi = pd.concat(gen_chi + real_chi, ignore_index=True)
@@ -178,7 +201,9 @@ def main() -> None:
         n_gen_res=len(GZ), n_real_res=len(RZ), nsteps=args.nsteps,
         gen_pr=sg["pr"], real_pr=sr["pr"],
         gen_total_var=sg["total_var"], real_total_var=sr["total_var"],
-        gen_drift_rel=gd, real_drift_rel=rd, drift_ratio=gd / max(rd, 1e-9),
+        gen_drift_rel=gd, real_drift_rel=rd, ae_on_gen_drift_rel=cd,
+        drift_ratio_vs_real=gd / max(rd, 1e-9),
+        drift_ratio_vs_gen_geometry=gd / max(cd, 1e-9),
     )]).to_csv(args.out / "flow_latents.csv", index=False)
     print(f"\nwrote {args.out/'flow_latents.csv'}, {args.out/'flow_drift.csv'}")
 
