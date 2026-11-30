@@ -1,7 +1,7 @@
 """Part B: move a residue's chi1 rotamer by editing its latent.
 
 The edit is done in the residue's own backbone frame, because the code is
-equivariant (see laprot.canonical): a direction fitted in one global
+frame-entangled (see laprot.canonical): a direction fitted in one global
 orientation does not mean the same thing in another.
 
 What makes this clean is the decoder's contract -- it consumes (z, Ca) and

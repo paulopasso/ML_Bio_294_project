@@ -62,10 +62,12 @@ def _block(df: pd.DataFrame, name: str) -> tuple[np.ndarray, list[str]]:
         oh[np.arange(len(df)), df.aa3.map({a: i for i, a in enumerate(AA3)}).to_numpy()] = 1
         return oh, [f"aa_{a}" for a in AA3]
     if name == "zz":
-        # z plus all pairwise products. If the latent is equivariant (it holds
-        # geometry in the global frame), invariant targets are not linear in z
-        # but ARE reachable from its quadratic invariants -- dot products of
-        # frame-dependent components. This feature set tests exactly that.
+        # z plus all pairwise products. Because the latent is frame-entangled
+        # (it holds geometry in the global frame), invariant targets are not
+        # linear in z but ARE partly reachable from its quadratic invariants --
+        # dot products of frame-dependent components. This set tests that.
+        # Note this argument needs only frame-DEPENDENCE, not equivariance,
+        # which scripts/irreps.py rules out.
         z, _ = _block(df, "z")
         iu = np.triu_indices(z.shape[1])
         prod = (z[:, :, None] * z[:, None, :])[:, iu[0], iu[1]]

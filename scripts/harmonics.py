@@ -1,0 +1,140 @@
+#!/usr/bin/env python
+"""At what angular FREQUENCY does the latent respond to rotation?
+
+Sections 1 and 1b leave one thing unresolved. We know `z` depends strongly on
+the global frame (87% drift), that it is not an SO(3) representation (best
+linear rho(R) reaches R^2 = 0.614, and there is no vector block), and that
+~59% of its bits go on pose. But `scripts/redundancy.py` finds the pose
+deviation is only ~13% predictable from the residue's own backbone frame, even
+with degree-3 polynomial features. Something is carrying the rotation
+dependence that a low-order function of the local frame cannot express.
+
+This measures it without assuming a functional form. Rotate the structure
+about a FIXED axis through a full turn and watch z(theta). Because theta is a
+closed circle, the Fourier spectrum of z(theta) is exactly the decomposition
+of the code's rotation response into angular frequencies:
+
+  * frequency 0      -- the rotation-invariant part
+  * frequency 1      -- the part a LINEAR map in the rotation can express
+  * frequency k >= 2 -- higher harmonics, reachable only by degree >= k
+                        polynomials in the frame entries
+
+So this predicts the other two results rather than restating them: the
+combined f = 0, 1 share should land near section 1's R^2 = 0.614 (a linear
+rho(R) spans exactly those frequencies), and power above f = 3 explains why
+redundancy.py's degree-3 ceiling is where it is. A decaying spectrum also
+confirms z(theta) is smooth -- i.e. that the within-residue spread in 1b is
+systematic pose encoding and not encoder jitter.
+
+    python scripts/harmonics.py --n 2 --axes 3 --steps 128
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+import warnings
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+warnings.filterwarnings("ignore")
+
+from laprot.constants import AA_INDEX
+from laprot.encoder import LATENT_DIM, Autoencoder
+from laprot.features import load_atom37
+
+
+def rodrigues(u: np.ndarray, theta: float) -> np.ndarray:
+    """Rotation by `theta` about unit axis `u`."""
+    u = u / np.linalg.norm(u)
+    K = np.array([[0, -u[2], u[1]], [u[2], 0, -u[0]], [-u[1], u[0], 0]])
+    return np.eye(3) + np.sin(theta) * K + (1 - np.cos(theta)) * (K @ K)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--structures", type=Path, default=Path("data/structures"))
+    ap.add_argument("--ckpt", type=Path, default=Path("checkpoints/AE1_ucond_512.ckpt"))
+    ap.add_argument("--n", type=int, default=2, help="proteins")
+    ap.add_argument("--axes", type=int, default=3, help="random rotation axes each")
+    ap.add_argument("--steps", type=int, default=128, help="theta samples per turn")
+    ap.add_argument("--residues", type=int, default=24,
+                    help="residues sampled per protein")
+    ap.add_argument("--out", type=Path, default=Path("results"))
+    ap.add_argument("--seed", type=int, default=0)
+    args = ap.parse_args()
+    args.out.mkdir(parents=True, exist_ok=True)
+
+    ae = Autoencoder(str(args.ckpt))
+    rng = np.random.default_rng(args.seed)
+    paths = sorted(args.structures.glob("*.pdb"))[: args.n]
+    thetas = np.arange(args.steps) * 2 * np.pi / args.steps
+
+    spectra, invariant_share, dc_rel = [], [], []
+    for p in paths:
+        st = load_atom37(p)
+        coords, mask = np.nan_to_num(st["coords"]), st["mask"]
+        aa = np.array([AA_INDEX[r] for r in st["resname"]])
+        pick = rng.choice(len(aa), size=min(args.residues, len(aa)), replace=False)
+
+        for a in range(args.axes):
+            u = rng.normal(size=3)
+            Z = np.stack([ae.encode(coords @ rodrigues(u, t).T, mask, aa,
+                                    st["resseq"])["mean"][pick]
+                          for t in thetas])                 # (steps, R, 8)
+            # power per angular frequency, per (residue, latent dim)
+            C = np.fft.rfft(Z, axis=0) / args.steps
+            P = np.abs(C) ** 2
+            P[1:] *= 2.0                                    # fold negative freqs
+            spectra.append(P)
+            tot = P.sum(0)
+            invariant_share.append((P[0] / np.maximum(tot, 1e-30)))
+            # size of the varying part relative to the mean latent magnitude
+            dc_rel.append(np.sqrt(P[1:].sum(0)) / np.maximum(np.abs(C[0]), 1e-30))
+        print(f"  {p.stem}: {args.axes} axes x {args.steps} orientations")
+
+    P = np.concatenate([s.reshape(s.shape[0], -1) for s in spectra], axis=1)
+    np.save(args.out / "harmonics_power.npy", P)
+
+    # POOLED spectrum: total power per frequency over total power. The mean of
+    # per-curve shares is NOT the right statistic -- it weights a channel with
+    # negligible power the same as a dominant one, which inflates the f=0
+    # share (most channels barely move, a few move a lot).
+    pooled = P.sum(1) / P.sum()
+    # and the shape of the part that actually moves, with the DC removed
+    resp = P[1:].sum(1) / P[1:].sum()
+
+    rows = [dict(frequency=f, pooled_share=float(pooled[f]),
+                 pooled_cumulative=float(pooled[: f + 1].sum()),
+                 response_share=float(resp[f - 1]) if f >= 1 else np.nan)
+            for f in range(len(pooled))]
+    pd.DataFrame(rows).to_csv(args.out / "harmonics.csv", index=False)
+
+    print(f"\n{P.shape[1]:,} (residue, latent-dim, axis) curves "
+          f"x {args.steps} orientations per turn\n")
+    print("pooled angular frequency spectrum of z(theta):")
+    for f in range(min(9, len(pooled))):
+        bar = "#" * int(round(pooled[f] * 60))
+        print(f"  f={f}: {pooled[f]:7.2%}  cum {pooled[:f+1].sum():6.2%}  {bar}")
+    print(f"  f>=9: {pooled[9:].sum() if len(pooled) > 9 else 0.0:7.2%}")
+
+    print("\nof the ROTATION-VARYING power alone (f >= 1):")
+    for f in range(1, min(7, len(pooled))):
+        bar = "#" * int(round(resp[f - 1] * 60))
+        print(f"  f={f}: {resp[f-1]:7.2%}  cum {resp[:f].sum():6.2%}  {bar}")
+
+    print(f"\nf=0 (rotation-invariant)         : {pooled[0]:.2%}")
+    print(f"f=1 share of the varying part     : {resp[0]:.2%}"
+          f"   <- a LINEAR map in the rotation spans exactly f<=1")
+    print(f"f<=3 share of the varying part    : {resp[:3].sum():.2%}"
+          f"   <- redundancy.py's degree-3 design spans f<=3")
+    print(f"f>=4 share of the varying part    : {resp[3:].sum():.2%}")
+    print(f"\nvarying part / mean |z| per channel (median): "
+          f"{np.median(np.concatenate([d.ravel() for d in dc_rel])):.3f}")
+    print(f"wrote {args.out/'harmonics.csv'}")
+
+
+if __name__ == "__main__":
+    main()

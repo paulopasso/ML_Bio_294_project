@@ -1,6 +1,6 @@
 """Local-frame canonicalisation of the latent.
 
-`z` is an approximately equivariant code: it stores geometry in whatever global
+`z` is a frame-entangled code: it stores geometry in whatever global
 frame the structure happens to be in (rotating a protein moves z by ~87% of its
 norm, and no linear subspace of z is rotation-invariant). A rotation-invariant
 target such as chi1 therefore cannot be a linear function of raw z.

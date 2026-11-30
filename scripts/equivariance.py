@@ -1,5 +1,9 @@
 #!/usr/bin/env python
-"""Is the latent code invariant, equivariant, or neither?
+"""Is the latent code invariant, frame-dependent, or neither?
+
+(Named before we knew the answer. It is frame-dependent but NOT an SO(3)
+representation -- see scripts/irreps.py, which rules out equivariance, and
+scripts/harmonics.py, which measures the frequency content of z(theta).)
 
 The encoder consumes ABSOLUTE atom37 coordinates, so there is no architectural
 reason for z to be rotation-invariant -- and it is not. This matters for every
