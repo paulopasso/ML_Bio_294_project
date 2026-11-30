@@ -16,15 +16,24 @@ from .constants import AA_INDEX, CHI_ATOMS, CHI_PI_PERIODIC, THREE_TO_ONE
 from .features import backbone_torsions, chi_angles, load_atom37
 
 
-def roundtrip(ae, pdb_path, pid: str | None = None) -> pd.DataFrame:
+def roundtrip(ae, pdb_path, pid: str | None = None, R=None,
+              with_z: bool = False) -> pd.DataFrame:
     """Encode then decode one structure; report per-residue recovery.
 
     Chi angles are recomputed from the decoded coordinates using the TRUE
     residue identities, so a chi error is a geometry error and never a
     mislabelled atom. Pi-periodic chi angles are compared modulo 180 degrees.
+
+    `R` rotates the input structure first. Every quantity reported here is a
+    dihedral, a within-residue RMSD or an identity, so all of them are
+    rotation-invariant by construction -- which is what makes the rotated
+    round-trip directly comparable to the unrotated one, with no alignment
+    step. `with_z` attaches the latent itself as z0..z7.
     """
     st = load_atom37(pdb_path)
     coords, mask, resname = st["coords"], st["mask"], st["resname"]
+    if R is not None:
+        coords = coords @ np.asarray(R, dtype=float).T
     aatype = np.array([AA_INDEX[r] for r in resname])
 
     z = ae.encode(coords, mask, aatype, st["resseq"])["mean"]
@@ -50,6 +59,7 @@ def roundtrip(ae, pdb_path, pid: str | None = None) -> pd.DataFrame:
 
     out = pd.DataFrame(dict(
         pid=pid or str(pdb_path).split("/")[-1].split(".")[0],
+        resi=np.arange(len(resname)),
         aa3=resname,
         aa=[THREE_TO_ONE[r] for r in resname],
         plddt=st["plddt"],
@@ -62,10 +72,14 @@ def roundtrip(ae, pdb_path, pid: str | None = None) -> pd.DataFrame:
         period = np.array([180.0 if k in CHI_PI_PERIODIC.get(r, []) else 360.0
                            for r in resname])
         out[f"chi{k+1}_true"] = chi_t[:, k]
+        out[f"chi{k+1}_dec"] = chi_r[:, k]
         out[f"chi{k+1}_err"] = np.abs(angle_error(chi_r[:, k], chi_t[:, k], period))
     for a in ("phi", "psi"):
         out[f"{a}_true"] = bb_t[a]
         out[f"{a}_err"] = np.abs(angle_error(bb_r[a], bb_t[a], 360.0))
+    if with_z:
+        for k in range(z.shape[1]):
+            out[f"z{k}"] = z[:, k]
     return out
 
 

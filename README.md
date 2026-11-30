@@ -168,6 +168,86 @@ directions carrying **95.5%** of the total. The "three directions do the
 geometric work" result is therefore a property of the decoder, not an artefact
 of the orientations the structures happened to be in.
 
+### 1b. What the entanglement costs: 59% of the code, and nothing else
+
+§1 is a mechanism, not a price. `scripts/pose_cost.py` attaches two prices to
+it by round-tripping 24 proteins in **24 random global orientations** each
+(108,456 residue-orientation pairs). The structures are identical; only the
+coordinate frame differs. Everything `roundtrip` reports is a dihedral, a
+within-residue RMSD or an identity — all rotation-invariant — so any spread
+across orientations is a cost of the entanglement and nothing else.
+
+**It costs nothing at the output.** The decoder does not care how the protein
+was deposited:
+
+| | deposited frame | 24 random orientations |
+|---|---|---|
+| chi1 MAE | 2.21° | **2.21°** (sd across orientations **0.018°**) |
+| sequence recovery | 1.0000 | **1.0000** |
+| per-residue RMSD | 0.068 Å | 0.068 Å |
+
+Per residue, the pose-induced circular SD of decoded chi1 has a median of
+**0.73°** — **0.33×** the model's own 2.21° error floor. Identity is stable in
+all 24 orientations for **100.0%** of residues. So §1's "rotation-robust in
+outcome" is the right description, and it is now measured rather than asserted.
+
+*(0.44% of residues do change Dunbrack bin across orientations. Those sit a
+median **10.9°** from a bin edge versus **48.4°** for the stable ones, and
+carry 6.19° of pose jitter against 0.73° typical — so they are a tail of
+boundary-adjacent, intrinsically jittery residues, not a pose failure mode.
+It is not a pure binning artefact either: both effects are present.)*
+
+**It costs most of the code's capacity.** The latent is a Gaussian channel with
+a known noise level, so the bits can be split. Decompose the variance of `z`
+over (residue, orientation) pairs into a between-residue part (content) and a
+within-residue part (pose), then treat pose as channel noise:
+
+| | bits/residue | share |
+|---|---|---|
+| total | 15.24 | 100% |
+| content | 6.28 | 41.2% |
+| **pose (nuisance)** | **8.96** | **58.8%** |
+
+**Most of what the encoder writes down is where the protein was pointing.**
+Only 31.4% of the *variance* is pose, but variance is the wrong currency: pose
+variance sits in directions where the posterior is wide, so it costs
+disproportionately in bits.
+
+This number is converged, which matters because both sampling axes bias it.
+Too few proteins under-samples the content covariance and inflates the pose
+share; too few orientations makes the within-residue covariance noisy, and a
+noisy covariance has a downward-biased determinant, which deflates it. Both
+are flat well before the sizes used:
+
+| proteins | 2 | 4 | 8 | 16 | 24 |
+|---|---|---|---|---|---|
+| pose share of bits | 60.7% | 59.3% | 58.8% | 59.2% | **58.8%** |
+
+| orientations | 10 | 12 | 16 | 20 | 24 |
+|---|---|---|---|---|---|
+| pose share of bits | 59.4% | 59.1% | 59.0% | 58.9% | **58.8%** |
+
+Two caveats on the bits figure. It is a Gaussian-channel estimate, so 15.24
+total is not the same estimator as the 20.74-bit KL rate quoted in §3d — the
+*fraction* is the robust quantity, not the absolute. And the per-dimension
+breakdown (pose share 7.2% on `z7` and 17.4% on `z3`, the two high-precision
+channels, against 71.4% on `z1` and 51.4% on `z2`, the two low-SNR ones) is
+suggestive of precision tracking content rather than pose, but it is a raw-axis
+claim of exactly the kind §4 shows does not survive a rotation of the latent,
+and the trend is not significant on its own (Spearman −0.64, *p* = 0.09, n = 8).
+We note it; we do not lean on it.
+
+**This sharpens the burial null in §4b.** The argument there was that a
+0.5%-amplitude spatial-context channel cannot survive in a code already running
+at ~20.7 bits/residue. It is worse than that: the content budget is ~41% of the
+code, so the spatial signal is not competing for the whole code but for the
+minority of it that is not already spent on orientation.
+
+**And it is the clearest argument for canonicalising.** §3c canonicalises the
+frame to make the code linearly readable, which looked like a probing trick.
+It is better than that: the global frame is consuming three-fifths of an 8-d
+code, and removing it is recovering capacity, not just rotating a readout.
+
 ### 2. What `z` contains: everything, to ~2 degrees
 
 `scripts/reconstruction.py`, 250 proteins. Decoding `(Ca, z)` back to structure:
@@ -354,7 +434,7 @@ on all three counts, measured:
 |---|---|
 | features >> dimensions | 8 dims, ~20.7 bits/residue — near capacity, nothing spare |
 | sparse activation | 43–67% of residues activate each dim; excess kurtosis 0.60 (Gaussian = 0) |
-| low effective rank | **participation ratio 7.96 of 8**; eigenvalues 1.14 → 0.91, essentially flat |
+| low effective rank | **participation ratio 7.96 of 8** on the correlation matrix (eigenvalues 1.14 → 0.91), **7.36 of 8** on the covariance — flat either way |
 | features are linear directions | **no rotation-invariant linear subspace exists** (§1) |
 
 The last row is the fatal one. An SAE dictionary element is a linear direction;
@@ -472,8 +552,9 @@ residue's own atoms.
 **That is the burial result, mechanically.** Solvent exposure is not missing
 from `z` because the encoder cannot see a residue's surroundings; it can. It
 is missing because that signal enters at 1/200th the strength of everything
-else, into eight dimensions already running at ~20.7 bits/residue. In a code
-at capacity, a 0.5%-amplitude channel does not survive. This predicts exactly
+else, into eight dimensions already running at ~20.7 bits/residue — of which,
+by §1b, only ~41% is spent on the residue's content at all. In a code at
+capacity, a 0.5%-amplitude channel does not survive. This predicts exactly
 what we measure: burial gains +0.019 over the Cα trace (§3a) and clusters at
 a within-type lift of 1.01 (§3b), while every property of the residue's *own*
 atoms is recoverable.
@@ -567,6 +648,7 @@ scripts/
   build_dataset.py  AFDB -> one parquet of residue rows with latents attached
   reconstruction.py what z contains, measured by decoding it back
   equivariance.py   rotation/translation sensitivity of the latent
+  pose_cost.py      what the entanglement costs: bits spent on pose, degrees lost
   canonicalise.py   does removing the global frame make z linearly readable?
   part_a.py         the Part A analysis end to end
   part_b.py         steer the chi1 rotamer, against a matched-norm random control
@@ -618,6 +700,7 @@ The checkpoint is a fat Lightning file carrying optimiser and EMA state; only
 .venv/bin/python scripts/selftest.py --model      # validate before trusting anything
 .venv/bin/python scripts/reconstruction.py --n 250
 .venv/bin/python scripts/equivariance.py --n 10
+.venv/bin/python scripts/pose_cost.py --n 24 --reps 24   # what the entanglement costs
 .venv/bin/python scripts/part_a.py --data data/residues.parquet --tsne
 .venv/bin/python scripts/audit.py                 # read this before the Part A tables
 .venv/bin/python scripts/jacobian.py --proteins 40 --per-protein 4

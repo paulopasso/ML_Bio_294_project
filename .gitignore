@@ -11,3 +11,4 @@ vendor/la-proteina/
 
 # intermediate; regenerate with scripts/reconstruction.py
 results/reconstruction.parquet
+results/pose_cost.parquet

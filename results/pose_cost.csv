@@ -1,0 +1,2 @@
+n_residues,n_res_for_Sw,bits_total,bits_pose,bits_content,pose_bit_frac,pose_trace_frac,chi1_mae_deposited,chi1_mae_rotated,chi1_pose_sd_median,frac_rotamer_bin_unstable,frac_identity_stable
+4519,4519,15.240691059079003,8.964312415891666,6.276378643187337,0.5881828049097256,0.31437603286584087,2.209253463523107,2.2129410362533535,0.7349659166461966,0.004365690806368772,1.0
