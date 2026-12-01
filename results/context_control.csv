@@ -1,0 +1,11 @@
+target,features,n_dims,n_rows,accuracy,mae_deg
+rotamer,z + local Ca (the 3a rung),20,40000,0.798875,
+rotamer,"+ sequence neighbour z (i+-1,+-2)",52,40000,0.787975,
+rotamer,+ spatial neighbour z,74,40000,0.7799,
+rotamer,+ spatial and sequence,106,40000,0.781125,
+rotamer,spatial neighbour z alone,54,40000,0.5589,
+chi1,z + local Ca (the 3a rung),20,40000,,33.000009451959144
+chi1,"+ sequence neighbour z (i+-1,+-2)",52,40000,,34.30631379728676
+chi1,+ spatial neighbour z,74,40000,,34.820541861649055
+chi1,+ spatial and sequence,106,40000,,34.978385096347935
+chi1,spatial neighbour z alone,54,40000,,59.240671268452566

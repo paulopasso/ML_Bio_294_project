@@ -290,10 +290,16 @@ are flat well before the sizes used:
 Three caveats on the bits figure. It is a Gaussian-channel estimate, so 15.27
 total is not the same estimator as the 20.76-bit KL rate quoted in §3d. Neither
 the absolute nor the fraction is robust on its own: the absolute depends on the
-posterior-noise floor `Sp`, which we build from per-dimension mean sigmas (an
-average of standard deviations, not of variances, so it understates the floor
-and overstates total capacity), and the fraction depends on the attribution
-above. The quantity we rely on is the 5.55-bit pose-blind budget, which is
+posterior-noise floor `Sp`, which we build from per-dimension mean sigmas --
+an average of standard deviations where variance is what adds, so by Jensen it
+understates the floor and overstates capacity. We measured the size of that: the
+per-residue scales are in `data/residues.parquet` (`ls0..ls7` are the encoder's
+`log_scale`), and using E[sigma^2] instead of (E[sigma])^2 -- a correction of
+1.1x to 3.3x depending on the channel -- moves the total from **15.27 to 12.41
+bits** and the pose share from 63.7% to 58.7% (pose-first) or 17.3% to 19.1%
+(content-first). No conclusion flips, but the absolute figure above is inflated
+by about 23% and the honest total is **~12.4 bits**. The fraction, meanwhile,
+depends on the attribution above. The quantity we rely on is the 5.55-bit pose-blind budget, which is
 invariant to the attribution because it is one of the two directly measured
 terms. And the per-dimension
 breakdown (pose share 8.4% on `z7` and 19.7% on `z3`, the two high-precision
@@ -637,6 +643,30 @@ So "residues with similar biophysical properties occupy similar latent regions"
 is **not** what the geometry does — while, at the same time, decoding recovers
 every one of those properties to ~2°. Present, but not laid out.
 
+**And the accessibility gap is not a context artefact.** The obvious objection
+to §2 vs §3 is that the decoder sees every residue's latent and the whole Ca
+trace while our probes see one residue and a 12-number window -- so the gap
+might be missing *context* rather than illegibility. We gave a probe genuinely
+non-local context: the latents of the **6 nearest residues in space** with
+sequence separation > 2, which no rung in §3 had (`scripts/code_rank.py`, 700
+proteins, 96,425 residues):
+
+| features | dims | rotamer | chi1 MAE |
+|---|---|---|---|
+| `z` + local Ca (the §3a rung) | 20 | **0.7989** | **33.00°** |
+| + sequence neighbour `z` (i±1, ±2) | 52 | 0.7880 | 34.31° |
+| + **spatial** neighbour `z` | 74 | 0.7799 | 34.82° |
+| + spatial and sequence | 106 | 0.7811 | 34.98° |
+| spatial neighbour `z` alone | 54 | 0.5589 | 59.24° |
+
+Non-local context adds **nothing**. A residue's spatial neighbours' latents
+predict its rotamer at 0.5589 against a 0.5574 baseline -- chance -- and its
+chi1 at 59.2° against a 61.9° global-circular-mean baseline. Adding them to the
+working rung mildly *hurts*, which is what 54 uninformative features do to a
+fixed-size head. So the gap survives the objection, and §3a's "neighbour
+latents hurt" generalises from sequence to space: the code really is
+per-residue, which is the partially-latent design working as intended.
+
 **This is a real contrast with SLAE**, and it is explainable. SASA and
 secondary structure organise SLAE's latent because SLAE encodes a residue's
 local all-atom *environment*. La-Proteina's `z` encodes only the residue's own
@@ -758,6 +788,46 @@ Two useful side-effects of the same computation:
   The diagonal posterior does partially pin the basis — so the raw axes are
   not meaningless, just not trustworthy enough to carry a claim on their own.
 
+### 4a. The decoder's geometry is low-rank; the code is not
+
+The participation ratio above invites a reading it does not support: that about
+three of the eight dimensions are useful and the rest are spare. That conflates
+the rank of the decoder's **geometry** with the rank of the **code**. The
+eigenbasis of `JtJ` is canonical -- set by the decoder, not by the prior -- so
+unlike the raw axes it can carry a per-direction claim. Project `z` onto it and
+ask what each subspace knows (`scripts/code_rank.py`, 510,230 residues at
+pLDDT >= 80, 40,000-row matched subsamples, grouped folds by protein):
+
+| subspace | dims | share of motion | identity (lin / gbm) | rotamer (lin / gbm) |
+|---|---|---|---|---|
+| top-3 | 3 | 91.7% | 0.511 / 0.577 | 0.555 / 0.614 |
+| mid-2 | 2 | 8.2% | 0.576 / 0.621 | 0.553 / 0.602 |
+| bottom-3 | 3 | **0.1%** | 0.306 / 0.334 | 0.557 / **0.566** |
+| **all 8** | 8 | 100% | **0.999 / 0.998** | 0.578 / **0.705** |
+
+*(majority baselines: identity 0.1022, rotamer 0.5574)*
+
+**No three-dimensional subspace carries residue identity.** The best 3-d
+projection reaches 0.62; all eight reach 0.998. That superadditivity is the
+point: identity is distributed across the full eight dimensions, so **there are
+no spare dimensions**, whatever the spectrum looks like. Even the bottom three
+directions -- 0.1% of the decoder's geometric motion, a 3,000x-smaller
+eigenvalue -- still carry identity at **3.3x chance**. They are near-null for
+*geometry*, not for *information*.
+
+Conformation splits the other way, and cleanly. Rotamer state lives in the
+geometric directions (top-3 reaches 0.614 of the full 0.705) and is **absent**
+from the near-null ones: 0.566 against a 0.5574 majority baseline is nothing.
+So the decoder's high-curvature subspace holds conformation, while identity is
+smeared over everything including the directions that barely move atoms.
+
+**This is the honest replacement for the "wasted capacity" reading of §1b.**
+A claim that some of the code is spare has to name which part, in a basis
+somebody did not choose by hand. In the decoder's own basis, no part is spare.
+And it gives the accessibility gap of §2--§3 a mechanism: a probe is in effect
+reading a low-rank view of a code that is not low-rank, which is why eight
+numbers that determine chi1 to 2.15 deg yield only 0.705 to a boosted tree.
+
 ### 4b. How far does one residue's latent reach?
 
 Three measurements, which together explain the burial null.
@@ -819,6 +889,24 @@ SER 0.78, but ARG 0.56 and TRP 0.54 — and tracks side-chain length: short rigi
 chains get a clean linear rotamer axis, long flexible ones do not. Within-type PCA
 shows VAL's rotamer states arranged as a *core and shell* rather than either
 side of a plane — visibly radial, not linear.
+
+**So what organises the 20 islands?** Mostly size, and not much else. Taking
+each residue type's latent centroid and correlating the 190 inter-type
+distances against physicochemical differences (`scripts/code_rank.py`):
+Spearman **+0.289** against |volume difference| (*p* = 5e-5) and **+0.098**
+against |Kyte-Doolittle hydropathy difference| (*p* = 0.18, **not
+significant**). Twelve of the 20 types have a canonical substitution partner as
+their nearest latent neighbour -- ILE<->LEU, PHE<->TYR, GLN<->GLU, ASN<->ASP,
+LYS->ARG, VAL->ILE, CYS->SER, ALA->GLY -- and the other eight are arbitrary
+(ASP->PHE, PRO->ASP, MET->ASN, TRP->ARG, HIS->THR).
+
+That is a middling answer, and worth stating as such: the identity code is not
+a random codebook, but it is not a chemical embedding either. It is sorted
+chiefly by how much space the side chain takes up, which is exactly what a
+decoder that has to place atoms needs and no more. Polarity -- the property a
+representation-learning objective would be expected to surface -- is absent.
+This is the same conclusion as §3b from a different direction: `z` is a
+reconstruction code, and it is organised by what reconstruction requires.
 
 ### 6. The burial null is about the code, not about AlphaFold
 
@@ -1097,6 +1185,7 @@ scripts/
   part_a.py         the Part A analysis end to end
   part_b.py         steer the chi1 rotamer, against a matched-norm random control
   jacobian.py       what each latent direction physically does (the decoder's own basis)
+  code_rank.py      rank of the code vs rank of the decoder's geometry; the context control
   irreps.py         is z an SO(3) representation? (no) and does it have a vector block? (no)
   audit.py          baselines, basis dependence, and is the rate really information?
   selftest.py       validates constants vs openfold, torsions vs mdtraj, AE fidelity
@@ -1154,6 +1243,7 @@ The checkpoint is a fat Lightning file carrying optimiser and EMA state; only
 .venv/bin/python scripts/part_a.py --data data/residues.parquet --tsne
 .venv/bin/python scripts/audit.py                 # read this before the Part A tables
 .venv/bin/python scripts/jacobian.py --proteins 40 --per-protein 4
+.venv/bin/python scripts/code_rank.py             # needs jacobian.py's eigenbasis first
 .venv/bin/python scripts/irreps.py --proteins 4 --per-protein 2 --rotations 48
 .venv/bin/python scripts/canonicalise.py --proteins 420 --per-protein 15
 .venv/bin/python scripts/part_b.py --test-proteins 140 --per-protein 6
