@@ -1468,10 +1468,11 @@ and compare canonicalised against raw latents, which needs a GPU.
 
 ## Part B results: steering the rotamer works
 
-The proposal's Part B asks whether we can change a residue's chi1 rotamer by
+The proposal's Part B asks whether we can change a residue's rotamer by
 editing its latent, without changing the residue's identity or its backbone.
-We can, reliably.
+We can.
 
+<<<<<<< HEAD
 **Setup.** Directions are the difference of class means between two rotamer
 clouds, fitted per residue type on the **375 proteins** of §3c and applied to
 **480 residues in 80 disjoint held-out proteins** — so this is a transfer test,
@@ -1492,9 +1493,27 @@ norm**.
 | **4** | **0.684** | **0.992** | 0.253 | | 0.035 | 0.764 |
 | **6** | **0.927** | **0.965** | 0.340 | | 0.077 | 0.528 |
 | 8 | 0.906 | 0.868 | 0.379 | | 0.098 | 0.397 |
+=======
+This section was **re-run from scratch** against a held-out evaluation set and
+a full control suite; the plan it follows is `PLAN.md` and the stage-by-stage
+reports are under `reports/`. The earlier version of this section used AFDB
+chains from La-Proteina's own training list, chi1 only, and a flat 2.5 A clash
+cutoff. What follows supersedes it on every axis: experimental structures the
+autoencoder has never seen, joint (chi1, chi2) rotamer classes against a
+Dunbrack-style library, MolProbity-style clashes, Engh-Huber geometry
+z-scores, four controls, and chain-level bootstrap intervals.
 
-![steering dose-response](figures/steering_dose_response.png)
+**Setup.** 200 X-ray chains at <=2.0 A, monomeric, ligand-free, one per
+RCSB 30%-identity cluster. The autoencoder trained on **AFDB predictions**,
+not the PDB, and every candidate whose UniProt accession appears in either
+published training ID list was dropped (424 of 2,804 accessions; 1,077 of
+5,397 entities). Directions are fitted on 121 chains and applied to 79
+disjoint ones, so every number below is already a transfer result.
+>>>>>>> e2425fd (Implement PLAN.md: latent-space rotamer steering, T0 through T7)
 
+### The headline
+
+<<<<<<< HEAD
 **The control is what makes this a result.** At dose 6 the fitted direction
 reaches the target rotamer **92.7%** of the time while keeping identity
 **96.5%** of the time. A random direction of identical magnitude reaches it
@@ -1556,13 +1575,103 @@ refit the directions from class-balanced means and re-decode the same 509
 cases. If prior alignment is the cause, the beta-branched deficit should
 shrink; if it is sterics, it should not move. Note that chi2 coupling is
 already excluded as the driver, because VAL has no chi2 and still resists.
+=======
+Leucine, direction = difference of class-conditional latent means, edit
+applied to one residue's latent, Ca held fixed (exactly: the decoder copies
+it). 174 leucines in 67 held-out chains, dose in units of the latent's
+per-dimension std.
 
-**Why this worked, and why it nearly didn't.** The direction is fitted and
-applied in the residue's local backbone frame. Doing the same thing in the
-global frame would have produced a confident null result, because a direction
-fitted in one orientation is meaningless in another (§1, §3c). The Part A
-mechanism is what made Part B work — which is the cleanest justification we
-have for the analysis being worth doing.
+| dose | reached target rotamer | identity kept | **joint** | global frame |
+|---|---|---|---|---|
+| 1.86 | 0.218 | 1.000 | 0.218 | 0.000 |
+| 3.02 | 0.724 | 1.000 | 0.724 | 0.017 |
+| **4.92** | **0.983** | **1.000** | **0.983** [0.955-1.000] | **0.052** |
+| 8.00 | 0.563 | 0.736 | 0.563 | 0.109 |
+
+![steering dose-response](figures/F1_dose_response_light.png)
+
+**The frame is the whole story.** Same residues, same latent, same direction,
+same dose: **0.983 in the residue's own backbone frame, 0.052 in the global
+frame.** This is Part A's frame-entanglement result (SS1, SS3c) showing up in
+decoded structures. A null result in the global frame would have been easy to
+obtain and easy to misread as "the latent does not encode steerable
+conformation".
+
+**Controls are what license the claim** (80 residues, 44 chains, all arms on
+the same residues at the same doses):
+
+| at matched dose | reached | identity |
+|---|---|---|
+| **fitted direction** | **1.000** | **1.000** |
+| norm-matched random, 20 per residue | 0.066 | 0.464 |
+| shuffled rotamer labels, 10 permutations | 0.346 | 0.632 |
+| the direction applied to a *different* residue | **0.000** | 1.000 |
+| sampled z instead of the posterior mean | 1.000 | 1.000 |
+
+A random direction of identical length reaches the target 6.6% of the time
+and destroys identity in 54% of cases, and produces covalently impossible
+geometry while doing it (bond |z| max 13.5 against the fitted direction's
+0.77). Editing a different residue never changes the target's rotamer.
+
+**Specificity is 19x.** Neighbour side-chain RMSD is 0.132 A at dose 0 and
+0.132 A at the operating dose, while the edited residue moves 2.32 A.
+Collateral conformational change does not grow with dose at all.
+
+### Three things that were not expected
+
+**There is no identity-invariant direction, and it does not matter.** The 19
+identity logit contrasts have rank 8 in an 8-dimensional latent, so the null
+space is *empty* — no linear projection separates identity from conformation.
+Identity survives anyway because the native-identity margin (mean 16.5
+logits) absorbs the disturbance. The soft identity penalty built to work
+around this turns out to be unnecessary and actively harmful: success falls
+monotonically as the penalty grows (0.672 -> 0.420 -> 0.247 -> 0.224) while
+protecting something that was never at risk.
+
+**Smearing is real but transient.** Mid-transition about 9% of side chains sit
+in no rotamer well at all and the mean distance to the nearest well doubles;
+by the operating dose that is back to 1.7%. Covalent geometry is worst in the
+same window, not at the endpoint. This is the predicted failure mode of a
+conditional-mean decoder, and it is a feature of the path rather than the
+destination.
+
+**Valine is harder than methionine.** The plan nominated VAL as the clean
+three-state positive control and MET as the hard high-entropy case; the
+measurement inverts that. MET reaches 0.948 with identity 1.000; VAL reaches
+0.515 and is the only type where identity fails. The reason is an asymmetry
+visible in every residue type: **steering into a dominant rotamer is easy,
+steering out of one is hard**, and VAL's `t` state is 75% of all valines.
+When a VAL edit breaks, the decoder reads the result as ALA or GLY — a
+residue with only CB/CG1/CG2 has little room between "another rotamer" and
+"a smaller residue".
+
+### The honest cost is steric
+
+| at the operating dose | native | reconstruction | edit |
+|---|---|---|---|
+| clashes per residue (overlap > 0.4 A) | 0.124 | 0.089 | **2.310** |
+| residues with >=1 clash | 0.117 | 0.079 | **0.764** |
+| bond \|z\| max (Engh-Huber) | — | 1.21 | 2.56 |
+| backbone N/C/O RMSD (A) | 0 | 0.090 | 0.128 |
+
+The decoder places a side chain in the target well without regard for what
+already occupies that space — a per-residue conditional mean with no packing
+term. Note also that the unedited reconstruction clashes *less* than the
+deposited crystal structure, so a low clash count is not by itself evidence
+of plausibility.
+
+**Steering the latent is solved; steering it into a physically valid
+structure is not**, and that is a packing problem rather than a
+representation problem.
+
+Full write-up: [reports/FINAL.md](reports/FINAL.md). Stage reports:
+[T1 dataset](reports/T1_dataset.md), [T1 ceiling](reports/T1_ceiling.md),
+[T2 probes](reports/T2_probes.md), [T3 sweep](reports/T3_sweep.md),
+[T4 metrics](reports/T4_metrics.md), [T5 controls](reports/T5_controls.md),
+[T6 transfer](reports/T6_transfer.md). API facts with file:line citations:
+[docs/API_NOTES.md](docs/API_NOTES.md).
+>>>>>>> e2425fd (Implement PLAN.md: latent-space rotamer steering, T0 through T7)
+
 
 ## Layout
 
@@ -1582,6 +1691,19 @@ laprot/
   flow.py        LD1 latent flow sampler (CPU; bypasses the CUDA-only entry point)
   rcsb.py        fetch and clean experimental structures from the PDB
   figures.py     figures (validated palette, 3-hue scatter cap, small multiples)
+latentrot/       Part B, rebuilt against PLAN.md. Wraps laprot; never edits upstream.
+  constants.py   rotamer library (Lovell), Engh-Huber geometry + bond graph (from openfold), vdW radii
+  rotamers.py    chi1/chi2, Dunbrack-style classes with an `outlier` class, cross-validated
+  dataset.py     held-out PDB selection, training-set exclusion, UniRef50 novelty, DSSP/SASA
+  model.py       autoencoder access, seq logits, forced-sequence decoding
+  metrics.py     T4: rotamer state, backbone displacement, geometry z-scores, MolProbity-style clashes
+  probes.py      T2: rotamer/identity probes, null-space test, four direction families
+  steer.py       T3: edit-and-decode harness, dose grid, neighbour sets
+  plots.py       T7: validated light/dark palette, direct labels, reference rules
+  io.py          Parquet + JSON provenance sidecar, canonical column vocabulary
+analysis/
+  aggregate.py   T7: load, schema-check, chain-level bootstrap, all six figures
+  baselines.py   T4 step 6: every metric on natives and on reconstructions
 scripts/
   build_dataset.py  AFDB -> one parquet of residue rows with latents attached
   reconstruction.py what z contains, measured by decoding it back
@@ -1601,6 +1723,18 @@ scripts/
   audit.py          baselines (incl. the MAE-optimal constant), basis dependence,
                     rate vs capacity, the SAE sparsity threshold, the orthogonality null
   selftest.py       validates constants vs openfold, torsions vs mdtraj, AE fidelity
+  --- Part B (PLAN.md) ---
+  smoke_encode_decode.py  T0 gate: six architectural checks, exits non-zero on failure
+  test_metrics.py         T4 unit tests, 23 assertions against hand-computed cases
+  t1_validate_chi.py      chi vs two independent implementations
+  t1_dataset.py           held-out chains + training-set exclusion
+  t1_ceiling.py           the unedited round trip, and the latent cache everything reads
+  t2_identity_canon.py    canonical-frame latents for all 20 types (identity probe)
+  t2_probes.py            probes, null-space test, direction construction
+  t3_sweep.py             the main steering sweep
+  t5_controls.py          random / shuffled / off-target / collateral / sampled-z
+  t6_transfer.py          stratified transfer matrix + UniRef50 novelty
+  run_all.sh              T2 -> T7 end to end
 vendor/
   la-proteina/   upstream repo (shallow clone)
   shims/         pure-torch stand-in for the torch_scatter extension
@@ -1695,6 +1829,21 @@ curl -L -o checkpoints/LD1_ucond_notri_512.ckpt \
 # verify: sha256 6d9ec013f73be6bc305876a02f2aa5dbf3183a938332bac9262aa30f8c963f66
 ```
 
+### Part B, as specified in `PLAN.md`
+
+```bash
+.venv/bin/python scripts/smoke_encode_decode.py   # T0 gate, must pass first
+.venv/bin/python scripts/test_metrics.py          # T4 unit tests
+.venv/bin/python scripts/t1_validate_chi.py       # chi cross-validation
+.venv/bin/python scripts/t1_dataset.py --target-chains 200
+.venv/bin/python scripts/t1_ceiling.py            # ~45 min, writes cache/latents/
+bash scripts/run_all.sh                           # T2 -> T7, ~5 h on CPU
+```
+
+`t1_ceiling.py` is the expensive step and everything downstream reads its
+latent cache, so it runs once. Each output Parquet carries a JSON sidecar with
+the git SHA, the checkpoint SHA256 and the full config.
+
 Tables land in `results/`, figures in `figures/`.
 
 `selftest.py` checks the things that fail silently: our residue constants
@@ -1714,6 +1863,7 @@ fidelity. Run it after any change to `constants.py` or `features.py`.
   (held-out proteins, matched-norm random directions, a dose sweep, clash and
   identity checks) rather than resting on the probe. Here the intervention did
   work, but the controls are what licence the claim, not the probe accuracy.
+<<<<<<< HEAD
 - **Steering is validated for chi1 only, on 16 residue types and 4 transition
   types (36 type-transition pairs).**
   Nothing here shows that chi2+, secondary structure or burial are steerable,
@@ -1722,6 +1872,24 @@ fidelity. Run it after any change to `constants.py` or `features.py`.
 - Clashes are counted against the *decoded* structure with a flat 2.5 A
   heavy-atom cutoff. That is a crude proxy for a real packing check; a proper
   evaluation would relax the structure or score it with a force field.
+=======
+- **Steering is validated for the joint (chi1, chi2) class on LEU and MET, and
+  for chi1 on VAL.** Nothing here shows that secondary structure or burial are
+  steerable. Within those types it is validated at full resolution only for
+  leucine's mt<->tp pair (90.4% of leucines); the minor transitions are run at
+  reduced resolution and one of them, mt->mp, fails outright.
+- **Clashes are MolProbity-style** (per-element vdW radii, overlap > 0.4 A,
+  bonded and 1-3 pairs excluded on the real covalent graph) and are reported
+  against both the native and the unedited-reconstruction baselines. But no
+  MolProbity or Phenix binary was available, so the independent clashscore is
+  absent, and nothing is relaxed or force-field scored: "2.3 clashes" is a
+  property of the raw decode.
+- **The Part B numbers are out-of-distribution for the autoencoder by design.**
+  The held-out chains are X-ray structures and the model trained only on AFDB
+  predictions at pLDDT >= 80. The cost is measured (chi1 MAE 2.88 deg against
+  2.15 deg on AFDB) and every rate is reported against the reconstruction
+  ceiling for the same class.
+>>>>>>> e2425fd (Implement PLAN.md: latent-space rotamer steering, T0 through T7)
 - Per-dimension claims (§4) are limited by latent rotation-invariance, as
   measured there. Treat the sigma and KL numbers as solid and the per-dimension
   property attribution as indicative.

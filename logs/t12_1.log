@@ -1,0 +1,21 @@
+2026-12-02 11:24:31.515 -08:00 | INFO     | proteinfoundation.nn.feature_factory:__init__:1745 - No features requested
+2026-12-02 11:24:32.120 -08:00 | INFO     | proteinfoundation.nn.feature_factory:__init__:1745 - No features requested
+[shard 1] 10/50 chains, 2692 rows, 1815s
+  per-type caps reached for every (type, kind); stopping early
+
+wrote results/symmetry_1.parquet: 2760 rows
+wrote results/symmetry_1_meta.json
+
+swap displacement by kind (canonical frame):
+  asymmetric_heteroatom  ASN  n=  60  median=0.8535  mean=1.1238
+  asymmetric_heteroatom  GLN  n=  60  median=0.8271  mean=1.0151
+  asymmetric_heteroatom  HIS  n=  60  median=0.5379  mean=0.5533
+  asymmetric_prochiral   LEU  n=  60  median=0.9107  mean=1.0272
+  asymmetric_prochiral   VAL  n=  60  median=0.8961  mean=1.0439
+  noop                   ALA  n=  60  median=0.0000  mean=0.0000
+  noop                   GLY  n=  60  median=0.0000  mean=0.0000
+  symmetric              ARG  n=  60  median=0.4987  mean=0.5255
+  symmetric              ASP  n=  60  median=0.8427  mean=0.9378
+  symmetric              GLU  n=  60  median=0.8470  mean=0.8276
+  symmetric              PHE  n=  60  median=0.7728  mean=0.8527
+  symmetric              TYR  n=  60  median=0.6919  mean=0.7688
