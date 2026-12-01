@@ -540,17 +540,33 @@ a boosted probe extracts it only to 33.2° -- about what sequence and backbone
 give for free. The information is present and nearly inaccessible, which is
 the finding of this report.
 
-**Two controls this ladder is missing, and we say so rather than wait.**
-*(i) A sharper backbone.* Our backbone block is a 12-dimensional Ca-trace
-window, which is a *proxy* for phi/psi, not phi/psi themselves. `laprot/probes.py`
-already carries an `angles` block (exact phi/psi as sin/cos) described there as
-an upper-bound reference, and it is not in this table. If replacing the Ca
-proxy with exact dihedrals lifts sequence+backbone by more than +0.032, then
-`z`'s entire marginal is a better backbone estimate rather than side-chain
-information, and this row should not be read as `z` contributing geometry at
-all. That comparison is one model fit and it belongs here; until it is run,
-treat the **+0.032** as an upper bound on `z`'s geometric contribution.
-*(ii) A probe control task.* The rungs that carry this section are gradient-
+**The obvious deflation of this row does not work.** Our backbone block is a
+12-dimensional Ca-trace window -- a *proxy* for phi/psi rather than phi/psi
+themselves -- so `z`'s +0.032 might be nothing but a sharper backbone estimate
+sneaking in through the latent. We ran the control (`angles`, exact phi/psi as
+sin/cos; same matched rows, GroupKFold by protein, identical boosted head):
+
+| rotamer accuracy | AFDB (n=40,000) | X-ray (n=39,968) |
+|---|---|---|
+| backbone: Ca proxy (12 feat) | 0.642 | 0.637 |
+| backbone: exact phi/psi (4 feat) | 0.626 | 0.605 |
+| sequence + Ca proxy | 0.769 | 0.742 |
+| sequence + exact phi/psi | 0.767 | 0.744 |
+| **`z` + Ca proxy** | **0.800** | **0.773** |
+| `z` + exact phi/psi (12 feat) | 0.814 | 0.796 |
+
+Exact dihedrals move sequence+backbone by **-0.002 (AFDB) and +0.002 (X-ray)**
+-- noise. The Ca window is not a lossy stand-in for phi/psi; it is slightly
+*better* than them, because a 12-dimensional neighbourhood carries local
+curvature the two dihedrals do not. So `z` keeps its margin against the
+stronger baseline too: **+0.034** (AFDB) and **+0.029** (X-ray) over
+sequence + exact phi/psi. The +0.032 is small, but it is not a backbone
+artefact. *(Absolute values here differ from the table above in the third
+decimal because this is an independent matched subsample; the contrasts are
+the point.)* Incidentally the best readout in this report is `z` + exact
+phi/psi at 0.814 on twelve features.
+
+**One control is still missing, and we say so rather than defer it.** The rungs that carry this section are gradient-
 boosted, which is the probe class Hewitt & Liang (EMNLP 2019) show to be
 non-selective -- their MLP probe scores 97.3 on POS against 92.8 on random
 labels. Our *linear* rungs are the trustworthy ones, and on rotamer they land
