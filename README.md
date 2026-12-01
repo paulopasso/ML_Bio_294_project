@@ -163,13 +163,45 @@ every consequence in this report (invariants are not linear in `z`; quadratic
 terms help geometry; canonicalising the frame makes the code linearly
 readable) follows from rotation-dependence alone.
 
+**Whose problem is this?** Not La-Proteina's alone, and not every latent
+protein model's. Reading the featurisers, the entanglement enters through two
+channels in `configs/nn_ae/nn_130m.yaml`: `x1_a37coors_nm` (absolute atom37)
+and `x1_a37coors_nm_rel`, which subtracts the residue's own CA but never
+rotates, so it is translation-invariant and rotation-*sensitive*. Both leak.
+Every other encoder feature, and the entire pair track (CA distances,
+trRosetta 6-D orientations), is already invariant -- which is why content
+survives at all. The same design recurs across the Proteina lineage: La-Proteina's
+own flow model LD1 takes `xt_bb_ca`, global CA coordinates (`configs/nn/`
+`local_latents_score_nn_160M.yaml`; "local latents" means per-residue, not
+local-frame), and Proteina states the policy in print -- a "streamlined
+non-equivariant transformer" with centring plus rotation augmentation, chosen
+for scalability. Kanzi and ProteinAE inherit it. By contrast SLAE, ESM3's
+structure tokeniser, Chroma, ProteinMPNN, ESM-IF1 and the frame-based
+generators (Genie2, FrameDiff, FrameFlow, FoldFlow, RFdiffusion) are invariant
+or equivariant by construction and cannot show this.
+
+**And augmentation is why the entanglement survives rather than why it is
+surprising.** AE1 *was* trained under uniform SO(3) augmentation
+(`configs/training_ae.yaml` -> `pdb_train_ucond.yaml` ->
+`GlobalRotationTransform`). It could not have removed pose from the code,
+because the reconstruction target rotates with the input: the loss is
+alignment-free L2 against global-frame coordinates
+(`rmsd_no_align_a37_ang`), and the decoder emits CA-relative offsets in the
+global frame with no frame construction anywhere. Augmentation makes the pose
+channel *uniformly distributed*, not *absent*. So 85.8% drift is not a training
+deficiency to be fixed with more augmentation; it is the cost of reusing a
+deliberately non-equivariant generative trunk as an autoencoder **code**, where
+the desideratum is the opposite. Equivariance is correct for a generative
+vector field -- Proteina's appendix explicitly *wants* orientation-sensitivity
+-- and invariance is correct for a code. That sign flip was never re-examined.
+
 One thing does survive orientation averaging, and it matters for §4: the
 averaged spectrum is still anisotropic by **3,300×**, with the top three
 directions carrying **94.5%** of the total. The "three directions do the
 geometric work" result is therefore a property of the decoder, not an artefact
 of the orientations the structures happened to be in.
 
-### 1b. What the entanglement costs: 64% of the code, and nothing else
+### 1b. What the entanglement costs: a large share of the code, and nothing else
 
 §1 is a mechanism, not a price. `scripts/pose_cost.py` attaches two prices to
 it by round-tripping 24 proteins in **24 random global orientations** each
@@ -198,23 +230,50 @@ carry 7.02° of pose jitter against 0.77° typical — so they are a tail of
 boundary-adjacent, intrinsically jittery residues, not a pose failure mode.
 It is not a pure binning artefact either: both effects are present.)*
 
-**It costs most of the code's capacity.** The latent is a Gaussian channel with
-a known noise level, so the bits can be split. Decompose the variance of `z`
-over (residue, orientation) pairs into a between-residue part (content) and a
-within-residue part (pose), then treat pose as channel noise:
+**It costs a large share of the code's capacity -- but how large depends on an
+attribution choice, so we report the range.** The latent is a Gaussian channel
+with a known noise level, so the bits can be split. Decompose the variance of
+`z` over (residue, orientation) pairs into a between-residue part (content) and
+a within-residue part (pose).
 
-| | bits/residue | share |
-|---|---|---|
-| total | 15.27 | 100% |
-| content | 5.55 | 36.3% |
-| **pose (nuisance)** | **9.72** | **63.7%** |
+The two parts overlap, and the overlap is not small. Measured alone, pose
+accounts for 9.72 bits and content for 12.63, which sum to 22.35 against a
+total of 15.27 -- so **7.08 bits, 46.4% of the channel, are explained equally
+well by either**. Any split must decide where that overlap goes, and the chain
+rule admits two orderings:
 
-**Most of what the encoder writes down is where the protein was pointing.**
-Only 37.7% of the *variance* is pose, but variance is the wrong currency: pose
-variance sits in directions where the posterior is wide, so it costs
-disproportionately in bits.
+| attribution of the 7.08-bit overlap | pose | content | pose share |
+|---|---|---|---|
+| all to pose (pose treated as channel noise) | **9.72** | 5.55 | **63.7%** |
+| all to content | 2.64 | **12.63** | **17.3%** |
+| split evenly (Shapley) | 6.18 | 9.09 | **40.5%** |
 
-This number is converged, which matters because both sampling axes bias it.
+All three rows come from the same covariances; none is an arithmetic error.
+`scripts/pose_cost.py` computes the first, which is the right answer to one
+specific question -- *how many bits can a reader who does not know the
+orientation recover?* **5.55.** It is the wrong answer to *how much capacity
+would canonicalising the frame give back*, which is the second row: **2.64
+bits, 17.3%**.
+
+**So the claim this section can support is about accessibility, not waste.** A
+pose-blind reader of `z` has 5.55 bits to work with, and §3's probe ladder
+should be read against that ceiling rather than against the full 15.27. We no
+longer claim that "63.7% of the code is pose" in the sense of capacity
+squandered: that figure hands the entire overlap to pose, and the
+canonicalisation-saving reading of the same data is 17.3%. Only 37.7% of the
+*variance* is pose; variance and bits disagree because pose variance sits in
+directions where the posterior is wide.
+
+**What the 5.55 bits are spent on.** Residue-identity entropy over our 609,906
+residues is **4.179 bits**, identity is orientation-stable in 100% of residues,
+and the decoder recovers sequence at 1.0000 -- so at least 4.18 of the 5.55
+pose-blind bits are consumed by identity, leaving **=&lt;1.4 bits for every
+side-chain and backbone geometric degree of freedom combined**. That is a
+derivation of §3a's deflationary result rather than a restatement of it: read
+without the frame, there is barely more than identity in `z`.
+
+The 63.7% figure (the first row) is converged along both sampling axes, which
+matters because both bias it.
 Too few proteins under-samples the content covariance and inflates the pose
 share; too few orientations makes the within-residue covariance noisy, and a
 noisy covariance has a downward-biased determinant, which deflates it. Both
@@ -228,9 +287,15 @@ are flat well before the sizes used:
 |---|---|---|---|---|---|
 | pose share of bits | 63.8% | 63.7% | 63.7% | 63.7% | **63.7%** |
 
-Two caveats on the bits figure. It is a Gaussian-channel estimate, so 15.27
-total is not the same estimator as the 20.76-bit KL rate quoted in §3d — the
-*fraction* is the robust quantity, not the absolute. And the per-dimension
+Three caveats on the bits figure. It is a Gaussian-channel estimate, so 15.27
+total is not the same estimator as the 20.76-bit KL rate quoted in §3d. Neither
+the absolute nor the fraction is robust on its own: the absolute depends on the
+posterior-noise floor `Sp`, which we build from per-dimension mean sigmas (an
+average of standard deviations, not of variances, so it understates the floor
+and overstates total capacity), and the fraction depends on the attribution
+above. The quantity we rely on is the 5.55-bit pose-blind budget, which is
+invariant to the attribution because it is one of the two directly measured
+terms. And the per-dimension
 breakdown (pose share 8.4% on `z7` and 19.7% on `z3`, the two high-precision
 channels, against 82.8% on `z1` and 63.9% on `z2`, the two low-SNR ones) says
 precision tracks content rather than pose (Spearman −0.74 against per-channel
@@ -240,9 +305,11 @@ survive a rotation of the latent.
 
 **This sharpens the burial null in §4b.** The argument there was that a
 0.5%-amplitude spatial-context channel cannot survive in a code already running
-at ~20.7 bits/residue. It is worse than that: the content budget is ~36% of the
-code, so the spatial signal is not competing for the whole code but for the
-minority of it that is not already spent on orientation.
+at ~20.7 bits/residue. It is worse than that: burial is an orientation-*invariant*
+property, so it can only live in the pose-blind part of the channel -- 5.55 bits,
+~36% -- and the spatial signal is competing for that minority rather than for the
+whole code. This argument uses the attribution-independent term, so it does not
+depend on the 63.7%/17.3% question above.
 
 **And it is the clearest argument for canonicalising.** §3c canonicalises the
 frame to make the code linearly readable, which looked like a probing trick.
@@ -473,6 +540,25 @@ a boosted probe extracts it only to 33.2° -- about what sequence and backbone
 give for free. The information is present and nearly inaccessible, which is
 the finding of this report.
 
+**Two controls this ladder is missing, and we say so rather than wait.**
+*(i) A sharper backbone.* Our backbone block is a 12-dimensional Ca-trace
+window, which is a *proxy* for phi/psi, not phi/psi themselves. `laprot/probes.py`
+already carries an `angles` block (exact phi/psi as sin/cos) described there as
+an upper-bound reference, and it is not in this table. If replacing the Ca
+proxy with exact dihedrals lifts sequence+backbone by more than +0.032, then
+`z`'s entire marginal is a better backbone estimate rather than side-chain
+information, and this row should not be read as `z` contributing geometry at
+all. That comparison is one model fit and it belongs here; until it is run,
+treat the **+0.032** as an upper bound on `z`'s geometric contribution.
+*(ii) A probe control task.* The rungs that carry this section are gradient-
+boosted, which is the probe class Hewitt & Liang (EMNLP 2019) show to be
+non-selective -- their MLP probe scores 97.3 on POS against 92.8 on random
+labels. Our *linear* rungs are the trustworthy ones, and on rotamer they land
+at 0.469, *below* the 0.560 majority baseline. The missing control is to
+shuffle rotamer labels within residue type, refit, and report selectivity.
+Neither control is expensive; both are absent; and no claim in this section
+should be leaned on harder than that admits.
+
 **Three method choices are what make the information reachable**, and all three
 follow from the frame-dependence diagnosis rather than from trial and error:
 
@@ -517,6 +603,19 @@ sits between 1.1× and 1.4×, and burial within a residue type is **1.01× —
 indistinguishable from random**. `figures/latent_tsne_by_property.png` shows
 this directly: the 20 islands are crisp, and inside each one the secondary
 structure, rotamer and RSA colours are speckled rather than segregated.
+
+*(A caveat this report has to apply to itself. Every structure here sits in its
+own arbitrary deposited orientation, and §1 shows a rotation moves `z` by 85.8%
+of its norm, coherently across all residues of a protein -- one shared affine
+map, which is why averaging over residues does not cancel it. So orientation
+contributes to the geometry of any embedding of raw `z`, these t-SNE and PCA
+figures included. They are safe for the claim made here, because identity is
+orientation-stable in 100% of residues and a 15.9× lift cannot be manufactured
+by pose; they are not safe for reading distances or cluster shapes, and the
+1.01-1.4× property lifts should be taken from the purity table rather than from
+the pictures. The same objection applies to the t-SNE in the La-Proteina paper
+itself, and the cheap fix for anyone who wants an orientation-free embedding is
+to canonicalise frames first (§3c).)*
 
 So "residues with similar biophysical properties occupy similar latent regions"
 is **not** what the geometry does — while, at the same time, decoding recovers
@@ -687,7 +786,8 @@ residue's own atoms.
 from `z` because the encoder cannot see a residue's surroundings; it can. It
 is missing because that signal enters at 1/200th the strength of everything
 else, into eight dimensions already running at ~20.7 bits/residue — of which,
-by §1b, only ~36% is spent on the residue's content at all. In a code at
+by §1b, only ~36% (5.55 bits) is recoverable without knowing the orientation,
+and burial, being orientation-invariant, has nowhere else to live. In a code at
 capacity, a 0.5%-amplitude channel does not survive. This predicts exactly
 what we measure: burial gains +0.010 over the Cα trace (§3a) and clusters at
 a within-type lift of 1.01 (§3b), while every property of the residue's *own*
@@ -746,9 +846,13 @@ behind it.
 
 ### 7. Does the flow model pay for the entanglement?
 
-Sections 1b through 4b all interpret the **autoencoder**. The inference in §1b
--- that because ~64% of the code's bits describe the frame, the generative
-model must spend capacity on pose -- cannot be checked that way, because the
+Sections 1b through 4b all interpret the **autoencoder**. The tempting
+inference from §1b -- that because a large share of the code's bits describe
+the frame, the generative model must spend capacity on pose -- is weaker than
+it used to look in this report, for two reasons. First, the share itself is
+attribution-dependent (§1b): the canonicalisation-saving reading is 2.64 bits,
+17.3%, not 64%. Second, and regardless of the share, it cannot be checked on
+the autoencoder at all, because the
 latent distribution the AE induces is not the distribution the flow model
 learns. `laprot/flow.py` samples **LD1**, the latent diffusion model that pairs
 with AE1, so its latents live in the same 8-d space as everything above.
@@ -888,6 +992,13 @@ side-chain-only edits.
 
 21 of the 36 fitted transitions reach **100%** success at dose 6 with 100%
 identity retention, including both directions of ARG, ASP, HIS, SER and TRP.
+**That count needs its sample sizes to be read honestly:** 14 of the 36 cells
+carry fewer than 10 cases (ASN t->m has 2, TRP m->t has 3), together only 72 of
+the 509 cases, and the median cell is 13. Six of the 21 perfect cells are
+cells with n &lt; 10, where 100% is one or two residues going the right way.
+Tightening the criterion to success *and* identity *and* no clash leaves **2 of
+36**. The pooled 92.7% over 509 cases is the number that carries weight; the
+per-cell table is a breakdown, not 36 independent results.
 
 **The honest cost is sterics.** Clashes rise with dose, and at dose 6 the
 fitted direction actually clashes *more* than random (0.340 vs 0.224) — which
@@ -900,8 +1011,36 @@ decoder optimises local geometry, not packing against the rest of the
 structure, and it shows.
 
 **Operating point:** dose 4–6. Dose 4 gives 68% success at 25% clash; dose 6
-gives 93% at 34%. At dose 8 identity finally starts to break (0.868) and
-success *falls* to 0.906 — past the target well rather than into it.
+gives 93% at 34%. At dose 8 identity starts to break (0.868) and pooled success
+*falls* to 0.906.
+
+**That fall is one cell, not an overshoot of the latent.** We previously read
+the dose-8 drop as doses carrying the edit past the target well. The per-cell
+data does not support that. Removing ILE m->p alone, pooled success *rises*
+from 0.945 to 0.962 between dose 6 and dose 8; ILE m->p itself collapses from
+0.718 to 0.231. Splitting by residue class:
+
+| class | success @6 | success @8 | clash @6 |
+|---|---|---|---|
+| aromatic (F/Y/W/H) | 0.857 | **1.000** | 0.714 |
+| beta-branched (V/I/T) | 0.823 | **0.685** | 0.185 |
+| all others | 0.981 | 0.972 | 0.326 |
+
+The two classes move in opposite directions, so **a single global dose is the
+real limitation**. TYR t->m is *under*-dosed at 6 (0.286) and perfect at 8.
+What the aromatics need is not a smaller dose but a packing term: they already
+succeed, and clash in 71% of cases.
+
+**The resistant cases are the ones steered against the rotamer prior.** On the
+pLDDT>=80 probe population VAL is 82.2% *t* and ILE is 83.8% *m*; steering with
+the prior succeeds perfectly (VAL m->t 1.000, ILE p->m 1.000) and against it
+does not (VAL t->m 0.743, ILE m->p 0.718). THR, whose two populated wells are
+near-balanced (m 50.0%, p 44.8%), shows no deficit in either direction
+(0.900/1.000). This is a hypothesis with an obvious test we have not run:
+refit the directions from class-balanced means and re-decode the same 509
+cases. If prior alignment is the cause, the beta-branched deficit should
+shrink; if it is sterics, it should not move. Note that chi2 coupling is
+already excluded as the driver, because VAL has no chi2 and still resists.
 
 **Why this worked, and why it nearly didn't.** The direction is fitted and
 applied in the residue's local backbone frame. Doing the same thing in the
