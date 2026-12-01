@@ -27,8 +27,9 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 warnings.filterwarnings("ignore")
 
+from laprot import figures
 from laprot.canonical import backbone_frame
-from laprot.constants import AA_INDEX, AA3
+from laprot.constants import AA_INDEX
 from laprot.encoder import Autoencoder
 from laprot.features import chi_angles, load_atom37, rotamer_state
 from laprot.steering import backbone_shift, clash_count, state_direction
@@ -56,6 +57,7 @@ def main() -> None:
     ap.add_argument("--structures", type=Path, default=Path("data/structures"))
     ap.add_argument("--ckpt", type=Path, default=Path("checkpoints/AE1_ucond_512.ckpt"))
     ap.add_argument("--train", type=Path, default=Path("results/canonicalised.parquet"))
+    ap.add_argument("--figures", type=Path, default=Path("figures"))
     ap.add_argument("--skip", type=int, default=160, help="structures used for fitting")
     ap.add_argument("--test-proteins", type=int, default=60)
     ap.add_argument("--per-protein", type=int, default=6)
@@ -145,6 +147,10 @@ def main() -> None:
                      any_clash=("clash", "mean"), bb_shift=("bb_shift", "mean"))
                 .reset_index())
     print(pooled.round(3).to_string(index=False))
+    args.figures.mkdir(parents=True, exist_ok=True)
+    print("\nwrote " + str(figures.steering_curves(
+        pooled, args.figures / "steering_dose_response.png",
+        "Steering chi1 in the latent, against a matched-norm random control")))
     print("\n=== per residue type and transition ===")
     print(summ.round(3).to_string(index=False))
     print("\n'reached_target' at dose 0 is the baseline: residues already in the")

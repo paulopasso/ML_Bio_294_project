@@ -25,7 +25,7 @@ warnings.filterwarnings("ignore")
 from laprot.constants import AA_INDEX, ATOM37_INDEX
 from laprot.encoder import Autoencoder
 from laprot.features import load_atom37
-from laprot.jacobian import (MOVABLE_BACKBONE, SIDECHAIN, encoder_reach,
+from laprot.jacobian import (SIDECHAIN, backbone_fraction, encoder_reach,
                              latent_jacobian, pullback_metric, reach)
 
 DOSE = 3.0
@@ -69,7 +69,7 @@ def main() -> None:
             Ms.append(pullback_metric(J, i, M))
             blocks.append(J[i])
             ca_disp.append(np.linalg.norm(J[i, ATOM37_INDEX["CA"]]))
-            r, off = reach(J, i, M), np.arange(L) - i
+            r, off = reach(J, M), np.arange(L) - i
             sel = np.abs(off) <= 8
             pad = np.full(17, np.nan)
             pad[off[sel] + 8] = r[sel]
@@ -86,17 +86,9 @@ def main() -> None:
     share = w / w.sum()
 
     # what fraction of each direction's motion is backbone (N, C, O) vs side chain
-    bbf = []
-    for k in range(8):
-        f = []
-        for J_i, (_, _, M_, i, _) in zip(blocks, ctx):
-            d = J_i @ V[:, k]
-            bb = [a for a in MOVABLE_BACKBONE if M_[i, a]]
-            sc = [a for a in SIDECHAIN if M_[i, a]]
-            nb, ns = (d[bb] ** 2).sum(), (d[sc] ** 2).sum()
-            if nb + ns > 0:
-                f.append(nb / (nb + ns))
-        bbf.append(np.mean(f))
+    bbf = [float(np.nanmean([backbone_fraction(J_i, M_[i], V[:, k])
+                            for J_i, (_, _, M_, i, _) in zip(blocks, ctx)]))
+           for k in range(8)]
 
     # push along each direction and see whether geometry or identity moves
     flips = []

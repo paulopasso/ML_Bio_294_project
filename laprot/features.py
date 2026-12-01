@@ -11,8 +11,8 @@ import warnings
 import numpy as np
 import pandas as pd
 
-from .constants import (AA3, ATOM37, ATOM37_INDEX, CA_INDEX, CHI_ATOMS,
-                        CHI_PI_PERIODIC, DSSP8_TO_3, MAX_ASA, THREE_TO_ONE)
+from .constants import (AA3, ATOM37, ATOM37_INDEX, CHI_ATOMS, CHI_PI_PERIODIC,
+                        DSSP8_TO_3, MAX_ASA, THREE_TO_ONE)
 
 # Side chain = everything that is not main chain. CB sits at atom37 index 3,
 # BEFORE the backbone O at index 4, so "columns 5 onwards" is not the side

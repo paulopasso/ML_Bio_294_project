@@ -30,19 +30,6 @@ def _add_paths() -> None:
             sys.path.insert(0, p)
 
 
-def _load_checkpoint_note() -> None:
-    """Why this loads with `weights_only=False`.
-
-    torch >= 2.6 defaults to the restricted unpickler, which cannot load this
-    checkpoint at all: Lightning stored a `collections.defaultdict` inside
-    `hyper_parameters`, and the restricted unpickler refuses SETITEM on it
-    regardless of which globals are allowlisted. The file's integrity is
-    established instead by checking its SHA-256 against the digest NGC
-    publishes for the blob (see README), which is the check that actually
-    matters here.
-    """
-
-
 def build_batch(coords_ang, atom_mask, aatype, resseq=None, device="cpu") -> dict:
     """Assemble the encoder's batch dict for a single protein.
 
@@ -91,7 +78,14 @@ class Autoencoder:
         store = Path(ckpt).resolve().parent / "_ae_tmp"
         self.model = AutoEncoder.load_from_checkpoint(
             str(ckpt), map_location=device, strict=False, store_dir=str(store),
-            weights_only=False)  # see _load_checkpoint_note
+            # torch >= 2.6 defaults to the restricted unpickler, which cannot
+            # load this checkpoint at all: Lightning stored a
+            # collections.defaultdict inside `hyper_parameters`, and the
+            # restricted unpickler refuses SETITEM on it however many globals
+            # are allowlisted. Integrity is established instead by checking
+            # this file's SHA-256 against the digest NGC publishes for the blob
+            # (see README), which is the check that actually matters.
+            weights_only=False)
         self.model.eval().to(device)
         for p in self.model.parameters():
             p.requires_grad_(False)

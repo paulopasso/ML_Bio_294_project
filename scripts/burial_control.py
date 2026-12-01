@@ -93,7 +93,7 @@ def population(df: pd.DataFrame, target: str, specs, n_rows: int,
         # the comparison would be meaningless (low B is GOOD), so it is skipped.
         if plddt_min is not None and "plddt" in d.columns:
             d = d[d.plddt >= plddt_min]
-    d = d[_common_rows(d, [spec for _, spec, _ in RUNGS], target)]
+    d = d[_common_rows(d, [spec for _, spec, _ in specs], target)]
     if len(d) > n_rows:
         idx = np.random.default_rng(seed).choice(len(d), n_rows, replace=False)
         d = d.iloc[np.sort(idx)]

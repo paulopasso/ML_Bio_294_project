@@ -9,7 +9,6 @@ ATOM37 = [
     "CZ3", "NZ", "OXT",
 ]
 ATOM37_INDEX = {a: i for i, a in enumerate(ATOM37)}
-CA_INDEX = 1
 
 AA3 = [
     "ALA", "ARG", "ASN", "ASP", "CYS", "GLN", "GLU", "GLY", "HIS", "ILE",

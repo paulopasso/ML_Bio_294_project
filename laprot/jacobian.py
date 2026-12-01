@@ -46,22 +46,29 @@ def pullback_metric(J, i, atom_mask) -> np.ndarray:
     return A.T @ A
 
 
-def backbone_fraction(J, i, atom_mask, v) -> float:
-    """Of the displacement caused by direction v at residue i, how much is backbone?
+def backbone_fraction(J_i, atom_mask_i, v) -> float:
+    """Of the displacement direction v causes at one residue, how much is backbone?
 
-    Backbone here means N, C and O: see MOVABLE_BACKBONE. scripts/jacobian.py
-    computes the same quantity inline and must agree with this.
+    Backbone here means N, C and O: see MOVABLE_BACKBONE. Takes the residue's
+    own Jacobian block and its own mask row, which is the form the caller
+    already holds. Returns NaN when the residue has neither backbone nor
+    side-chain atoms present, so average these with nanmean.
     """
-    d = J[i] @ v                                # (37, 3)
-    bb = [k for k in MOVABLE_BACKBONE if atom_mask[i, k]]
-    sc = [k for k in SIDECHAIN if atom_mask[i, k]]
+    d = J_i @ v                                 # (37, 3)
+    bb = [k for k in MOVABLE_BACKBONE if atom_mask_i[k]]
+    sc = [k for k in SIDECHAIN if atom_mask_i[k]]
     nb = float((d[bb] ** 2).sum()) if bb else 0.0
     ns = float((d[sc] ** 2).sum()) if sc else 0.0
     return nb / (nb + ns) if (nb + ns) > 0 else np.nan
 
 
-def reach(J, i, atom_mask) -> np.ndarray:
-    """Displacement magnitude at each residue per unit latent change at residue i."""
+def reach(J, atom_mask) -> np.ndarray:
+    """Displacement magnitude at each residue per unit latent change.
+
+    `J` is already the Jacobian of every coordinate with respect to ONE
+    residue's latent, so there is no residue index to select on here: the
+    caller fixes the residue when it builds `J`.
+    """
     w = np.linalg.norm(J, axis=(2, 3))          # (L, 37) Frobenius over (3,8)
     w = np.where(atom_mask, w, 0.0)
     return np.sqrt((w ** 2).sum(1))

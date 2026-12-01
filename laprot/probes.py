@@ -200,7 +200,8 @@ def probe_angle(df, target, specs, n_splits=5, seed=0, period=360.0,
                 pred[te] = r.predict(sc.transform(X[te]))
             else:  # fit sin and cos with separate boosted trees
                 for j in range(Y.shape[1]):
-                    g = HistGradientBoostingRegressor(max_iter=200, random_state=0)
+                    g = HistGradientBoostingRegressor(max_iter=200,
+                                                      random_state=seed)
                     pred[te, j] = g.fit(X[tr], Y[tr, j]).predict(X[te])
         err = np.abs(angle_error(from_sincos(pred), ang, period))
         out.append(dict(spec=spec, n_features=len(names),

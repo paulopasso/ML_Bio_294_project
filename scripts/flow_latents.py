@@ -45,12 +45,11 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 warnings.filterwarnings("ignore")
 
-from laprot.constants import AA_INDEX, THREE_TO_ONE
-from laprot.encoder import LATENT_DIM, Autoencoder
+from laprot.constants import AA_INDEX
+from laprot.encoder import Autoencoder
 from laprot.features import chi_angles, load_atom37, rotamer_state
 
 AA3 = {v: k for k, v in AA_INDEX.items()}
-ZC = [f"z{k}" for k in range(LATENT_DIM)]
 
 
 def atom37_mask(aatype: np.ndarray) -> np.ndarray:

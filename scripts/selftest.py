@@ -19,7 +19,7 @@ warnings.filterwarnings("ignore")
 
 from laprot.circular import angle_error, from_sincos, to_sincos
 from laprot.constants import (AA3, ATOM37, ATOM37_INDEX, CHI_ATOMS,
-                              CHI_PI_PERIODIC, AA_INDEX, THREE_TO_ONE)
+                              CHI_PI_PERIODIC)
 from laprot.features import (SIDECHAIN_SLOTS, backbone_torsions, chi_angles,
                              load_atom37)
 
