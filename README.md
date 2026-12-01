@@ -784,28 +784,61 @@ output. Against that floor the flow model's latent is off by **5.31×**, not the
 2.13× the naive comparison suggests. The confound is ruled out in the direction
 that strengthens the result.
 
-**The side-chain distribution is measurably skewed**, which is where §3a says a
-shortfall should surface first, since side-chain state is the only thing `z`
-contributes:
+**The side-chain distribution looks badly skewed, and most of that is the
+sequence, not the rotamer.** This is where §3a says a shortfall should surface
+first, since side-chain state is the only thing `z` contributes. Pooled over all
+residues:
 
 | chi1 rotamer | m | p | t |
 |---|---|---|---|
 | generated | 0.656 | **0.054** | 0.291 |
 | native | 0.569 | **0.139** | 0.293 |
 
-The `p` (gauche+) state is under-produced **2.6×**, with the loss absorbed
-almost entirely by `m`; `t` matches to 0.002.
+That reads as a 2.6× deficit in `p` (gauche+). It is mostly an artefact of
+pooling, and the same mistake as §3a's: an unmatched comparison. `p` is
+concentrated in a few residue types, and LD1 does not generate the native amino
+acid composition -- total variation distance **0.33** between the two
+compositions, which is enormous:
 
-**So the §1b inference holds, with a caveat about its size.** The flow model
-does measurably worse at the pose-entangled part of its job than the
-autoencoder's own floor allows, under-disperses the code, and gets the rotamer
-balance wrong. That is the predicted shape of a cost. But this rests on **16
-samples at two lengths**, which is enough to establish the drift ratio and the
-rotamer deficit (both are large relative to their sampling error) and not
-enough to characterise how the cost varies with length, or to separate "pose is
-hard" from "this code is hard" in general. A proper version would sample the
-paper's full 500-structure protocol and compare canonicalised against raw
-latents, which needs a GPU.
+| | Glu | Lys | Ile | Leu | Ser | Thr | Pro | Phe | Cys | Trp |
+|---|---|---|---|---|---|---|---|---|---|---|
+| generated share | 0.212 | 0.140 | 0.124 | 0.157 | 0.019 | 0.031 | 0.019 | 0.018 | 0.002 | 0.001 |
+| native share | 0.067 | 0.070 | 0.078 | 0.067 | 0.075 | 0.059 | 0.048 | 0.052 | 0.018 | 0.017 |
+| ratio | **3.19×** | 2.00× | 1.59× | 1.32× | 0.25× | 0.52× | 0.40× | 0.34× | 0.10× | 0.05× |
+
+Glutamate is over-produced three-fold and tryptophan is essentially absent --
+and Ser, Thr and Pro, the three types that actually populate `p` (native `p`
+shares 0.54, 0.45, 0.49), are produced at a quarter to a half of their native
+rate. The pooled `p` deficit follows from that alone.
+
+Re-weighting each residue type's *within-type* `p` share by the native
+composition removes the confound:
+
+| | pooled | composition-matched |
+|---|---|---|
+| generated `p` share | 0.054 | **0.109** |
+| native `p` share | 0.139 | 0.139 |
+| deficit | 2.6× | **1.27×** |
+
+and within the `p`-rich types the two distributions nearly agree (Ser 0.500 vs
+0.541, Thr 0.406 vs 0.450, Pro 0.558 vs 0.489). The matched gap is
+0.029 ± 0.009 over all 18 chi1-bearing types (3.4 sd), and 0.026 ± 0.010
+(2.7 sd) if types with fewer than 30 generated residues are dropped -- a real
+effect, but a 1.2-1.4× one rather than 2.6×. What is *large* here is the
+composition skew, and that is a sequence problem which says nothing about
+the pose.
+
+**So the §1b inference holds on the drift evidence, not the rotamer evidence.**
+The flow model does measurably worse at the pose-entangled part of its job than
+the autoencoder's own floor allows (5.31×, with every one of the 16 samples
+between 0.171 and 0.207 against a control between 0.030 and 0.043 -- the two
+ranges do not overlap) and it under-disperses the code to 78% of the real
+variance. Those are the two results that carry §7. The rotamer deficit, once
+matched, is a 1.3× effect at 2.7 sd and should not be leaned on. And all of it
+rests on **16 samples at two lengths**, which cannot characterise how the cost
+varies with length, or separate "pose is hard" from "this code is hard" in
+general. A proper version would sample the paper's full 500-structure protocol
+and compare canonicalised against raw latents, which needs a GPU.
 
 ## Part B results: steering the rotamer works
 
@@ -950,6 +983,7 @@ The checkpoint is a fat Lightning file carrying optimiser and EMA state; only
 .venv/bin/python scripts/crystal_burial.py --n 300       # downloads from the RCSB
 .venv/bin/python scripts/burial_control.py               # needs crystal_burial.py first
 .venv/bin/python scripts/flow_latents.py --lengths 100 200 --nsamples 8
+.venv/bin/python scripts/flow_latents.py --reuse   # redo the analysis, no resampling
 .venv/bin/python scripts/part_a.py --data data/residues.parquet --tsne
 .venv/bin/python scripts/audit.py                 # read this before the Part A tables
 .venv/bin/python scripts/jacobian.py --proteins 40 --per-protein 4

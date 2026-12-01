@@ -23,7 +23,12 @@ model that pairs with AE1) and tests three things.
 
 3. SIDE-CHAIN GEOMETRY. Does the generated rotamer distribution match the
    natives? Section 3a says side-chain state is the one thing only `z` knows,
-   so it is where a capacity shortfall should surface first.
+   so it is where a capacity shortfall should surface first. The POOLED
+   comparison is not the right one: `p` (gauche+) is concentrated in Ser, Thr
+   and Pro, and LD1 does not generate the native amino acid composition, so a
+   pooled deficit can be pure composition. The honest figure re-weights each
+   type's WITHIN-type `p` share by the native composition, which is the same
+   matching discipline section 3a's baselines needed.
 
     python scripts/flow_latents.py --lengths 100 200 --nsamples 8
 """
@@ -78,6 +83,60 @@ def chi1_table(coords, mask, resname) -> pd.DataFrame:
                              rot=rotamer_state(chi[:, 0])))
 
 
+def load_cache(path: Path) -> list[dict]:
+    """Reload the generated samples written by a previous run.
+
+    The sampler is seeded, so a re-run reproduces these exactly; this exists so
+    the analysis can be redone without paying for 400 CPU integration steps.
+    """
+    d = np.load(path)
+    n = sum(1 for k in d.files if k.startswith("z_"))
+    keys = ("z", "ca", "coords", "aatype", "mask")
+    return [{k: d[f"{k}_{i}"] for k in keys} for i in range(n)]
+
+
+def rotamer_composition(chi: pd.DataFrame, min_n: int = 1):
+    """Separate "wrong rotamer" from "wrong sequence" in the chi1 comparison.
+
+    `p` (gauche+) lives almost entirely in Ser, Thr and Pro, so a pooled `p`
+    deficit is dominated by whatever composition LD1 happens to generate. This
+    returns (per-type table, matched summary); the matched `p` share weights
+    each type's own `p` rate by the NATIVE composition, so both numbers answer
+    "how often is chi1 in p, for a native-looking protein".
+
+    The standard error is the native-weighted binomial one on the generated
+    side, which is the side with the small per-type counts.
+    """
+    n = (chi.groupby(["source", "aa3"]).size().unstack(0, fill_value=0)
+         .rename(columns={"generated": "n_gen", "native": "n_nat"}))
+    pshare = (chi.assign(is_p=chi.rot.eq("p"))
+              .groupby(["source", "aa3"]).is_p.mean().unstack(0)
+              .rename(columns={"generated": "p_gen", "native": "p_nat"}))
+    t = n.join(pshare).reset_index()
+    t = t[(t.n_gen >= min_n) & (t.n_nat >= min_n)].copy()
+    t["f_gen"] = t.n_gen / t.n_gen.sum()
+    t["f_nat"] = t.n_nat / t.n_nat.sum()
+    t["comp_ratio"] = t.f_gen / t.f_nat
+
+    rows = []
+    for lab, m in (("all", t.n_gen >= 1), ("n_gen>=30", t.n_gen >= 30),
+                   ("n_gen>=60", t.n_gen >= 60)):
+        s = t[m]
+        w = s.n_nat / s.n_nat.sum()
+        g, nat = float((s.p_gen * w).sum()), float((s.p_nat * w).sum())
+        se = float(np.sqrt(((w ** 2) * s.p_gen * (1 - s.p_gen) / s.n_gen).sum()))
+        rows.append(dict(subset=lab, n_types=len(s), matched_p_gen=g,
+                         matched_p_nat=nat, deficit=nat / max(g, 1e-9),
+                         se_gen=se, sd_from_equal=(nat - g) / max(se, 1e-9)))
+    pooled_g = float(chi[chi.source.str.startswith("gen")].rot.eq("p").mean())
+    pooled_n = float(chi[chi.source.str.startswith("nat")].rot.eq("p").mean())
+    rows.insert(0, dict(subset="POOLED (confounded)", n_types=len(t),
+                        matched_p_gen=pooled_g, matched_p_nat=pooled_n,
+                        deficit=pooled_n / max(pooled_g, 1e-9),
+                        se_gen=float("nan"), sd_from_equal=float("nan")))
+    return t.sort_values("n_nat", ascending=False), pd.DataFrame(rows)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--ld", type=Path,
@@ -92,48 +151,65 @@ def main() -> None:
                     help="real proteins for the round-trip floor and native stats")
     ap.add_argument("--out", type=Path, default=Path("results"))
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--reuse", action="store_true",
+                    help="load flow_samples.npz instead of sampling LD1 again; "
+                         "sampling is seeded and reproducible, but 400 steps on "
+                         "CPU is the expensive part, so the analysis downstream "
+                         "of it can be re-derived without a GPU")
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
 
-    from laprot.flow import FlowSampler
     ae = Autoencoder(str(args.ae))
-    fs = FlowSampler(str(args.ld), str(args.ae), nsteps=args.nsteps)
+    if args.reuse:
+        samples = load_cache(args.out / "flow_samples.npz")
+        print(f"reusing {len(samples)} cached samples from "
+              f"{args.out / 'flow_samples.npz'}")
+    else:
+        from laprot.flow import FlowSampler
+        fs = FlowSampler(str(args.ld), str(args.ae), nsteps=args.nsteps)
+        samples = []
+        for L in args.lengths:
+            out = fs.sample(nres=L, nsamples=args.nsamples, seed=args.seed)
+            print(f"sampled {args.nsamples} x L={L}")
+            for b in range(out["z"].shape[0]):
+                res_ok = out["mask"][b]                  # (L,) residue mask
+                aat = out["aatype"][b]
+                samples.append(dict(
+                    z=out["z"][b], ca=out["ca_nm"][b],
+                    coords=out["coords_ang"][b], aatype=aat,
+                    mask=atom37_mask(aat) & res_ok[:, None]))
 
     # ---- generate -------------------------------------------------------
     gen_z, gen_drift, gen_chi, cache = [], [], [], []
-    for L in args.lengths:
-        out = fs.sample(nres=L, nsamples=args.nsamples, seed=args.seed)
-        print(f"sampled {args.nsamples} x L={L}")
-        for b in range(out["z"].shape[0]):
-            z, ca = out["z"][b], out["ca_nm"][b]
-            coords, aat = out["coords_ang"][b], out["aatype"][b]
-            res_ok = out["mask"][b]                      # (L,) residue mask
-            am = atom37_mask(aat) & res_ok[:, None]
-            resname = np.array([AA3[int(a)] for a in aat])
-            # re-encode the model's own decoded structure
-            zre = ae.encode(np.nan_to_num(coords), am, aat)["mean"]
-            gen_drift.append(dict(
-                source="generated", length=L, sample=b,
-                drift=float(np.linalg.norm(zre - z, axis=1).mean()),
-                znorm=float(np.linalg.norm(z, axis=1).mean())))
+    for b, smp in enumerate(samples):
+        z, ca = smp["z"], smp["ca"]
+        coords, aat, am = smp["coords"], smp["aatype"], smp["mask"]
+        L = len(aat)
+        resname = np.array([AA3[int(a)] for a in aat])
+        # re-encode the model's own decoded structure
+        zre = ae.encode(np.nan_to_num(coords), am, aat)["mean"]
+        gen_drift.append(dict(
+            source="generated", length=L, sample=b,
+            drift=float(np.linalg.norm(zre - z, axis=1).mean()),
+            znorm=float(np.linalg.norm(z, axis=1).mean())))
 
-            # CONTROL. "Generated drift exceeds real drift" would also follow
-            # if the AE simply handles non-native geometry worse, with the flow
-            # model placing z perfectly. So measure the AE's OWN round-trip
-            # drift on this same generated structure: encode it, decode that,
-            # re-encode. Any excess of the flow's drift over THIS is the flow
-            # model failing to place z in the frame its own backbone implies.
-            ca_g = coords[:, 1, :] * 0.1
-            dec_g = ae.decode(zre, ca_g - ca_g.mean(0))
-            zre2 = ae.encode(np.nan_to_num(dec_g["coords_ang"]),
-                             dec_g["atom_mask"], dec_g["aatype"])["mean"]
-            gen_drift.append(dict(
-                source="AE round trip on generated geometry", length=L, sample=b,
-                drift=float(np.linalg.norm(zre2 - zre, axis=1).mean()),
-                znorm=float(np.linalg.norm(zre, axis=1).mean())))
-            gen_z.append(z)
-            cache.append(dict(z=z, ca=ca, coords=coords, aatype=aat, mask=am))
-            gen_chi.append(chi1_table(coords, am, resname).assign(source="generated"))
+        # CONTROL. "Generated drift exceeds real drift" would also follow
+        # if the AE simply handles non-native geometry worse, with the flow
+        # model placing z perfectly. So measure the AE's OWN round-trip
+        # drift on this same generated structure: encode it, decode that,
+        # re-encode. Any excess of the flow's drift over THIS is the flow
+        # model failing to place z in the frame its own backbone implies.
+        ca_g = coords[:, 1, :] * 0.1
+        dec_g = ae.decode(zre, ca_g - ca_g.mean(0))
+        zre2 = ae.encode(np.nan_to_num(dec_g["coords_ang"]),
+                         dec_g["atom_mask"], dec_g["aatype"])["mean"]
+        gen_drift.append(dict(
+            source="AE round trip on generated geometry", length=L, sample=b,
+            drift=float(np.linalg.norm(zre2 - zre, axis=1).mean()),
+            znorm=float(np.linalg.norm(zre, axis=1).mean())))
+        gen_z.append(z)
+        cache.append(dict(z=z, ca=ca, coords=coords, aatype=aat, mask=am))
+        gen_chi.append(chi1_table(coords, am, resname).assign(source="generated"))
 
     # ---- real structures: the round-trip floor and the native stats -----
     real_z, real_chi = [], []
@@ -189,13 +265,19 @@ def main() -> None:
     # ---- 3. side-chain geometry -----------------------------------------
     chi = pd.concat(gen_chi + real_chi, ignore_index=True)
     chi = chi[chi.chi1.notna() & (chi.rot != "")]
-    tab = (chi.groupby(["source", "rot"]).size()
-              .groupby(level=0).apply(lambda s: s / s.sum())
-              .unstack(fill_value=0.0))
-    print("\n== 3. chi1 rotamer distribution ==")
+    tab = pd.crosstab(chi.source, chi.rot, normalize="index")
+    print("\n== 3. chi1 rotamer distribution (POOLED -- confounded) ==")
     print(tab.round(4).to_string())
     chi.groupby(["source", "aa3", "rot"]).size().to_csv(
         args.out / "flow_rotamers.csv")
+    comp, matched = rotamer_composition(chi)
+    comp.to_csv(args.out / "flow_composition.csv", index=False)
+    print("\n-- amino acid composition (generated vs native) --")
+    print(comp.round(4).to_string(index=False))
+    print(f"\ncomposition total-variation distance = "
+          f"{0.5 * (comp.f_gen - comp.f_nat).abs().sum():.3f}")
+    print("\n-- `p` share, pooled vs composition-matched --")
+    print(matched.round(4).to_string(index=False))
 
     pd.DataFrame([dict(
         n_gen_res=len(GZ), n_real_res=len(RZ), nsteps=args.nsteps,
