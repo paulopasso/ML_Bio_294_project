@@ -37,9 +37,19 @@ def accession(afdb_id: str) -> str:
 
 
 def sample_ids(id_file: Path, n: int, seed: int) -> list[str]:
+    """Draw n distinct accessions.
+
+    `replace=False` is load-bearing: numpy's default is WITH replacement, and
+    the ID list has 344,507 entries, so a 600-entry draw collides about 40% of
+    the time. A collision is silent -- the file is already cached, so the same
+    protein is appended to the table twice and counted twice in every
+    population statistic (grouped CV keeps it out of two folds at least, since
+    both copies share a pid).
+    """
     ids = [ln.strip() for ln in id_file.read_text().splitlines() if ln.strip()]
     rng = np.random.default_rng(seed)
-    return [accession(ids[i]) for i in rng.choice(len(ids), size=min(n, len(ids)), replace=False)]
+    picks = rng.choice(len(ids), size=min(n, len(ids)), replace=False)
+    return [accession(ids[i]) for i in picks]
 
 
 def main() -> None:

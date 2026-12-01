@@ -13,3 +13,6 @@ vendor/la-proteina/
 results/reconstruction.parquet
 results/pose_cost.parquet
 results/crystal_residues.parquet
+
+# the explainer write-up: published as an artifact, not part of the repo
+paper.html

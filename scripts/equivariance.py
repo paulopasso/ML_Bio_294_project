@@ -27,14 +27,10 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 warnings.filterwarnings("ignore")
 
+from laprot.rotations import random_rotation
 from laprot.constants import AA_INDEX
 from laprot.encoder import Autoencoder
 from laprot.features import load_atom37
-
-
-def random_rotation(rng) -> np.ndarray:
-    q, _ = np.linalg.qr(rng.normal(size=(3, 3)))
-    return q * np.sign(np.linalg.det(q))
 
 
 def main() -> None:

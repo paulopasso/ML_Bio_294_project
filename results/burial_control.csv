@@ -1,95 +1,95 @@
 dataset,target,readout,spec,model,n_rows,majority,accuracy,macro_f1,mae,within_30
-AFDB (pLDDT>=80),buried,"Ca trace, linear",ca,linear,40000,0.586575,0.8463875140754707,0.8438890309993918,,
-AFDB (pLDDT>=80),buried,"Ca trace, NONLINEAR",ca,gbm,40000,0.586575,0.8558409930080918,0.8527210498465798,,
-AFDB (pLDDT>=80),buried,"sequence only, nonlinear",aa,gbm,40000,0.586575,0.656625,0.6331477978432214,,
-AFDB (pLDDT>=80),buried,"sequence + Ca, NONLINEAR",aa+ca,gbm,40000,0.586575,0.8688035195223506,0.8659547133075292,,
-AFDB (pLDDT>=80),buried,"z, linear",z,linear,40000,0.586575,0.605875,0.6013770379022907,,
-AFDB (pLDDT>=80),buried,"z, nonlinear",z,gbm,40000,0.586575,0.648975,0.6240106592188162,,
-AFDB (pLDDT>=80),buried,"z + Ca, nonlinear",z+ca,gbm,40000,0.586575,0.8661062665304947,0.8630965680926975,,
-AFDB (pLDDT>=80),ss3,"Ca trace, linear",ca,linear,40000,0.41265,0.8388456804671747,0.8288935546553796,,
-AFDB (pLDDT>=80),ss3,"Ca trace, NONLINEAR",ca,gbm,40000,0.41265,0.9152329326734229,0.9058312380718408,,
-AFDB (pLDDT>=80),ss3,"sequence only, nonlinear",aa,gbm,40000,0.41265,0.490025,0.4211305225478508,,
-AFDB (pLDDT>=80),ss3,"sequence + Ca, NONLINEAR",aa+ca,gbm,40000,0.41265,0.9161494749522089,0.9070806377170983,,
-AFDB (pLDDT>=80),ss3,"z, linear",z,linear,40000,0.41265,0.4108,0.40173434809009406,,
-AFDB (pLDDT>=80),ss3,"z, nonlinear",z,gbm,40000,0.41265,0.5785,0.5112284831706181,,
-AFDB (pLDDT>=80),ss3,"z + Ca, nonlinear",z+ca,gbm,40000,0.41265,0.9140545211721266,0.9046275347541671,,
-AFDB (pLDDT>=80),rotamer,"Ca trace, linear",ca,linear,40000,0.476375,0.2952313614580878,0.29374079306551865,,
-AFDB (pLDDT>=80),rotamer,"Ca trace, NONLINEAR",ca,gbm,40000,0.476375,0.5570482101238642,0.4589177942376851,,
-AFDB (pLDDT>=80),rotamer,"sequence only, nonlinear",aa,gbm,40000,0.476375,0.69055,0.6650317137587568,,
-AFDB (pLDDT>=80),rotamer,"sequence + Ca, NONLINEAR",aa+ca,gbm,40000,0.476375,0.7957420064419829,0.7956463565242834,,
-AFDB (pLDDT>=80),rotamer,"z, linear",z,linear,40000,0.476375,0.53725,0.5835799409602984,,
-AFDB (pLDDT>=80),rotamer,"z, nonlinear",z,gbm,40000,0.476375,0.749075,0.7333103609022968,,
-AFDB (pLDDT>=80),rotamer,"z + Ca, nonlinear",z+ca,gbm,40000,0.476375,0.820357713357949,0.8202136970621474,,
-AFDB (pLDDT>=80),aa3,"Ca trace, linear",ca,linear,40000,0.095275,0.12155969308927121,0.0901073919805554,,
-AFDB (pLDDT>=80),aa3,"Ca trace, NONLINEAR",ca,gbm,40000,0.095275,0.20386518972425172,0.14651049965786941,,
-AFDB (pLDDT>=80),aa3,"z, linear",z,linear,40000,0.095275,0.999,0.9987646905749574,,
-AFDB (pLDDT>=80),aa3,"z, nonlinear",z,gbm,40000,0.095275,0.99815,0.9976406755267808,,
-AFDB (pLDDT>=80),aa3,"z + Ca, nonlinear",z+ca,gbm,40000,0.095275,0.9982978500536832,0.9978692963847179,,
-AFDB (pLDDT>=80),chi1,"Ca trace, linear",ca,linear,40000,,,,57.92598243885764,0.38216192053850806
-AFDB (pLDDT>=80),chi1,"Ca trace, NONLINEAR",ca,gbm,40000,,,,49.88332065703005,0.41150640267150485
-AFDB (pLDDT>=80),chi1,"sequence only, nonlinear",aa,gbm,40000,,,,46.9044256118261,0.4889
-AFDB (pLDDT>=80),chi1,"sequence + Ca, NONLINEAR",aa+ca,gbm,40000,,,,33.56124298884305,0.6100023664904946
-AFDB (pLDDT>=80),chi1,"z, linear",z,linear,40000,,,,55.90357656507046,0.384025
-AFDB (pLDDT>=80),chi1,"z, nonlinear",z,gbm,40000,,,,40.12206302325927,0.554225
-AFDB (pLDDT>=80),chi1,"z + Ca, nonlinear",z+ca,gbm,40000,,,,31.928137940993036,0.6305382451158266
-AFDB (pLDDT>=80),psi,"Ca trace, linear",ca,linear,40000,,,,17.557348756412498,0.8461078000156157
-AFDB (pLDDT>=80),psi,"Ca trace, NONLINEAR",ca,gbm,40000,,,,6.7133855992976486,0.9753272779324883
-AFDB (pLDDT>=80),psi,"sequence only, nonlinear",aa,gbm,40000,,,,72.5912816081907,0.294525
-AFDB (pLDDT>=80),psi,"sequence + Ca, NONLINEAR",aa+ca,gbm,40000,,,,6.464933236856816,0.9776956510423445
-AFDB (pLDDT>=80),psi,"z, linear",z,linear,40000,,,,74.94079368888113,0.20845
-AFDB (pLDDT>=80),psi,"z, nonlinear",z,gbm,40000,,,,60.9157882419035,0.41955
-AFDB (pLDDT>=80),psi,"z + Ca, nonlinear",z+ca,gbm,40000,,,,6.593095866691577,0.9755354865575306
-AFDB (pLDDT>=80),phi,"Ca trace, linear",ca,linear,40000,,,,18.151395330183036,0.8611089408026669
-AFDB (pLDDT>=80),phi,"Ca trace, NONLINEAR",ca,gbm,40000,,,,7.338937710459434,0.9728103758106103
-AFDB (pLDDT>=80),phi,"sequence only, nonlinear",aa,gbm,40000,,,,26.955573266685942,0.74095
-AFDB (pLDDT>=80),phi,"sequence + Ca, NONLINEAR",aa+ca,gbm,40000,,,,6.633858157953846,0.9806234862098602
-AFDB (pLDDT>=80),phi,"z, linear",z,linear,40000,,,,27.42325624380169,0.76915
-AFDB (pLDDT>=80),phi,"z, nonlinear",z,gbm,40000,,,,24.80198548317291,0.764575
-AFDB (pLDDT>=80),phi,"z + Ca, nonlinear",z+ca,gbm,40000,,,,6.890591568742866,0.9777586790634685
-X-ray (<2.0 A),buried,"Ca trace, linear",ca,linear,40000,0.546475,0.8413122721749696,0.8398323113956228,,
-X-ray (<2.0 A),buried,"Ca trace, NONLINEAR",ca,gbm,40000,0.546475,0.8628864587552315,0.8604465356927702,,
-X-ray (<2.0 A),buried,"sequence only, nonlinear",aa,gbm,40000,0.546475,0.680975,0.6755015167637233,,
-X-ray (<2.0 A),buried,"sequence + Ca, NONLINEAR",aa+ca,gbm,40000,0.546475,0.8789793438639125,0.8770026368824766,,
-X-ray (<2.0 A),buried,"z, linear",z,linear,40000,0.546475,0.62045,0.6194445878232455,,
-X-ray (<2.0 A),buried,"z, nonlinear",z,gbm,40000,0.546475,0.68015,0.6756374018511268,,
-X-ray (<2.0 A),buried,"z + Ca, nonlinear",z+ca,gbm,40000,0.546475,0.8743620899149454,0.8723356467848299,,
-X-ray (<2.0 A),ss3,"Ca trace, linear",ca,linear,40000,0.4164,0.8051586765698853,0.8040813808388617,,
-X-ray (<2.0 A),ss3,"Ca trace, NONLINEAR",ca,gbm,40000,0.4164,0.9096556380823768,0.9068271368325221,,
-X-ray (<2.0 A),ss3,"sequence only, nonlinear",aa,gbm,40000,0.4164,0.482775,0.4596134128475404,,
-X-ray (<2.0 A),ss3,"sequence + Ca, NONLINEAR",aa+ca,gbm,40000,0.4164,0.9108710330857529,0.9082151323037725,,
-X-ray (<2.0 A),ss3,"z, linear",z,linear,40000,0.4164,0.43025,0.41560954171878334,,
-X-ray (<2.0 A),ss3,"z, nonlinear",z,gbm,40000,0.4164,0.56085,0.5209334727714352,,
-X-ray (<2.0 A),ss3,"z + Ca, nonlinear",z+ca,gbm,40000,0.4164,0.9067116812964213,0.903790582288318,,
-X-ray (<2.0 A),rotamer,"Ca trace, linear",ca,linear,40000,0.43525,0.30506277845281493,0.3043412534541716,,
-X-ray (<2.0 A),rotamer,"Ca trace, NONLINEAR",ca,gbm,40000,0.43525,0.5515863372485487,0.5022562563421732,,
-X-ray (<2.0 A),rotamer,"sequence only, nonlinear",aa,gbm,40000,0.43525,0.648325,0.6206288394165085,,
-X-ray (<2.0 A),rotamer,"sequence + Ca, NONLINEAR",aa+ca,gbm,40000,0.43525,0.7690562980963953,0.7736474221425289,,
-X-ray (<2.0 A),rotamer,"z, linear",z,linear,40000,0.43525,0.51665,0.5605897932292365,,
-X-ray (<2.0 A),rotamer,"z, nonlinear",z,gbm,40000,0.43525,0.7324,0.7206081994638242,,
-X-ray (<2.0 A),rotamer,"z + Ca, nonlinear",z+ca,gbm,40000,0.43525,0.797056838126097,0.7998501741795904,,
-X-ray (<2.0 A),aa3,"Ca trace, linear",ca,linear,40000,0.085775,0.11405427298501418,0.09253028539576033,,
-X-ray (<2.0 A),aa3,"Ca trace, NONLINEAR",ca,gbm,40000,0.085775,0.304549750236263,0.2836284498184375,,
-X-ray (<2.0 A),aa3,"z, linear",z,linear,40000,0.085775,0.995925,0.9953906656268068,,
-X-ray (<2.0 A),aa3,"z, nonlinear",z,gbm,40000,0.085775,0.99475,0.9940502768510635,,
-X-ray (<2.0 A),aa3,"z + Ca, nonlinear",z+ca,gbm,40000,0.085775,0.9958417712974214,0.9951077998517517,,
-X-ray (<2.0 A),chi1,"Ca trace, linear",ca,linear,40000,,,,64.30516920339,0.32072825354012136
-X-ray (<2.0 A),chi1,"Ca trace, NONLINEAR",ca,gbm,40000,,,,53.64638012053603,0.34859069453809843
-X-ray (<2.0 A),chi1,"sequence only, nonlinear",aa,gbm,40000,,,,55.069822912379514,0.364625
-X-ray (<2.0 A),chi1,"sequence + Ca, NONLINEAR",aa+ca,gbm,40000,,,,39.58536863064366,0.5408766014834794
-X-ray (<2.0 A),chi1,"z, linear",z,linear,40000,,,,63.18763043580826,0.315625
-X-ray (<2.0 A),chi1,"z, nonlinear",z,gbm,40000,,,,45.60002807171395,0.498825
-X-ray (<2.0 A),chi1,"z + Ca, nonlinear",z+ca,gbm,40000,,,,37.693482648712155,0.5604045853000674
-X-ray (<2.0 A),psi,"Ca trace, linear",ca,linear,40000,,,,21.20974399271204,0.8034178905206942
-X-ray (<2.0 A),psi,"Ca trace, NONLINEAR",ca,gbm,40000,,,,8.999958033020231,0.9590654205607476
-X-ray (<2.0 A),psi,"sequence only, nonlinear",aa,gbm,40000,,,,76.47077198328674,0.274275
-X-ray (<2.0 A),psi,"sequence + Ca, NONLINEAR",aa+ca,gbm,40000,,,,8.590628730237688,0.962109479305741
-X-ray (<2.0 A),psi,"z, linear",z,linear,40000,,,,79.92190072542948,0.1564
-X-ray (<2.0 A),psi,"z, nonlinear",z,gbm,40000,,,,64.6351155243383,0.380225
-X-ray (<2.0 A),psi,"z + Ca, nonlinear",z+ca,gbm,40000,,,,8.86179912737577,0.9602403204272363
-X-ray (<2.0 A),phi,"Ca trace, linear",ca,linear,40000,,,,22.860802793419506,0.7994126284875184
-X-ray (<2.0 A),phi,"Ca trace, NONLINEAR",ca,gbm,40000,,,,9.436773486199984,0.959951942330797
-X-ray (<2.0 A),phi,"sequence only, nonlinear",aa,gbm,40000,,,,31.042609025128417,0.672225
-X-ray (<2.0 A),phi,"sequence + Ca, NONLINEAR",aa+ca,gbm,40000,,,,8.619538071786732,0.9688960085435856
-X-ray (<2.0 A),phi,"z, linear",z,linear,40000,,,,33.877255014685026,0.666125
-X-ray (<2.0 A),phi,"z, nonlinear",z,gbm,40000,,,,28.906373382672214,0.693225
-X-ray (<2.0 A),phi,"z + Ca, nonlinear",z+ca,gbm,40000,,,,8.990760318401346,0.965478574289147
+AFDB (pLDDT>=80),aa3,"Ca trace, linear",ca,linear,40000,0.10145,0.122675,0.0914144590401281,,
+AFDB (pLDDT>=80),aa3,"Ca trace, NONLINEAR",ca,gbm,40000,0.10145,0.203425,0.14714099924437413,,
+AFDB (pLDDT>=80),aa3,"z, linear",z,linear,40000,0.10145,0.999375,0.999267775189835,,
+AFDB (pLDDT>=80),aa3,"z, nonlinear",z,gbm,40000,0.10145,0.9986,0.9981606628658584,,
+AFDB (pLDDT>=80),aa3,"z + Ca, nonlinear",z+ca,gbm,40000,0.10145,0.99845,0.998068226681764,,
+AFDB (pLDDT>=80),buried,"Ca trace, linear",ca,linear,40000,0.571825,0.845725,0.8432512475199426,,
+AFDB (pLDDT>=80),buried,"Ca trace, NONLINEAR",ca,gbm,40000,0.571825,0.856375,0.8534648327341143,,
+AFDB (pLDDT>=80),buried,"sequence only, nonlinear",aa,gbm,40000,0.571825,0.662525,0.6562485223360872,,
+AFDB (pLDDT>=80),buried,"sequence + Ca, NONLINEAR",aa+ca,gbm,40000,0.571825,0.868525,0.8655837292915196,,
+AFDB (pLDDT>=80),buried,"z, linear",z,linear,40000,0.571825,0.6142,0.6112131361709288,,
+AFDB (pLDDT>=80),buried,"z, nonlinear",z,gbm,40000,0.571825,0.651925,0.6394201818252934,,
+AFDB (pLDDT>=80),buried,"z + Ca, nonlinear",z+ca,gbm,40000,0.571825,0.866125,0.8631568829693113,,
+AFDB (pLDDT>=80),ss3,"Ca trace, linear",ca,linear,40000,0.429075,0.837275,0.8267952276036845,,
+AFDB (pLDDT>=80),ss3,"Ca trace, NONLINEAR",ca,gbm,40000,0.429075,0.916225,0.9071351234069195,,
+AFDB (pLDDT>=80),ss3,"sequence only, nonlinear",aa,gbm,40000,0.429075,0.499525,0.36747470748490274,,
+AFDB (pLDDT>=80),ss3,"sequence + Ca, NONLINEAR",aa+ca,gbm,40000,0.429075,0.9177,0.9086970102260512,,
+AFDB (pLDDT>=80),ss3,"z, linear",z,linear,40000,0.429075,0.40955,0.4028184164963769,,
+AFDB (pLDDT>=80),ss3,"z, nonlinear",z,gbm,40000,0.429075,0.575275,0.5070896672643223,,
+AFDB (pLDDT>=80),ss3,"z + Ca, nonlinear",z+ca,gbm,40000,0.429075,0.91475,0.905487820007204,,
+AFDB (pLDDT>=80),rotamer,"Ca trace, linear",ca,linear,40000,0.56015,0.421,0.40542792717467463,,
+AFDB (pLDDT>=80),rotamer,"Ca trace, NONLINEAR",ca,gbm,40000,0.56015,0.638225,0.5563824600169052,,
+AFDB (pLDDT>=80),rotamer,"sequence only, nonlinear",aa,gbm,40000,0.56015,0.632925,0.48790891608609527,,
+AFDB (pLDDT>=80),rotamer,"sequence + Ca, NONLINEAR",aa+ca,gbm,40000,0.56015,0.766025,0.7313014878511409,,
+AFDB (pLDDT>=80),rotamer,"z, linear",z,linear,40000,0.56015,0.468525,0.44755867560390233,,
+AFDB (pLDDT>=80),rotamer,"z, nonlinear",z,gbm,40000,0.56015,0.7029,0.6277341190731871,,
+AFDB (pLDDT>=80),rotamer,"z + Ca, nonlinear",z+ca,gbm,40000,0.56015,0.7982,0.7640658300729056,,
+AFDB (pLDDT>=80),chi1,"Ca trace, linear",ca,linear,40000,,,,58.79757172909499,0.3086
+AFDB (pLDDT>=80),chi1,"Ca trace, NONLINEAR",ca,gbm,40000,,,,49.22869433303529,0.394575
+AFDB (pLDDT>=80),chi1,"sequence only, nonlinear",aa,gbm,40000,,,,50.653976952089266,0.417825
+AFDB (pLDDT>=80),chi1,"sequence + Ca, NONLINEAR",aa+ca,gbm,40000,,,,34.868914215998075,0.5899
+AFDB (pLDDT>=80),chi1,"z, linear",z,linear,40000,,,,58.69851754586359,0.328825
+AFDB (pLDDT>=80),chi1,"z, nonlinear",z,gbm,40000,,,,42.82265625230015,0.5146
+AFDB (pLDDT>=80),chi1,"z + Ca, nonlinear",z+ca,gbm,40000,,,,33.2006680556031,0.61085
+AFDB (pLDDT>=80),psi,"Ca trace, linear",ca,linear,40000,,,,17.663364846550905,0.84385
+AFDB (pLDDT>=80),psi,"Ca trace, NONLINEAR",ca,gbm,40000,,,,6.752178912458582,0.974475
+AFDB (pLDDT>=80),psi,"sequence only, nonlinear",aa,gbm,40000,,,,72.12740858348212,0.320375
+AFDB (pLDDT>=80),psi,"sequence + Ca, NONLINEAR",aa+ca,gbm,40000,,,,6.3850311157685,0.9779
+AFDB (pLDDT>=80),psi,"z, linear",z,linear,40000,,,,74.1426437513976,0.24165
+AFDB (pLDDT>=80),psi,"z, nonlinear",z,gbm,40000,,,,59.799050678887,0.440725
+AFDB (pLDDT>=80),psi,"z + Ca, nonlinear",z+ca,gbm,40000,,,,6.586834849579568,0.975325
+AFDB (pLDDT>=80),phi,"Ca trace, linear",ca,linear,40000,,,,18.08376935636611,0.86025
+AFDB (pLDDT>=80),phi,"Ca trace, NONLINEAR",ca,gbm,40000,,,,7.1199320938509105,0.9747
+AFDB (pLDDT>=80),phi,"sequence only, nonlinear",aa,gbm,40000,,,,27.233463174493345,0.737975
+AFDB (pLDDT>=80),phi,"sequence + Ca, NONLINEAR",aa+ca,gbm,40000,,,,6.540728621366081,0.980875
+AFDB (pLDDT>=80),phi,"z, linear",z,linear,40000,,,,27.595821950749354,0.76605
+AFDB (pLDDT>=80),phi,"z, nonlinear",z,gbm,40000,,,,24.854969624298796,0.762425
+AFDB (pLDDT>=80),phi,"z + Ca, nonlinear",z+ca,gbm,40000,,,,6.726127100961124,0.978075
+X-ray (<2.0 A),aa3,"Ca trace, linear",ca,linear,40000,0.0881,0.1185,0.09542938666232542,,
+X-ray (<2.0 A),aa3,"Ca trace, NONLINEAR",ca,gbm,40000,0.0881,0.31795,0.29617067136793185,,
+X-ray (<2.0 A),aa3,"z, linear",z,linear,40000,0.0881,0.99695,0.9964006755835928,,
+X-ray (<2.0 A),aa3,"z, nonlinear",z,gbm,40000,0.0881,0.9963,0.9957479258132682,,
+X-ray (<2.0 A),aa3,"z + Ca, nonlinear",z+ca,gbm,40000,0.0881,0.996025,0.9954825569733551,,
+X-ray (<2.0 A),buried,"Ca trace, linear",ca,linear,40000,0.562775,0.842175,0.8405378409819265,,
+X-ray (<2.0 A),buried,"Ca trace, NONLINEAR",ca,gbm,40000,0.562775,0.86425,0.8615970362843046,,
+X-ray (<2.0 A),buried,"sequence only, nonlinear",aa,gbm,40000,0.562775,0.687275,0.6805611131359641,,
+X-ray (<2.0 A),buried,"sequence + Ca, NONLINEAR",aa+ca,gbm,40000,0.562775,0.880075,0.8779867206858905,,
+X-ray (<2.0 A),buried,"z, linear",z,linear,40000,0.562775,0.62135,0.6194070338972666,,
+X-ray (<2.0 A),buried,"z, nonlinear",z,gbm,40000,0.562775,0.683425,0.6744403628262274,,
+X-ray (<2.0 A),buried,"z + Ca, nonlinear",z+ca,gbm,40000,0.562775,0.878225,0.8760497189718424,,
+X-ray (<2.0 A),ss3,"Ca trace, linear",ca,linear,40000,0.401475,0.807775,0.8067948659613587,,
+X-ray (<2.0 A),ss3,"Ca trace, NONLINEAR",ca,gbm,40000,0.401475,0.91085,0.9079806781318812,,
+X-ray (<2.0 A),ss3,"sequence only, nonlinear",aa,gbm,40000,0.401475,0.4873,0.47019776384937956,,
+X-ray (<2.0 A),ss3,"sequence + Ca, NONLINEAR",aa+ca,gbm,40000,0.401475,0.912375,0.9096698292332738,,
+X-ray (<2.0 A),ss3,"z, linear",z,linear,40000,0.401475,0.428375,0.4166793031463038,,
+X-ray (<2.0 A),ss3,"z, nonlinear",z,gbm,40000,0.401475,0.56075,0.5235343696734346,,
+X-ray (<2.0 A),ss3,"z + Ca, nonlinear",z+ca,gbm,40000,0.401475,0.90885,0.9060655070217892,,
+X-ray (<2.0 A),rotamer,"Ca trace, linear",ca,linear,39968,0.5216423138510808,0.41400620496397117,0.4042441684933838,,
+X-ray (<2.0 A),rotamer,"Ca trace, NONLINEAR",ca,gbm,39968,0.5216423138510808,0.6324059247397918,0.5857007374843173,,
+X-ray (<2.0 A),rotamer,"sequence only, nonlinear",aa,gbm,39968,0.5216423138510808,0.5884957966373099,0.499913535054105,,
+X-ray (<2.0 A),rotamer,"sequence + Ca, NONLINEAR",aa+ca,gbm,39968,0.5216423138510808,0.7401421136909527,0.714721277631036,,
+X-ray (<2.0 A),rotamer,"z, linear",z,linear,39968,0.5216423138510808,0.4482335868694956,0.4353546477848222,,
+X-ray (<2.0 A),rotamer,"z, nonlinear",z,gbm,39968,0.5216423138510808,0.6874249399519615,0.6289927151385936,,
+X-ray (<2.0 A),rotamer,"z + Ca, nonlinear",z+ca,gbm,39968,0.5216423138510808,0.7702662129703763,0.7442084468497412,,
+X-ray (<2.0 A),chi1,"Ca trace, linear",ca,linear,39968,,,,63.94220392688328,0.26523718975180144
+X-ray (<2.0 A),chi1,"Ca trace, NONLINEAR",ca,gbm,39968,,,,52.11286867253939,0.3623899119295436
+X-ray (<2.0 A),chi1,"sequence only, nonlinear",aa,gbm,39968,,,,56.53653860741581,0.34982986389111287
+X-ray (<2.0 A),chi1,"sequence + Ca, NONLINEAR",aa+ca,gbm,39968,,,,39.96384609287681,0.5318254603682946
+X-ray (<2.0 A),chi1,"z, linear",z,linear,39968,,,,64.15639024409842,0.3014161329063251
+X-ray (<2.0 A),chi1,"z, nonlinear",z,gbm,39968,,,,46.10892778445465,0.49594675740592475
+X-ray (<2.0 A),chi1,"z + Ca, nonlinear",z+ca,gbm,39968,,,,38.12465779608318,0.552742193755004
+X-ray (<2.0 A),psi,"Ca trace, linear",ca,linear,40000,,,,21.25112334565851,0.8034
+X-ray (<2.0 A),psi,"Ca trace, NONLINEAR",ca,gbm,40000,,,,8.92624031606332,0.959725
+X-ray (<2.0 A),psi,"sequence only, nonlinear",aa,gbm,40000,,,,75.55553418820783,0.288025
+X-ray (<2.0 A),psi,"sequence + Ca, NONLINEAR",aa+ca,gbm,40000,,,,8.562246296610514,0.962925
+X-ray (<2.0 A),psi,"z, linear",z,linear,40000,,,,79.41564896382927,0.1677
+X-ray (<2.0 A),psi,"z, nonlinear",z,gbm,40000,,,,64.46849451080963,0.385025
+X-ray (<2.0 A),psi,"z + Ca, nonlinear",z+ca,gbm,40000,,,,8.761042156383237,0.961225
+X-ray (<2.0 A),phi,"Ca trace, linear",ca,linear,40000,,,,22.768595971002256,0.80055
+X-ray (<2.0 A),phi,"Ca trace, NONLINEAR",ca,gbm,40000,,,,9.383263345924275,0.960425
+X-ray (<2.0 A),phi,"sequence only, nonlinear",aa,gbm,40000,,,,30.868883620172447,0.679925
+X-ray (<2.0 A),phi,"sequence + Ca, NONLINEAR",aa+ca,gbm,40000,,,,8.588206413395719,0.9693
+X-ray (<2.0 A),phi,"z, linear",z,linear,40000,,,,33.43771003631559,0.673525
+X-ray (<2.0 A),phi,"z, nonlinear",z,gbm,40000,,,,28.707960303394678,0.69525
+X-ray (<2.0 A),phi,"z + Ca, nonlinear",z+ca,gbm,40000,,,,8.947522965359443,0.964925

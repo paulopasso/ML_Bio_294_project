@@ -14,6 +14,8 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 from sklearn.preprocessing import StandardScaler
 
+from .labels import defined
+
 LATENT_COLS = [f"z{k}" for k in range(8)]
 SCALE_COLS = [f"ls{k}" for k in range(8)]
 
@@ -128,9 +130,7 @@ def dimension_importance(df, target, n_repeats=8, max_rows=40000, seed=0) -> pd.
     from sklearn.ensemble import HistGradientBoostingClassifier
     from sklearn.inspection import permutation_importance
 
-    d = df[df[target].notna()]
-    if df[target].dtype == object:
-        d = d[d[target].astype(str) != ""]
+    d = df[defined(df[target])]
     rng = np.random.default_rng(seed)
     if len(d) > max_rows:
         d = d.iloc[rng.choice(len(d), max_rows, replace=False)]
@@ -166,9 +166,7 @@ def neighbourhood_purity(df, label: str, k: int = 50, within_type: bool = False,
     """
     from sklearn.neighbors import NearestNeighbors
 
-    d = df[df[label].notna()]
-    if d[label].dtype == object:
-        d = d[d[label].astype(str) != ""]
+    d = df[defined(df[label])]
     rng = np.random.default_rng(seed)
     if len(d) > max_rows:
         d = d.iloc[np.sort(rng.choice(len(d), max_rows, replace=False))]

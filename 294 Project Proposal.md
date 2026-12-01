@@ -1,5 +1,5 @@
 Abdullah Mansour   
-Pual Ruiz Alliata  
+Paul Ruiz Alliata  
 Interpreting the Latent Space of La Proteina
 
 **Project Description:**  
@@ -7,7 +7,7 @@ Interpreting the Latent Space of La Proteina
 
 	There has to be some additional nuance to what these latent variables are, since these latent vectors contain 8 variables for each amino acid. There needs to be more to what these latent variables then just residue identity, otherwise just a single variable labelled from 1-20 indicating the 20 amino acids for each would suffice. However, it’s clearly doing more than this based on the accuracy it achieves.
 
- In the same way that SLAE’s latent space was interpreted to show that the latent representation of the carbon backbone reflected many different biophysical properties of proteins such as backbone angles that reflect secondary structures that match the Ramachandran plots. We hypothesize that similar biophysical properties are captured in the latent variables of La-Proteina, when it comes to optimal residue angles, residue behavior in alpha helices versus beta sheets. Understanding the latent space could offer insight into residue behavior in various biological circumstances.  
+ SLAE (Chen, Lu, Zhao, Wayment-Steele & Huang, ICML 2026, PMLR v306 pp. 15919–15944) showed that the per-residue latent space of a protein structure autoencoder is organized by biophysical properties: a UMAP of its latents separates residues by solvent accessibility and secondary structure, a logistic probe validated leave-one-protein-out reads a residue's local environment out of its latent (AUROC 0.659), the latent displacement between two experimental conformers tracks the change in that environment (R² = 0.55), and interpolating linearly between two conformers' latents traces a plausible conformational path. What SLAE did not examine is backbone dihedrals: “Ramachandran” does not appear in it, and neither phi/psi nor the side-chain chi angles are probed anywhere in the paper. Whether a latent of this kind encodes those angles is therefore an open question, and it is the one we ask. We hypothesize that such biophysical properties are captured in the latent variables of La-Proteina, when it comes to optimal residue angles and residue behavior in alpha helices versus beta sheets. One further reason to look at side chains in particular: SLAE used Fréchet Protein Distance to audit generative models and found La-Proteina biased in its sampling of Ser, Thr and Val — three of the residues with the most unusual chi1 distributions. Understanding the latent space could offer insight into residue behavior in various biological circumstances.
 	  
 **Project Plan:**   
 Part A:
@@ -18,5 +18,7 @@ To do so, we will extract information about the secondary structure of each resi
 Part B:
 Finally, we will attempt to control these biophysical properties directly in the latent space, going beyond the random perturbation experiment reported in the main paper. Our main focus will be on side-chain conformations, to see whether we can change the rotamer state of a residue without altering its amino acid identity or the backbone structure. For example, we could take leucine residues with different side-chain angles and use previously trained linear models to identify directions in the latent space associated with these rotamer states. We will then modify the latent vectors along these directions and use the pretrained VAE decoder, while keeping the alpha carbon coordinates fixed, to see whether we can generate the desired side-chain conformation. We will measure how often the rotamer changes to the desired state, whether the residue identity remains the same, and whether these modifications introduce steric clashes with surrounding atoms. We will also compare these results with random perturbations of the same magnitude and test whether the same directions work across different proteins. This experiment will allow us to identify whether the latent variables contain biophysical information and whether this information is structured so that we can control specific structural properties of proteins.
 
+SLAE paper: https://proceedings.mlr.press/v306/chen26ct.html (preprint: https://www.biorxiv.org/content/10.1101/2025.10.03.680398v1)
+SLAE code: https://github.com/ProteinDesignLab/SLAE
 Laproteina github: https://github.com/NVIDIA-BioNeMo/la-proteina
 la proteina paper: https://arxiv.org/abs/2507.09466	

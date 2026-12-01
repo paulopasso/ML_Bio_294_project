@@ -16,6 +16,10 @@ import numpy as np
 from .constants import ATOM37_INDEX
 
 BACKBONE = [ATOM37_INDEX[a] for a in ("N", "CA", "C", "O")]
+# CA is held fixed by construction (the decoder passes it through), so it is
+# excluded from the shift metric: averaging an exact zero into the mean would
+# understate the real N/C/O movement by a factor of 4/3.
+MOVABLE_BACKBONE = [ATOM37_INDEX[a] for a in ("N", "C", "O")]
 CLASH_CUTOFF = 2.5   # heavy-atom contact distance counted as a serious clash
 
 
@@ -51,5 +55,11 @@ def clash_count(coords, atom_mask, i, cutoff: float = CLASH_CUTOFF) -> int:
 
 
 def backbone_shift(coords_a, coords_b, i) -> float:
-    """How far residue i's N/C/O moved. Should stay ~0: we want side-chain-only edits."""
-    return float(np.linalg.norm(coords_a[i, BACKBONE] - coords_b[i, BACKBONE], axis=-1).mean())
+    """Mean displacement of residue i's N, C and O. Should stay ~0.
+
+    CA is omitted deliberately: the decoder reproduces the Ca trace it was
+    given, so CA's displacement is identically zero and including it would
+    dilute the mean rather than measure anything.
+    """
+    return float(np.linalg.norm(coords_a[i, MOVABLE_BACKBONE]
+                                - coords_b[i, MOVABLE_BACKBONE], axis=-1).mean())

@@ -44,13 +44,42 @@ warnings.filterwarnings("ignore")
 from laprot.constants import AA_INDEX
 from laprot.encoder import LATENT_DIM, Autoencoder
 from laprot.features import load_atom37
+from laprot.rotations import rodrigues
 
 
-def rodrigues(u: np.ndarray, theta: float) -> np.ndarray:
-    """Rotation by `theta` about unit axis `u`."""
-    u = u / np.linalg.norm(u)
-    K = np.array([[0, -u[2], u[1]], [u[2], 0, -u[0]], [-u[1], u[0], 0]])
-    return np.eye(3) + np.sin(theta) * K + (1 - np.cos(theta)) * (K @ K)
+def top2_share(B: np.ndarray) -> tuple[float, np.ndarray, int, float]:
+    """How much of the averaged oscillation-plane projector lives in 2-d.
+
+    `B[i]` is residue i's first-harmonic response as an (8, 2) real matrix, so
+    its column span is the plane that residue oscillates in. Averaging the
+    orthogonal projectors onto those planes gives a matrix whose top-2
+    eigenvalue share is 1 when every residue shares one plane and 2/8 = 0.25
+    when the planes are independent and N is large.
+
+    Returns (top-2 share, eigenvalues, pairs used, median s2/s1 of the planes).
+    The last is a health check: QR of a rank-deficient B returns an arbitrary
+    second column, so a plane that is really a line would contribute a
+    direction with no meaning.
+    """
+    proj = np.zeros((LATENT_DIM, LATENT_DIM))
+    keep, conds = 0, []
+    for b in B:
+        sv = np.linalg.svd(b, compute_uv=False)
+        if sv[0] < 1e-12:
+            continue
+        conds.append(sv[1] / sv[0])
+        Q, _ = np.linalg.qr(b)                            # (8, 2) orthonormal
+        proj += Q @ Q.T
+        keep += 1
+    proj /= max(keep, 1)
+    ev = np.sort(np.linalg.eigvalsh(proj))[::-1]
+    return (float(ev[:2].sum() / ev.sum()), ev, keep,
+            float(np.median(conds)) if conds else np.nan)
+
+
+def random_planes(n: int, rng) -> np.ndarray:
+    """n independent random 2-planes in the latent, as (n, 8, 2) matrices."""
+    return rng.normal(size=(n, LATENT_DIM, 2))
 
 
 def main() -> None:
@@ -64,6 +93,8 @@ def main() -> None:
                     help="residues sampled per protein")
     ap.add_argument("--out", type=Path, default=Path("results"))
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--null-sims", type=int, default=2000,
+                    help="simulations for the independent-planes null")
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
 
@@ -72,7 +103,7 @@ def main() -> None:
     paths = sorted(args.structures.glob("*.pdb"))[: args.n]
     thetas = np.arange(args.steps) * 2 * np.pi / args.steps
 
-    spectra, invariant_share, dc_rel, planes = [], [], [], []
+    spectra, dc_rel, planes = [], [], []
     for p in paths:
         st = load_atom37(p)
         coords, mask = np.nan_to_num(st["coords"]), st["mask"]
@@ -87,15 +118,17 @@ def main() -> None:
             # power per angular frequency, per (residue, latent dim)
             C = np.fft.rfft(Z, axis=0) / args.steps
             P = np.abs(C) ** 2
-            P[1:] *= 2.0                                    # fold negative freqs
+            # fold the negative frequencies onto the positive ones. The DC bin
+            # has no partner, and for an even number of samples neither does
+            # the Nyquist bin -- doubling it would double-count.
+            hi = len(C) - 1 if args.steps % 2 == 0 else len(C)
+            P[1:hi] *= 2.0
             spectra.append(P)
             # First-harmonic response per residue, as an 8x2 real matrix.
             # z(theta) = c0 + 2 Re(C1 e^{i theta})
             #          = c0 + 2 (Re C1) cos theta - 2 (Im C1) sin theta
             B = np.stack([2 * C[1].real, -2 * C[1].imag], axis=-1)  # (R, 8, 2)
             planes.append(B)
-            tot = P.sum(0)
-            invariant_share.append((P[0] / np.maximum(tot, 1e-30)))
             # size of the varying part relative to the mean latent magnitude
             dc_rel.append(np.sqrt(P[1:].sum(0)) / np.maximum(np.abs(C[0]), 1e-30))
         print(f"  {p.stem}: {args.axes} axes x {args.steps} orientations")
@@ -148,24 +181,40 @@ def main() -> None:
     # gives two eigenvalues of 1 and six of 0; independent planes give 2/8 =
     # 0.25 everywhere.
     B = np.concatenate(planes, axis=0)                    # (N, 8, 2)
-    keep, proj = 0, np.zeros((LATENT_DIM, LATENT_DIM))
-    for b in B:
-        if np.linalg.norm(b) < 1e-12:
-            continue
-        Q, _ = np.linalg.qr(b)                            # (8, 2) orthonormal
-        proj += Q @ Q.T
-        keep += 1
-    proj /= max(keep, 1)
-    ev = np.sort(np.linalg.eigvalsh(proj))[::-1]
-    shared = float(ev[:2].sum() / ev.sum())
+    np.save(args.out / "harmonics_planes.npy", B)
+    shared, ev, keep, cond = top2_share(B)
+
+    # The 0.25 floor is the INFINITE-sample value for independent planes. With
+    # a few hundred pairs the average projector is noisy and its top-2 share
+    # sits well above 0.25, so the measured number has to be read against a
+    # finite-sample null at the same N -- otherwise any N this small "proves"
+    # alignment. The ceiling is simulated too, as a scale check.
+    rng2 = np.random.default_rng(args.seed + 1)
+    null = np.array([top2_share(random_planes(keep, rng2))[0]
+                     for _ in range(args.null_sims)])
+    one = np.linalg.qr(rng2.normal(size=(LATENT_DIM, 2)))[0]
+    ceil = top2_share(np.repeat(one[None], keep, axis=0))[0]
 
     print(f"\nshared-plane test over {keep:,} residue-axis pairs")
     print(f"  mean projector eigenvalues: {np.round(ev, 3)}")
-    print(f"  top-2 share: {shared:.1%}   "
-          f"(1.00 = one plane shared by every residue, 0.25 = independent)")
-    print("  a vector block requires ~1.00; anything near 0.25 means the"
-          " first\n  harmonic is residue-specific and spans no common subspace.")
+    print(f"  measured top-2 share : {shared:.4f}")
+    print(f"  null, independent    : {null.mean():.4f} +/- {null.std():.4f}"
+          f"   ({args.null_sims} simulations at N={keep})")
+    print(f"  ceiling, one plane   : {ceil:.4f}")
+    print(f"  => {(shared - null.mean()) / max(null.std(), 1e-12):.1f} sd above"
+          f" the null, and {(shared - null.mean()) / (ceil - null.mean()):.1%}"
+          f" of the way to a common subspace")
+    print(f"  (median conditioning of the per-residue plane, s2/s1: {cond:.3f};"
+          " near 0 would mean\n   the 'plane' is really a line and its second"
+          " axis is numerical noise)")
     pd.DataFrame([dict(n_pairs=keep, top2_share=shared,
+                       null_mean=float(null.mean()), null_sd=float(null.std()),
+                       null_sims=args.null_sims, ceiling=ceil,
+                       sd_above_null=float((shared - null.mean())
+                                           / max(null.std(), 1e-12)),
+                       frac_of_way=float((shared - null.mean())
+                                         / (ceil - null.mean())),
+                       median_plane_cond=cond,
                        **{f"ev{i}": float(ev[i]) for i in range(LATENT_DIM)})
                   ]).to_csv(args.out / "harmonics_planes.csv", index=False)
     print(f"wrote {args.out/'harmonics.csv'}, {args.out/'harmonics_planes.csv'}")

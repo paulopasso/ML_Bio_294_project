@@ -27,6 +27,7 @@ from sklearn.preprocessing import StandardScaler
 
 from .circular import angle_error, from_sincos, to_sincos
 from .constants import AA3
+from .labels import defined
 
 LATENT_COLS = [f"z{k}" for k in range(8)]
 CA_COLS = ["ca_d-4", "ca_d-3", "ca_d-2", "ca_d+2", "ca_d+3", "ca_d+4",
@@ -43,6 +44,13 @@ def add_neighbour_latents(df: pd.DataFrame) -> pd.DataFrame:
     nonlinear" from "the code is contextual".
     """
     df = df.copy()
+    # shift() walks the frame's row order, so that order has to BE the chain
+    # order; otherwise "the latent two residues back" is some other residue.
+    # resseq is checked rather than assumed, since a silent mismatch here would
+    # look like a weak result rather than a bug.
+    for pid, g_ in df.groupby("pid", sort=False):
+        if not (np.diff(g_.resseq.to_numpy()) > 0).all():
+            raise ValueError(f"{pid}: rows are not in increasing resseq order")
     g = df.groupby("pid", sort=False)
     for off in NEIGHBOUR_OFFSETS:
         shifted = g[LATENT_COLS].shift(-off)
@@ -100,9 +108,14 @@ def design_matrix(df: pd.DataFrame, spec: str) -> tuple[np.ndarray, list[str]]:
 
 
 def _common_rows(df, specs, target) -> np.ndarray:
-    keep = df[target].notna().to_numpy().copy()
-    if df[target].dtype == object:
-        keep &= (df[target].astype(str) != "").to_numpy()
+    """Rows usable by EVERY spec in `specs`, and with a defined label.
+
+    Pass all the specs being compared, not one at a time: the Ca-trace block is
+    NaN near chain ends and numbering gaps (4.5% of our rows) while `z` is
+    always finite, so scoring each feature set on its own usable rows compares
+    them on different data as well as different features.
+    """
+    keep = defined(df[target])
     for spec in specs:
         X, _ = design_matrix(df, spec)
         keep &= np.isfinite(X).all(1)

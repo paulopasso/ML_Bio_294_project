@@ -54,7 +54,11 @@ def ramachandran(df: pd.DataFrame, out: Path):
         s = d[d.ss3 == ss]
         ax.scatter(s.phi, s.psi, s=1.2, c=SS3_COLOR[ss], alpha=0.35,
                    linewidths=0, rasterized=True, label=f"{ss} (n={len(s):,})")
-    for x, y, t in [(-63, -105, "α-helix"), (-150, 60, "β-sheet"), (75, -20, "left-handed α")]:
+    # label positions name the real basins: alpha near (-63, -42), antiparallel
+    # beta near (-120, +130), left-handed alpha near (+57, +47). Each sits just
+    # clear of its own cluster rather than in the sparse region between them.
+    for x, y, t in [(-63, -42, "α-helix"), (-120, 130, "β-sheet"),
+                    (57, 47, "left-handed α")]:
         ax.annotate(t, (x, y), color=INK, fontsize=8, fontweight="bold",
                     ha="center", va="center", zorder=5,
                     bbox=dict(boxstyle="round,pad=0.25", fc=SURFACE, ec=AXIS, lw=0.6))

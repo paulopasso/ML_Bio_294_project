@@ -97,7 +97,6 @@ def main() -> None:
             z = ae.encode(Xc, M, aa, st["resseq"])["mean"]
             ca_nm = Xc[:, 1, :] * 0.1
             ca_nm = ca_nm - ca_nm.mean(0)
-            z_shift = (Xc[:, 1, :] * 0.1).mean(0)   # encoder centred the same way
 
             for key in targets:
                 d, sd = dirs[key]

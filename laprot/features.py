@@ -14,6 +14,12 @@ import pandas as pd
 from .constants import (AA3, ATOM37, ATOM37_INDEX, CA_INDEX, CHI_ATOMS,
                         CHI_PI_PERIODIC, DSSP8_TO_3, MAX_ASA, THREE_TO_ONE)
 
+# Side chain = everything that is not main chain. CB sits at atom37 index 3,
+# BEFORE the backbone O at index 4, so "columns 5 onwards" is not the side
+# chain: it drops every CB and counts the C-terminal OXT.
+SIDECHAIN_SLOTS = [i for i, a in enumerate(ATOM37)
+                   if a not in ("N", "CA", "C", "O", "OXT")]
+
 
 def dihedral(p: np.ndarray) -> np.ndarray:
     """Signed IUPAC dihedral in degrees for point quadruples of shape (..., 4, 3)."""
@@ -52,7 +58,11 @@ def load_atom37(pdb_path) -> dict:
         mask=mask,
         resname=np.array([r.get_resname() for r in residues]),
         resseq=np.array([r.get_id()[1] for r in residues]),
-        # AFDB stores per-residue pLDDT in the B-factor column.
+        # AFDB stores per-residue pLDDT in the B-factor column. For an
+        # EXPERIMENTAL structure this same column is the crystallographic
+        # temperature factor, where the scale is reversed (low B is good) and
+        # unbounded, so a `plddt >= x` filter is meaningless there. Callers
+        # that filter on it must apply it to AFDB inputs only.
         plddt=np.array([r["CA"].get_bfactor() for r in residues]),
     )
 
@@ -151,7 +161,7 @@ def residue_table(pdb_path, pid: str | None = None) -> pd.DataFrame:
         **backbone_torsions(coords, mask, st["resseq"]),
         ss8=np.where(geo["ss8"] == " ", "C", geo["ss8"]),
         sasa=geo["sasa"],
-        n_sidechain_atoms=mask[:, 5:].sum(1),
+        n_sidechain_atoms=mask[:, SIDECHAIN_SLOTS].sum(1),
     ))
     for k in range(4):
         df[f"chi{k + 1}"] = chi[:, k]

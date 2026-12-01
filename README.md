@@ -25,7 +25,7 @@ are about the *geometry* of the code:
 |---|---|---|
 | **Q1** | How many of the 8 dimensions are used, at what precision? | The KL weight is 1e-4, so dimensions can collapse silently. |
 | **Q2** | How much of the code is spent on identity vs everything else? | Measured mutual information is 20.7 bits/residue; identity alone needs log2(20) = 4.3. |
-| **Q3** | How *accessible* is what `z` contains? | Decoding settles content (chi1 at 1.85°). A ladder of readouts — linear, quadratic, per-type, boosted, with and without the Ca trace — measures arrangement, against the identity-only floor and the decoder ceiling. |
+| **Q3** | How *accessible* is what `z` contains? | Decoding settles content (chi1 at 2.15°). A ladder of readouts — linear, quadratic, per-type, boosted, with and without the Ca trace — measures arrangement, against the identity-only floor and the decoder ceiling. |
 | **Q4** | Is conformation written in a shared direction, or conditionally per residue type? | Decides whether Part B steering can use one direction or needs 20. |
 
 Q4 is the crux. If a chi1 direction fitted on leucine transfers to isoleucine,
@@ -98,16 +98,16 @@ one of these is a known fact the pipeline reproduces without being told:
 
 | check | measured | expected |
 |---|---|---|
-| alpha-helix phi/psi | −65.4°, −38.3° (sd 13°) | ≈ −63, −42 |
-| beta-sheet phi/psi | −111.5°, +133.8° | ≈ −120, +130 |
-| Pro phi (ring-locked) | −63.1° ± 9.1° | tight, ≈ −63 |
-| left-handed alpha region | Gly enriched **8.7×**, Asn 2.5× | Gly has no C-beta, so phi>0 is allowed |
-| cis peptide bond at Pro | **3.72%** vs 0.027% elsewhere (**136×**) | ~5% vs ~0.03% |
-| Val chi1 trans | **82%** | beta-branched; trans is the staggered optimum |
-| Leu chi1 g+ (`p`) | **0.6%** | sterically forbidden |
-| Ser/Thr chi1 g+ (`p`) | 48% / 46% | OG hydrogen-bonds the backbone |
-| Pro chi1 trans | **0.0%** | ring pucker permits only ±30° |
-| mean RSA, hydrophobic vs polar | 0.246 vs 0.392 | hydrophobics bury |
+| alpha-helix phi/psi (circular mean) | −65.3°, −38.3° (sd 12.6°, 12.7°) | ≈ −63, −42 |
+| beta-sheet phi/psi (circular mean) | −111.5°, +133.9° | ≈ −120, +130 |
+| Pro phi (ring-locked) | −62.9° ± 8.9° | tight, ≈ −63 |
+| left-handed alpha region (phi > 0, −20° < psi < 110°) | Gly enriched **8.3×**, Asn 2.6× | Gly has no C-beta, so phi>0 is allowed |
+| cis peptide bond at Pro (abs(omega) < 90°) | **3.72%** vs 0.029% elsewhere (**129×**) | ~5% vs ~0.03% |
+| Val chi1 trans | **83.5%** | beta-branched; trans is the staggered optimum |
+| Leu chi1 g+ (`p`) | **0.48%** | sterically forbidden |
+| Ser/Thr chi1 g+ (`p`) | 49.9% / 48.3% | OG hydrogen-bonds the backbone |
+| Pro chi1 trans | **0.00%** | ring pucker permits only ±30° |
+| mean RSA, hydrophobic vs polar (AVLIFMWYC) | 0.248 vs 0.393 | hydrophobics bury |
 
 The Ser/Thr/Val trio is worth noting: SLAE independently found La-Proteina
 biased in exactly those three residues, and they are the ones with the most
@@ -116,7 +116,7 @@ unusual chi1 distributions.
 ### 1. The latent is frame-entangled — this explains everything else
 
 `scripts/equivariance.py`. Re-encoding the same protein after a random global
-rotation moves `z` by **87% of its own magnitude**; a random translation moves
+rotation moves `z` by **85.8% of its own magnitude**; a random translation moves
 it by **0.4%** (we centre on the Ca centroid, as training does).
 
 The encoder consumes *absolute* atom37 coordinates, so there is no
@@ -133,9 +133,9 @@ assumed** (`scripts/irreps.py`). Equivariance in the group-theoretic sense
 means `z` transforms as a *representation*: rotating the structure by R should
 send `z` to `rho(R) z` for some 8x8 matrix. Two tests say it does not.
 
-*The best linear map explains only 61% of it.* Fitting the optimal 8x8
-`rho(R)` for each of 48 random rotations gives **R² = 0.614** (range
-0.536–0.731). Nearly 40% of how `z` moves under rotation is captured by no
+*The best linear map explains only 66% of it.* Fitting the optimal 8x8
+`rho(R)` for each of 48 random rotations gives **R² = 0.655** (range
+0.527–0.966). A third of how `z` moves under rotation is captured by no
 linear map at all.
 
 *And there is no vector block.* The pullback metric transforms by conjugation,
@@ -144,15 +144,16 @@ commute with `rho`. By Schur's lemma that average is then scalar on each irrep
 block — an `l=1` (vector) block would show up as **three equal eigenvalues**.
 Averaging over 48 orientations, the spectrum is
 
-`6.016, 3.248, 2.131, 0.367, 0.168, 0.0043, 0.0014, 0.0013`
+`5.631, 3.050, 2.048, 0.454, 0.165, 0.0049, 0.0020, 0.0017`
 
-with consecutive gaps of 46%, 34%, 83%, 54%, 97%, 67%. The best within-triplet
-spread is **43%** for 5 scalars + 1 vector and **51%** for 2 scalars + 2
-vectors, against the ~0% a real vector block requires. (The only near-tie,
-k=6 vs k=7, is between two directions 4,600× smaller than the leading one —
-that is the noise floor, not an irrep.) An earlier character-trace test of ours
-suggested "5 scalars + 1 vector"; it was over-reading a noisy statistic on a
-map that explains only 61% of the variance, and this supersedes it.
+with consecutive gaps of 46%, 33%, 78%, 64%, 97%, 60%, 14%. The best
+within-triplet spread is **42%** for 5 scalars + 1 vector and **51%** for 2
+scalars + 2 vectors, against the ~0% a real vector block requires. (The only
+near-tie, k=6 vs k=7, is between two directions 3,300× smaller than the
+leading one — that is the noise floor, not an irrep.) An earlier
+character-trace test of ours suggested "5 scalars + 1 vector"; it was
+over-reading a noisy statistic on a map that explains only 66% of the
+variance, and this supersedes it.
 
 **So the accurate statement is: `z` is rotation-*entangled*, not equivariant.**
 It is a non-equivariant transformer trained with rotation augmentation, so it
@@ -163,12 +164,12 @@ terms help geometry; canonicalising the frame makes the code linearly
 readable) follows from rotation-dependence alone.
 
 One thing does survive orientation averaging, and it matters for §4: the
-averaged spectrum is still anisotropic by **4,600×**, with the top three
-directions carrying **95.5%** of the total. The "three directions do the
+averaged spectrum is still anisotropic by **3,300×**, with the top three
+directions carrying **94.5%** of the total. The "three directions do the
 geometric work" result is therefore a property of the decoder, not an artefact
 of the orientations the structures happened to be in.
 
-### 1b. What the entanglement costs: 59% of the code, and nothing else
+### 1b. What the entanglement costs: 64% of the code, and nothing else
 
 §1 is a mechanism, not a price. `scripts/pose_cost.py` attaches two prices to
 it by round-tripping 24 proteins in **24 random global orientations** each
@@ -187,13 +188,13 @@ was deposited:
 | per-residue RMSD | 0.068 Å | 0.068 Å |
 
 Per residue, the pose-induced circular SD of decoded chi1 has a median of
-**0.73°** — **0.33×** the model's own 2.21° error floor. Identity is stable in
+**0.77°** — **0.35×** the model's own 2.21° error floor. Identity is stable in
 all 24 orientations for **100.0%** of residues. So §1's "rotation-robust in
 outcome" is the right description, and it is now measured rather than asserted.
 
 *(0.44% of residues do change Dunbrack bin across orientations. Those sit a
-median **10.9°** from a bin edge versus **48.4°** for the stable ones, and
-carry 6.19° of pose jitter against 0.73° typical — so they are a tail of
+median **10.9°** from a bin edge versus **53.4°** for the stable ones, and
+carry 7.02° of pose jitter against 0.77° typical — so they are a tail of
 boundary-adjacent, intrinsically jittery residues, not a pose failure mode.
 It is not a pure binning artefact either: both effects are present.)*
 
@@ -204,12 +205,12 @@ within-residue part (pose), then treat pose as channel noise:
 
 | | bits/residue | share |
 |---|---|---|
-| total | 15.24 | 100% |
-| content | 6.28 | 41.2% |
-| **pose (nuisance)** | **8.96** | **58.8%** |
+| total | 15.27 | 100% |
+| content | 5.55 | 36.3% |
+| **pose (nuisance)** | **9.72** | **63.7%** |
 
 **Most of what the encoder writes down is where the protein was pointing.**
-Only 31.4% of the *variance* is pose, but variance is the wrong currency: pose
+Only 37.7% of the *variance* is pose, but variance is the wrong currency: pose
 variance sits in directions where the posterior is wide, so it costs
 disproportionately in bits.
 
@@ -221,38 +222,38 @@ are flat well before the sizes used:
 
 | proteins | 2 | 4 | 8 | 16 | 24 |
 |---|---|---|---|---|---|
-| pose share of bits | 60.7% | 59.3% | 58.8% | 59.2% | **58.8%** |
+| pose share of bits | 65.8% | 65.4% | 64.1% | 64.0% | **63.7%** |
 
 | orientations | 10 | 12 | 16 | 20 | 24 |
 |---|---|---|---|---|---|
-| pose share of bits | 59.4% | 59.1% | 59.0% | 58.9% | **58.8%** |
+| pose share of bits | 63.8% | 63.7% | 63.7% | 63.7% | **63.7%** |
 
-Two caveats on the bits figure. It is a Gaussian-channel estimate, so 15.24
-total is not the same estimator as the 20.74-bit KL rate quoted in §3d — the
+Two caveats on the bits figure. It is a Gaussian-channel estimate, so 15.27
+total is not the same estimator as the 20.76-bit KL rate quoted in §3d — the
 *fraction* is the robust quantity, not the absolute. And the per-dimension
-breakdown (pose share 7.2% on `z7` and 17.4% on `z3`, the two high-precision
-channels, against 71.4% on `z1` and 51.4% on `z2`, the two low-SNR ones) is
-suggestive of precision tracking content rather than pose, but it is a raw-axis
-claim of exactly the kind §4 shows does not survive a rotation of the latent,
-and the trend is not significant on its own (Spearman −0.64, *p* = 0.09, n = 8).
-We note it; we do not lean on it.
+breakdown (pose share 8.4% on `z7` and 19.7% on `z3`, the two high-precision
+channels, against 82.8% on `z1` and 63.9% on `z2`, the two low-SNR ones) says
+precision tracks content rather than pose (Spearman −0.74 against per-channel
+SNR, *p* = 0.04, n = 8). We still do not lean on it, for a reason the *p*-value
+does not address: it is a raw-axis claim of exactly the kind §4 shows does not
+survive a rotation of the latent.
 
 **This sharpens the burial null in §4b.** The argument there was that a
 0.5%-amplitude spatial-context channel cannot survive in a code already running
-at ~20.7 bits/residue. It is worse than that: the content budget is ~41% of the
+at ~20.7 bits/residue. It is worse than that: the content budget is ~36% of the
 code, so the spatial signal is not competing for the whole code but for the
 minority of it that is not already spent on orientation.
 
 **And it is the clearest argument for canonicalising.** §3c canonicalises the
 frame to make the code linearly readable, which looked like a probing trick.
-It is better than that: the global frame is consuming three-fifths of an 8-d
-code, and removing it is recovering capacity, not just rotating a readout.
+It is better than that: the global frame is consuming nearly two-thirds of an
+8-d code, and removing it is recovering capacity, not just rotating a readout.
 What it is *not* is evidence that the frame could simply be deleted -- see
 §1c, which was written to test that and refutes it.
 
 ### 1c. The pose is not a frame bolted onto the content
 
-§1b invites an obvious reading: if ~59% of the bits describe the global frame,
+§1b invites an obvious reading: if ~64% of the bits describe the global frame,
 and the decoder already receives the Ca trace (which pins the frame, and which
 `d(Ca)/dz = 0` confirms is passed through untouched), then the code is
 re-encoding something it already has and those bits are simply wasted. Two
@@ -267,14 +268,14 @@ vec(F) outer [1, zbar]. Out-of-fold, grouped by protein:
 
 | frame supplied | degree 1 | degree 2 | degree 3 |
 |---|---|---|---|
-| true backbone frame (N, CA, C) | 13.1% | 12.7% | 12.5% |
-| Ca-trace frame (CA i-1, i, i+1) | 9.1% | 8.5% | 8.0% |
+| true backbone frame (N, CA, C) | 18.9% | 18.8% | 18.4% |
+| Ca-trace frame (CA i-1, i, i+1) | 13.8% | 13.6% | 13.4% |
 | content only, no frame *(control)* | — | **0.000** | — |
 
-Flat across degree, so **~13% is a ceiling, not under-fitting**. (Establishing
+Flat across degree, so **~19% is a ceiling, not under-fitting**. (Establishing
 that required tuning the ridge penalty inside each fold: at a fixed penalty the
-out-of-fold R2 *fell* with degree, 0.127 to 0.070 to −0.051, which looks like a
-ceiling and is really just 1,971 features overfitting.) The control at exactly
+out-of-fold R2 *fell* with degree, which looks like a ceiling and is really
+just 1,971 features overfitting.) The control at exactly
 0.000 confirms the decomposition is sound. So the pose component of `z` is
 **not** recoverable from the residue's local frame -- it is not "content times
 a rotation".
@@ -299,8 +300,8 @@ requires more: for a fixed axis, every residue must oscillate in the *same*
 amplitude and phase. Averaging the per-residue oscillation-plane projectors
 tests exactly that, since a shared plane gives two eigenvalues of 1 and six of
 0. Over 144 residue-axis pairs the top-2 share is **0.520**, against a
-finite-sample null of **0.297 ± 0.007** for independent planes (2,000
-simulations) and **1.000** for a shared one. That is 33 sd above the null --
+finite-sample null of **0.298 ± 0.007** for independent planes (2,000
+simulations) and **1.000** for a shared one. That is 32 sd above the null --
 the planes are definitely not independent -- but only **31.7% of the way** to
 a common subspace.
 
@@ -308,16 +309,16 @@ So the code is **first-harmonic in form, partially aligned in direction, and
 residue-specific in amplitude and phase.** Every earlier number falls out of
 that one sentence:
 
-- a single shared linear `rho(R)` reaches R2 = **0.614** (§1) -- partial
+- a single shared linear `rho(R)` reaches R2 = **0.655** (§1) -- partial
   alignment, partially fit;
 - the orientation-averaged metric has **no degenerate triplet** (§1) -- no
   common subspace to be degenerate over;
-- a frame-times-content model caps at **13%** (above) -- the amplitude and
+- a frame-times-content model caps at **19%** (above) -- the amplitude and
   phase are not a function of the content vector.
 
 **And this is why §3c works at all.** The entanglement is per-residue, so no
 global change of basis can undo it -- which is consistent with the raw axes
-being nearly as good as any other basis (mean |cos| 0.925 with the decoder's
+being nearly as good as any other basis (mean |cos| 0.980 with the decoder's
 eigenvectors, §4). Canonicalisation is not a change of basis: it re-encodes
 the structure in *each residue's own* frame, one forward pass per residue,
 which is the only kind of operation that can remove a per-residue
@@ -341,39 +342,39 @@ which rules out noisy labels as an explanation.
 
 ### 3. The accessibility ladder
 
-Information content is settled (chi1 at 1.85°). The ladder measures
+Information content is settled (chi1 at 2.15°). The ladder measures
 *arrangement* — how hard a readout must work to reach it. Out-of-fold, grouped
 by protein; boosted rungs subsample to 40k residues.
 
 | readout | chi1 MAE | rotamer acc. | SS Q3 | psi MAE | identity acc. |
 |---|---|---|---|---|---|
 | label statistics only (no features) | 59.1° | **0.567** | 0.416 | — | 0.05 |
-| residue identity only | **43.3°** | 0.558 | 0.467 | 72.6° | — |
+| residue identity only | **43.3°** | 0.563 | 0.472 | 72.0° | — |
 | local Ca trace | 58.8° | 0.420 | 0.838 | 17.8° | 0.126 |
-| **local Ca trace, NONLINEAR** | **49.9°** | **0.557** | **0.915** | **6.71°** | 0.204 |
-| **sequence + Ca, nonlinear** | **33.6°** | **0.796** | **0.916** | **6.46°** | — |
-| **z, linear** | **58.3°** | **0.476** | **0.412** | **74.8°** | **0.9998** |
-| z + quadratic invariants, linear | 51.7° | 0.563 | 0.486 | 70.2° | 0.9999 |
-| z per residue type, linear | 47.4° | 0.583 | 0.491 | 66.2° | — |
-| z, nonlinear | 43.0° | 0.703 | 0.579 | 60.8° | — |
-| z + neighbour latents, nonlinear | 44.5° | 0.689 | 0.676 | 50.5° | — |
-| **z + local Ca, nonlinear** | **33.4°** | **0.794** | **0.914** | **6.6°** | — |
-| **decoder (full model)** | **1.85°** | ~1.00 | — | **2.19°** | **1.0000** |
+| **local Ca trace, NONLINEAR** | **49.2°** | **0.638** | **0.916** | **6.75°** | 0.203 |
+| **sequence + Ca, nonlinear** | **34.9°** | **0.766** | **0.918** | **6.39°** | — |
+| **z, linear** | **58.4°** | **0.476** | **0.410** | **74.1°** | **0.9998** |
+| z + quadratic invariants, linear | 51.7° | 0.563 | 0.484 | 69.9° | 0.9999 |
+| z per residue type, linear | 47.4° | 0.584 | 0.496 | 65.5° | — |
+| z, nonlinear | 42.8° | 0.703 | 0.575 | 59.8° | — |
+| z + neighbour latents, nonlinear | 44.4° | 0.691 | 0.674 | 49.8° | — |
+| **z + local Ca, nonlinear** | **33.2°** | **0.798** | **0.915** | **6.59°** | — |
+| **decoder (full model)** | **2.15°** | ~1.00 | — | **2.19°** | **1.0000** |
 
 The two bold baseline rows were added after the fact and they change the
 reading of this table, so they belong in it rather than in a footnote. The
 first version compared `z` only against a *linear* Ca probe; a *boosted* one
-is the fair comparison for the boosted `z` rungs, and it reaches Q3 0.915 and
-psi 6.71° on the backbone alone — matching or beating every `z` row. Adding
-sequence takes chi1 to 33.6° and rotamer to 0.796 without `z` at all. Both
+is the fair comparison for the boosted `z` rungs, and it reaches Q3 0.916 and
+psi 6.75° on the backbone alone — matching or beating every `z` row. Adding
+sequence takes chi1 to 34.9° and rotamer to 0.766 without `z` at all. Both
 rows are from `scripts/burial_control.py` on a 40,000-row subsample, the same
 budget the other boosted rungs use. See §3a for what survives.
 
 Four claims, each with its own evidence column:
 
 - **A linear readout of `z` is not merely weak — it is below trivial.** Q3
-  0.412 sits *under* the majority-class baseline (always predict helix: 0.416)
-  and barely above frequency-matched chance (0.356). chi1 58.3° loses to a
+  0.410 sits *under* the majority-class baseline (always predict helix: 0.416)
+  and barely above frequency-matched chance (0.356). chi1 58.4° loses to a
   lookup table that knows only the residue type and predicts that type's modal
   rotamer (**43.3°**), and nearly loses to the global circular mean (59.1°).
   Rotamer accuracy 0.476 is likewise below majority class (**0.567**).
@@ -381,28 +382,28 @@ Four claims, each with its own evidence column:
   but **not linearly accessible at all**: the only thing the linear probe reads out is residue identity
   (0.9998), and the geometric numbers are what identity alone implies, or
   worse. Yet all of it decodes at ~2°. The gap is arrangement, not content.
-  *(Note on the identity baseline: ridge on a one-hot gives 50.5° for chi1
+  *(Note on the identity baseline: ridge on a one-hot gives 50.4° for chi1
   because it averages a multimodal angle; the modal-rotamer lookup at 43.3° is
   the stronger and fairer identity baseline, so we quote that.)*
 - **Quadratic invariants help geometry and nothing else.** rotamer
-  0.476 → 0.563, chi1 58.3° → 51.7° — while identity does not move
+  0.476 → 0.563, chi1 58.4° → 51.7° — while identity does not move
   (0.9998 → 0.9999) because it was already frame-independent. This is the
   predicted fingerprint of a frame-dependent code, and it is the cleanest single
   piece of evidence for the interpretation.
 - **`z` only becomes legible next to the backbone frame.** Adding 12 local Ca
-  features to a nonlinear readout moves psi from 60.8° to **6.6°**, phi to
-  6.9°, and Q3 to **0.914**. This is a statement about `z` becoming readable,
+  features to a nonlinear readout moves psi from 59.8° to **6.59°**, phi to
+  6.73°, and Q3 to **0.915**. This is a statement about `z` becoming readable,
   and *not* a claim that the pair beats either source alone — the first
   version said "far past what either source gives alone (Ca alone: 17.8°,
   0.838)", comparing against a LINEAR Ca probe. A boosted Ca probe alone
-  reaches 6.71° and 0.915, so the combination adds nothing over the backbone
+  reaches 6.75° and 0.916, so the combination adds nothing over the backbone
   for these two targets (§3a). What the move does show is the predicted
   frame-dependence: an invariant target is unreachable from `z` by itself and
   becomes reachable once a frame is supplied alongside it.
 - **Locality is side-chain-specific.** Neighbour latents do *not* help chi1
-  (43.0° → 44.5°, slightly worse) — independent corroboration of the locality
+  (42.8° → 44.4°, slightly worse) — independent corroboration of the locality
   the paper argues from its perturbation experiment. They *do* help backbone
-  properties (Q3 0.579 → 0.676, psi 60.8° → 50.5°), which is unsurprising since
+  properties (Q3 0.575 → 0.674, psi 59.8° → 49.8°), which is unsurprising since
   secondary structure is inherently a multi-residue property.
 
 Residue identity is the mirror image throughout: **0.9998** 20-way accuracy
@@ -432,13 +433,13 @@ it is the harder bar.
 
 | property | backbone only | backbone + sequence | best with `z` | `z` adds over bb+seq |
 |---|---|---|---|---|
-| **residue identity** | 0.204 | — | **0.9990** | **+0.795** |
-| **chi1 rotamer** | 0.557 | 0.796 | **0.820** | **+0.025** |
-| **chi1 MAE** | 49.9° | 33.6° | **31.9°** | **−1.6°, 4.9%** |
-| psi MAE | 6.71° | **6.46°** | 6.59° | +0.13° (worse) |
-| phi MAE | 7.34° | **6.63°** | 6.89° | +0.26° (worse) |
-| secondary structure | **0.9152** | **0.9161** | 0.9141 | −0.002 (worse) |
-| burial | 0.8558 | **0.8688** | 0.8661 | −0.003 (worse) |
+| **residue identity** | 0.203 | — | **0.9994** | **+0.796** (over backbone) |
+| **chi1 rotamer** | 0.638 | 0.766 | **0.798** | **+0.032** |
+| **chi1 MAE** | 49.2° | 34.9° | **33.2°** | **−1.7°, 4.8%** |
+| psi MAE | 6.75° | **6.39°** | 6.59° | +0.20° (worse) |
+| phi MAE | 7.12° | **6.54°** | 6.73° | +0.19° (worse) |
+| secondary structure | **0.9162** | **0.9177** | 0.9147 | −0.003 (worse) |
+| burial | 0.8564 | **0.8685** | 0.8661 | −0.002 (worse) |
 
 **To a probe, `z` is almost exactly "residue identity, plus a 5% refinement of
 chi1."** That is the honest summary and it is narrower than the original
@@ -446,29 +447,29 @@ claim. Three of the six properties the first version credited to `z` are
 recovered *better* without it:
 
 - **Secondary structure: `z` adds nothing.** A boosted Ca-only probe reaches
-  Q3 **0.9152**, slightly *beating* `z` + Ca at 0.9141. The original +0.076
+  Q3 **0.9162**, slightly *beating* `z` + Ca at 0.9147. The original +0.076
   was entirely the model class.
-- **Backbone torsions: `z` adds nothing.** psi's "63% error cut" is **1.8%**
-  against a fair backbone baseline (6.71° → 6.59°) and *negative* against
+- **Backbone torsions: `z` adds nothing.** psi's "63% error cut" is **2.4%**
+  against a fair backbone baseline (6.75° → 6.59°) and *negative* against
   backbone + sequence. The 17.8° it was compared against was a linear probe.
 - **Burial: `z` adds nothing**, confirming the original conclusion while
-  halving the number (+0.019 → +0.010 over backbone, −0.003 over bb+sequence).
+  halving the number (+0.019 → +0.010 over backbone, −0.002 over bb+sequence).
 
 And the two that survive, survive strongly:
 
-- **Identity is the whole story.** 0.999 from 8 numbers, against 0.204 from the
+- **Identity is the whole story.** 0.999 from 8 numbers, against 0.203 from the
   backbone. Nothing else in the model knows it.
 - **Side-chain state is the only geometric gain, and it is mostly identity in
-  disguise.** `z` + Ca reaches rotamer 0.820 against 0.557 from the backbone
-  alone -- but *0.796* of that is reached by sequence + backbone, which is a
+  disguise.** `z` + Ca reaches rotamer 0.798 against 0.638 from the backbone
+  alone -- but *0.766* of that is reached by sequence + backbone, which is a
   learned backbone-dependent rotamer library (the Dunbrack construction). `z`
-  adds **+0.025** on top. So almost all of `z`'s apparent predictive power for
+  adds **+0.032** on top. So almost all of `z`'s apparent predictive power for
   side-chain geometry flows through the identity it encodes, not through
   independent conformational information.
 
-This is not a contradiction of §2, where the decoder recovers chi1 to **1.85°**.
+This is not a contradiction of §2, where the decoder recovers chi1 to **2.15°**.
 It sharpens the accessibility gap: `z` *determines* chi1 almost exactly, while
-a boosted probe extracts it only to 31.9° -- about what sequence and backbone
+a boosted probe extracts it only to 33.2° -- about what sequence and backbone
 give for free. The information is present and nearly inaccessible, which is
 the finding of this report.
 
@@ -476,10 +477,10 @@ the finding of this report.
 follow from the frame-dependence diagnosis rather than from trial and error:
 
 1. **Canonicalise the residue's backbone frame** — the biggest win available to
-   a *simple* readout: linear chi1 goes 58.3° → 37.2°, rotamer 0.477 → 0.739,
+   a *simple* readout: linear chi1 goes 58.8° → 37.2°, rotamer 0.477 → 0.739,
    beating gradient boosting on the raw latent (§3c).
 2. **Supply the local Ca geometry** — gives the invariants a frame to be
-   measured against; psi 60.8° → 6.6°, Q3 0.579 → 0.914. (Read as a statement
+   measured against; psi 59.8° → 6.59°, Q3 0.575 → 0.915. (Read as a statement
    about `z` becoming legible, not about beating a backbone baseline: the Ca
    trace reaches those numbers on its own.)
 3. **Use quadratic terms, not just linear** — the rotation-invariant functions
@@ -488,7 +489,7 @@ follow from the frame-dependence diagnosis rather than from trial and error:
    argument survives §1's negative result — it needs `z` to carry geometry in
    the global frame, not to be a clean representation.)
 
-And the ceiling is the decoder: chi1 at **1.85°**, sequence recovery 1.000. No
+And the ceiling is the decoder: chi1 at **2.15°**, sequence recovery 1.000. No
 probe result here should be read as "the information is missing." Every number
 in this report measures *accessibility*, not content.
 
@@ -546,10 +547,10 @@ proteins, grouped CV:
 | **both** (16 features) | **0.804** | **32.9°** |
 
 **The nonlinearity was the frame, not the code.** A plain logistic regression
-on canonicalised `z` (0.739) beats gradient boosting on raw `z` (0.700) using
+on canonicalised `z` (0.739) beats gradient boosting on raw `z` (0.703) using
 the same 8 features. With both views, 16 linear features reach **0.804 /
 32.9°** — better than *every* nonlinear readout in this report, including
-boosted `z` + 12 Ca features (0.797 / 33.1°).
+boosted `z` + 12 Ca features (0.798 / 33.2°).
 
 Caveat worth stating: canonicalisation is not a free lunch, because rotating
 the whole protein to canonicalise residue *i* also re-orients everything else.
@@ -600,22 +601,22 @@ each eigendirection to see what it changes:
 
 | direction | share of motion | moves atoms @3sd | identity flips | **flips per Å** | backbone frac. |
 |---|---|---|---|---|---|
-| 0 | 48.5% | 9.06 Å | 71.4% | **0.079** | 18% |
-| 1 | 27.2% | 6.47 Å | 60.5% | **0.094** | 23% |
-| 2 | 19.3% | 5.28 Å | 25.0% | **0.047** | 20% |
-| 3 | 3.6% | 2.27 Å | 81.9% | **0.361** | 17% |
-| 4 | 1.2% | 1.24 Å | 40.3% | **0.326** | 19% |
-| 5 | 0.1% | 0.31 Å | 21.8% | **0.706** | 42% |
-| 6 | 0.0% | 0.22 Å | 8.5% | **0.384** | 40% |
-| 7 | 0.0% | 0.20 Å | 6.0% | **0.302** | 38% |
+| 0 | 47.0% | 9.22 Å | 79.0% | **0.086** | 19% |
+| 1 | 26.1% | 6.70 Å | 61.2% | **0.091** | 20% |
+| 2 | 18.6% | 5.53 Å | 30.4% | **0.055** | 18% |
+| 3 | 6.3% | 2.65 Å | 79.9% | **0.302** | 19% |
+| 4 | 1.9% | 1.54 Å | 44.6% | **0.290** | 18% |
+| 5 | 0.1% | 0.29 Å | 20.5% | **0.712** | 46% |
+| 6 | 0.0% | 0.20 Å | 7.6% | **0.378** | 42% |
+| 7 | 0.0% | 0.17 Å | 4.5% | **0.257** | 43% |
 
 **Identity and geometry are factorised after all — just not along the raw
 axes.** The normalised column splits the eight directions into two families
-with no overlap. Directions 0–2 carry **95% of all geometric motion** at
-0.05–0.09 identity flips per Ångström. Directions 3–7 barely move an atom
-(0.2–2.3 Å) yet flip identity at 0.30–0.71 per Ångström — up to **15× more
+with no overlap. Directions 0–2 carry **92% of all geometric motion** at
+0.055–0.091 identity flips per Ångström. Directions 3–7 barely move an atom
+(0.2–2.6 Å) yet flip identity at 0.26–0.71 per Ångström — up to **13× more
 identity-disruptive per unit of motion**. The quiet directions are also
-relatively more backbone-directed (38–42% vs 17–23%), consistent with their
+relatively more backbone-directed (42–46% vs 18–20%), consistent with their
 job being to place N/C/O for a given residue type rather than to swing a side
 chain.
 
@@ -628,7 +629,7 @@ to trust.
 **The code is stored isotropically and read anisotropically.** The latent
 *distribution* has participation ratio **7.96 of 8** — essentially a white
 Gaussian ball, which is what the prior asks for. The decoder's *response* has
-participation ratio **2.88 of 8**, with an anisotropy of 1797×. So the eight
+participation ratio **3.05 of 8**, with an anisotropy of 3,000×. So the eight
 numbers are spread evenly, but only about three of their directions are doing
 visible geometric work.
 
@@ -638,7 +639,7 @@ Two useful side-effects of the same computation:
   trace through bit-exactly, which is what makes "edit the latent, hold the
   backbone fixed" an exact operation rather than an approximate one.
 - **The raw axes are closer to canonical than the rotation argument implies.**
-  The eigenvectors have mean |cos| of **0.925** with their nearest raw axis.
+  The eigenvectors have mean |cos| of **0.980** with their nearest raw axis.
   The diagonal posterior does partially pin the basis — so the raw axes are
   not meaningless, just not trustworthy enough to carry a claim on their own.
 
@@ -651,10 +652,10 @@ residue *j* per unit change in `z` at residue *i*:
 
 | offset | −4 | −2 | −1 | **0** | +1 | +2 | +4 |
 |---|---|---|---|---|---|---|---|
-| Å per unit | 0.018 | 0.026 | 0.114 | **4.453** | 0.102 | 0.019 | 0.009 |
-| relative | 0.4% | 0.6% | 2.6% | **100%** | 2.3% | 0.4% | 0.2% |
+| Å per unit | 0.017 | 0.023 | 0.113 | **4.579** | 0.104 | 0.020 | 0.009 |
+| relative | 0.4% | 0.5% | 2.5% | **100%** | 2.3% | 0.4% | 0.2% |
 
-**92.6% of a latent's effect lands on its own residue**, and it is background
+**92.8% of a latent's effect lands on its own residue**, and it is background
 noise by ±3.
 
 **The encoder reads more broadly, and asymmetrically.** Displacing residue
@@ -662,12 +663,12 @@ noise by ±3.
 
 | offset | −4 | −2 | **−1** | **0** | **+1** | +2 | +4 |
 |---|---|---|---|---|---|---|---|
-| relative | 2.3% | 5.7% | **19.8%** | **100%** | **7.3%** | 2.7% | 0.7% |
+| relative | 2.4% | 5.4% | **20.1%** | **100%** | **7.1%** | 2.5% | 0.6% |
 
-Only **68.7%** of the signal is on-residue here, against 92.6% for the
+Only **69.1%** of the signal is on-residue here, against 92.8% for the
 decoder — so `z` is *computed* with real neighbourhood context even though it
-is *spent* almost entirely locally. The N-side asymmetry (−1 at 19.8% vs +1 at
-7.3%) is what peptide geometry predicts, since residue *i*'s phi and its
+is *spent* almost entirely locally. The N-side asymmetry (−1 at 20.1% vs +1 at
+7.1%) is what peptide geometry predicts, since residue *i*'s phi and its
 backbone N depend on the preceding carbonyl.
 
 **But spatially, the encoder is almost blind.** For pairs more than 4 apart in
@@ -675,10 +676,10 @@ sequence — i.e. genuine 3D neighbours, which is what burial is made of:
 
 | Cα–Cα distance | 0–6 Å | 6–8 Å | 8–10 Å | 12–16 Å | >16 Å |
 |---|---|---|---|---|---|
-| change in `z`, vs own residue | **0.56%** | 0.24% | 0.29% | 0.10% | 0.07% |
+| change in `z`, vs own residue | **0.58%** | 0.26% | 0.30% | 0.12% | 0.06% |
 
 The encoder is not *blind* to spatial context — a sequence-distant residue
-within 6 Å moves `z` **5.36×** more than one beyond 16 Å, so the information
+within 6 Å moves `z` **9.0×** more than one beyond 16 Å, so the information
 does reach it. But it arrives at **about 0.5% of the amplitude** of the
 residue's own atoms.
 
@@ -686,19 +687,19 @@ residue's own atoms.
 from `z` because the encoder cannot see a residue's surroundings; it can. It
 is missing because that signal enters at 1/200th the strength of everything
 else, into eight dimensions already running at ~20.7 bits/residue — of which,
-by §1b, only ~41% is spent on the residue's content at all. In a code at
+by §1b, only ~36% is spent on the residue's content at all. In a code at
 capacity, a 0.5%-amplitude channel does not survive. This predicts exactly
-what we measure: burial gains +0.019 over the Cα trace (§3a) and clusters at
+what we measure: burial gains +0.010 over the Cα trace (§3a) and clusters at
 a within-type lift of 1.01 (§3b), while every property of the residue's *own*
 atoms is recoverable.
 
 ### 5. The code is conditional on residue identity
 
 A chi1 `t`-vs-`m` direction fitted inside one residue type and tested on another
-gives mean AUROC **0.504** (chance), versus **0.651** on its own type, across 17
-types. Per-type directions are near-orthogonal (mean cosine +0.062, mean |cos|
-0.370). Own-type separability varies enormously — VAL 0.99, THR 0.86, ILE 0.81,
-SER 0.78, but ARG/TRP ~0.55 — and tracks side-chain length: short rigid side
+gives mean AUROC **0.503** (chance), versus **0.648** on its own type, across 17
+types. Per-type directions are near-orthogonal (mean cosine +0.040, mean |cos|
+0.363). Own-type separability varies enormously — VAL 0.99, THR 0.84, ILE 0.83,
+SER 0.78, but ARG 0.56 and TRP 0.54 — and tracks side-chain length: short rigid side
 chains get a clean linear rotamer axis, long flexible ones do not. Within-type PCA
 shows VAL's rotamer states arranged as a *core and shell* rather than either
 side of a plane — visibly radial, not linear.
@@ -719,28 +720,34 @@ model class, §3a's method):
 
 | | AFDB (pLDDT>=80) | X-ray (<2.0 A) |
 |---|---|---|
-| burial, `z` adds over backbone | +0.0103 | **+0.0115** |
-| burial, `z` adds over backbone+sequence | −0.0027 | **−0.0046** |
-| burial within-type clustering lift | 1.014× | **1.01×** |
+| burial, `z` adds over backbone | +0.0098 | **+0.0140** |
+| burial, `z` adds over backbone+sequence | −0.0024 | **−0.0019** |
+| burial within-type clustering lift | 1.014× | **1.014×** |
 | *control:* identity clustering lift | 15.93× | 15.58× |
-| *control:* Q3, `z` + Ca nonlinear | 0.914 | 0.907 |
-| *control:* rotamer, `z` + Ca nonlinear | 0.820 | 0.797 |
+| *control:* Q3, `z` + Ca nonlinear | 0.915 | 0.909 |
+| *control:* rotamer, `z` + Ca nonlinear | 0.798 | 0.770 |
 
-The two populations agree on burial to within 0.001, and the positive controls
-reproduce, which is what licenses reading the agreement as meaningful.
+Both populations put `z`'s burial contribution within 0.014 of zero and on
+opposite sides of it once sequence is in the baseline, and the positive
+controls reproduce, which is what licenses reading the agreement as
+meaningful.
 
 **One warning from this exercise.** An earlier run of it reported `z` adding
 **+0.038** on crystal structures against +0.019 on AFDB, and that looked like
 a real difference between observed and predicted structures. It was not: the
 crystal run had used every available row for the boosted rung while the AFDB
 figure used a 40,000-row subsample, and both compared against a linear
-baseline. Matched, the difference disappears. The lesson is the one in §3a --
-a cross-dataset comparison is only as good as the matching behind it.
+baseline. Matched, the gap shrinks to +0.0098 against +0.0140 -- a 0.004
+difference in the same direction on both populations, and negative on both
+once sequence is in the baseline, which is a different claim from "crystal
+structures carry burial information that predictions do not". The lesson is
+the one in §3a -- a cross-dataset comparison is only as good as the matching
+behind it.
 
 ### 7. Does the flow model pay for the entanglement?
 
 Sections 1b through 4b all interpret the **autoencoder**. The inference in §1b
--- that because ~59% of the code's bits describe the frame, the generative
+-- that because ~64% of the code's bits describe the frame, the generative
 model must spend capacity on pose -- cannot be checked that way, because the
 latent distribution the AE induces is not the distribution the flow model
 learns. `laprot/flow.py` samples **LD1**, the latent diffusion model that pairs
@@ -847,9 +854,10 @@ editing its latent, without changing the residue's identity or its backbone.
 We can, reliably.
 
 **Setup.** Directions are the difference of class means between two rotamer
-clouds, fitted per residue type on **144 proteins** and applied to **744
-residues in 124 disjoint held-out proteins** — so this is a transfer test, as
-the proposal requires. The edit is made in the residue's own backbone frame
+clouds, fitted per residue type on the **375 proteins** of §3c and applied to
+**480 residues in 80 disjoint held-out proteins** — so this is a transfer test,
+as the proposal requires. A residue with two reachable targets is steered
+toward each, giving 509 residue-transition cases per dose and arm. The edit is made in the residue's own backbone frame
 (§3c); the Ca trace is held fixed, which is exact because the decoder passes
 Ca through unchanged (verified to 1.2e-6 A). Dose is measured in standard
 deviations of the source cloud along the direction. Every dose is run twice:
@@ -858,38 +866,42 @@ norm**.
 
 | dose | reached target | identity kept | clash | | random: reached | random: identity |
 |---|---|---|---|---|---|---|
-| 0 | 0.001 | 1.000 | 0.024 | | 0.001 | 1.000 |
-| 2 | 0.089 | 1.000 | 0.077 | | 0.009 | 0.981 |
-| 3 | 0.378 | 0.996 | 0.135 | | 0.018 | 0.916 |
-| **4** | **0.702** | **0.996** | 0.213 | | 0.036 | 0.823 |
-| **6** | **0.951** | **0.992** | 0.325 | | 0.084 | 0.634 |
-| 8 | 0.992 | 0.954 | 0.362 | | 0.101 | 0.474 |
+| 0 | 0.000 | 1.000 | 0.012 | | 0.000 | 1.000 |
+| 1 | 0.000 | 1.000 | 0.059 | | 0.000 | 1.000 |
+| 2 | 0.102 | 1.000 | 0.116 | | 0.008 | 0.969 |
+| 3 | 0.373 | 0.996 | 0.173 | | 0.024 | 0.892 |
+| **4** | **0.684** | **0.992** | 0.253 | | 0.035 | 0.764 |
+| **6** | **0.927** | **0.965** | 0.340 | | 0.077 | 0.528 |
+| 8 | 0.906 | 0.868 | 0.379 | | 0.098 | 0.397 |
 
 ![steering dose-response](figures/steering_dose_response.png)
 
 **The control is what makes this a result.** At dose 6 the fitted direction
-reaches the target rotamer **95.1%** of the time while keeping identity
-**99.2%** of the time. A random direction of identical magnitude reaches it
-8.4% of the time — and *destroys* identity, down to 63.4%, falling to 47.4% at
+reaches the target rotamer **92.7%** of the time while keeping identity
+**96.5%** of the time. A random direction of identical magnitude reaches it
+7.7% of the time — and *destroys* identity, down to 52.8%, falling to 39.7% at
 dose 8. So the latent is not simply fragile under perturbation: there is a
 specific direction that moves conformation while leaving identity intact, and
 almost every other direction does the opposite. Backbone displacement stays at
-0.09 A throughout, so these really are side-chain-only edits.
+0.12 A from dose 3 through dose 6 (0.18 A at dose 8), so these really are
+side-chain-only edits.
 
-13 of the 20 fitted transitions reach **100%** success at dose 6 with 100%
-identity retention, including both directions of ARG, LYS, LEU, ASP and SER.
+21 of the 36 fitted transitions reach **100%** success at dose 6 with 100%
+identity retention, including both directions of ARG, ASP, HIS, SER and TRP.
 
 **The honest cost is sterics.** Clashes rise with dose, and at dose 6 the
-fitted direction actually clashes *more* than random (0.325 vs 0.220) — which
+fitted direction actually clashes *more* than random (0.340 vs 0.224) — which
 makes sense, because it is the one genuinely relocating a side chain into a
 new rotamer well, while random edits mostly produce small displacements. The
-cost is strongly residue-dependent: the bulky aromatics are worst (PHE m->t
-0.774, TYR m->t 0.647) and the small polars are nearly free (SER t->m 0.059,
-THR p->m 0.115, SER p->m 0.119). The decoder optimises local geometry, not
-packing against the rest of the structure, and it shows.
+cost is strongly residue-dependent: the bulky aromatics are worst (PHE t->m
+and TRP m->t both clash in **100%** of cases) while several small residues are
+clash-free at dose 6 (ASN t->m, GLN t->m and VAL m->t all at 0.000). The
+decoder optimises local geometry, not packing against the rest of the
+structure, and it shows.
 
-**Operating point:** dose 4–6. Dose 4 gives 70% success at 21% clash; dose 6
-gives 95% at 33%. Past 8 identity finally starts to break.
+**Operating point:** dose 4–6. Dose 4 gives 68% success at 25% clash; dose 6
+gives 93% at 34%. At dose 8 identity finally starts to break (0.868) and
+success *falls* to 0.906 — past the target well rather than into it.
 
 **Why this worked, and why it nearly didn't.** The direction is fitted and
 applied in the residue's local backbone frame. Doing the same thing in the
@@ -1024,7 +1036,8 @@ fidelity. Run it after any change to `constants.py` or `features.py`.
   (held-out proteins, matched-norm random directions, a dose sweep, clash and
   identity checks) rather than resting on the probe. Here the intervention did
   work, but the controls are what licence the claim, not the probe accuracy.
-- **Steering is validated for chi1 only, on 9 residue types and 4 transitions.**
+- **Steering is validated for chi1 only, on 16 residue types and 4 transition
+  types (36 type-transition pairs).**
   Nothing here shows that chi2+, secondary structure or burial are steerable,
   and the small/polar vs bulky/aromatic split in clash rate suggests the
   aromatics would need a packing-aware objective rather than a bigger dose.

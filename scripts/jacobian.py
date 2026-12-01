@@ -25,8 +25,8 @@ warnings.filterwarnings("ignore")
 from laprot.constants import AA_INDEX, ATOM37_INDEX
 from laprot.encoder import Autoencoder
 from laprot.features import load_atom37
-from laprot.jacobian import (BACKBONE, SIDECHAIN, encoder_reach, latent_jacobian,
-                             pullback_metric, reach)
+from laprot.jacobian import (MOVABLE_BACKBONE, SIDECHAIN, encoder_reach,
+                             latent_jacobian, pullback_metric, reach)
 
 DOSE = 3.0
 
@@ -56,8 +56,13 @@ def main() -> None:
         ca_nm = X[:, 1, :] * 0.1
         ca_nm = ca_nm - ca_nm.mean(0)
 
-        for i in rng.choice(np.flatnonzero(M[:, :4].all(1) & (st["plddt"] >= 70)),
-                            size=min(args.per_protein, int((M[:, :4].all(1)).sum())),
+        # the sample size has to come from the SAME pool we draw from: taking
+        # it from the unfiltered count raises ValueError whenever fewer than
+        # `per_protein` residues clear pLDDT 70
+        pool = np.flatnonzero(M[:, :4].all(1) & (st["plddt"] >= 70))
+        if len(pool) == 0:
+            continue
+        for i in rng.choice(pool, size=min(args.per_protein, len(pool)),
                             replace=False):
             i = int(i)
             J = latent_jacobian(ae, z, ca_nm, i)
@@ -86,7 +91,7 @@ def main() -> None:
         f = []
         for J_i, (_, _, M_, i, _) in zip(blocks, ctx):
             d = J_i @ V[:, k]
-            bb = [a for a in BACKBONE if M_[i, a] and a != ATOM37_INDEX["CA"]]
+            bb = [a for a in MOVABLE_BACKBONE if M_[i, a]]
             sc = [a for a in SIDECHAIN if M_[i, a]]
             nb, ns = (d[bb] ** 2).sum(), (d[sc] ** 2).sum()
             if nb + ns > 0:
@@ -122,9 +127,16 @@ def main() -> None:
         args.out / "pullback_spectrum.csv", index=False)
     np.save(args.out / "pullback_eigenbasis.npy", V)
 
-    print(f"\nanisotropy (largest/smallest): {w[0]/w[-1]:.0f}x")
+    # The smallest eigenvalues are at the finite-difference noise floor: they
+    # move by ~7% between eps=1e-3 and 1e-2 while the top three move by 0.2%.
+    # So the full-range ratio is an order of magnitude, not a measurement.
+    print(f"\nanisotropy (largest/smallest): {w[0]/w[-1]:.0f}x"
+          "  <- the denominator is at the finite-difference noise floor")
+    print(f"anisotropy over the directions carrying >0.1% of the response: "
+          f"{w[0]/w[share > 1e-3][-1]:.0f}x")
     print(f"participation ratio of the decoder's response: {w.sum()**2/(w**2).sum():.2f} of 8")
-    print(f"  (the latent DISTRIBUTION has participation ratio 7.96 of 8)")
+    print("  (for comparison, the latent DISTRIBUTION's participation ratio is")
+    print("   7.96 of 8 on the correlation matrix, 7.36 on the covariance)")
     print(f"mean |cos| of eigenvectors with the nearest raw axis: {np.abs(V).max(0).mean():.3f}")
 
     R = np.nanmean(np.stack(reaches), axis=0)
@@ -146,12 +158,17 @@ def main() -> None:
             continue
         aa = np.array([AA_INDEX[r] for r in st["resname"]])
         X, M_ = np.nan_to_num(st["coords"]), st["mask"]
-        ok = np.flatnonzero(M_[:, 4:].any(1))
+        # residues that actually have a side chain to displace (CB is index 3,
+        # so a slice from column 4 would select on the backbone O instead)
+        ok = np.flatnonzero(M_[:, SIDECHAIN].any(1))
         if len(ok) < 4:
             continue
         ca = X[:, 1, :]
         for j in rng.choice(ok, size=4, replace=False):
-            dz = encoder_reach(ae, X, M_, aa, st["resseq"], int(j))
+            # the seed has to vary per call: encoder_reach builds its own
+            # generator, so a constant seed reuses one displacement direction
+            dz = encoder_reach(ae, X, M_, aa, st["resseq"], int(j),
+                               seed=int(rng.integers(1 << 31)))
             off = np.arange(L) - j
             sel = np.abs(off) <= 8
             pad = np.full(17, np.nan)

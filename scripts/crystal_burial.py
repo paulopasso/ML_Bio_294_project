@@ -38,10 +38,11 @@ warnings.filterwarnings("ignore")
 
 import requests
 
-from laprot.constants import AA_INDEX
+from laprot.constants import AA_INDEX, ROTAMER_RESIDUES
 from laprot.encoder import LATENT_DIM, Autoencoder
 from laprot.features import ca_trace_features, load_atom37, residue_table
 from laprot.geometry import neighbourhood_purity
+from laprot.labels import defined
 from laprot.probes import probe_classify
 from laprot.rcsb import search_ids, write_clean
 
@@ -81,23 +82,33 @@ def main() -> None:
     ap.add_argument("--out", type=Path, default=Path("results"))
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--reuse", action="store_true",
+                    help="load crystal_residues.parquet instead of querying "
+                         "the RCSB again. The search is seeded but the index "
+                         "is not: re-running can return a different sample of "
+                         "structures, which would silently change the "
+                         "population under comparison.")
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
 
-    ids = search_ids(n=args.n, max_resolution=args.max_resolution,
-                     min_len=MIN_LEN, max_len=MAX_LEN, seed=args.seed)
-    print(f"{len(ids)} X-ray entries below {args.max_resolution} A")
+    if args.reuse:
+        df = pd.read_parquet(args.out / "crystal_residues.parquet")
+        print(f"reusing {args.out / 'crystal_residues.parquet'}")
+    else:
+        ids = search_ids(n=args.n, max_resolution=args.max_resolution,
+                         min_len=MIN_LEN, max_len=MAX_LEN, seed=args.seed)
+        print(f"{len(ids)} X-ray entries below {args.max_resolution} A")
 
-    sess = requests.Session()
-    with ThreadPoolExecutor(args.workers) as pool:
-        got = list(pool.map(
-            lambda i: write_clean(i, args.dir / f"{i}.pdb", sess), ids))
-    paths = [p for p in got if p is not None]
-    print(f"cleaned {len(paths)}/{len(ids)}")
+        sess = requests.Session()
+        with ThreadPoolExecutor(args.workers) as pool:
+            got = list(pool.map(
+                lambda i: write_clean(i, args.dir / f"{i}.pdb", sess), ids))
+        paths = [p for p in got if p is not None]
+        print(f"cleaned {len(paths)}/{len(ids)}")
 
-    ae = Autoencoder(str(args.ckpt))
-    df = build(paths, ae)
-    df.to_parquet(args.out / "crystal_residues.parquet", index=False)
+        ae = Autoencoder(str(args.ckpt))
+        df = build(paths, ae)
+        df.to_parquet(args.out / "crystal_residues.parquet", index=False)
     print(f"\n{df.pid.nunique()} structures, {len(df):,} residues")
     print(f"mean RSA {df.rsa.mean():.3f} | buried (RSA<0.25) {df.buried.mean():.1%}")
     print(f"SS3 {df.ss3.value_counts(normalize=True).round(3).to_dict()}")
@@ -108,8 +119,11 @@ def main() -> None:
             ("z, nonlinear", "z", "gbm"),
             ("z + local Ca, nonlinear", "z+ca", "gbm")]
     out = []
-    for target, data in (("buried", df), ("ss3", df),
-                         ("rotamer", df[df.rotamer.astype(str) != ""])):
+    # the rotamer target uses the project's standard population: the 17 types
+    # with a free chi1 (so no ALA/GLY "" class, and no PRO, whose chi1 the ring
+    # locks near the p/m boundary) -- same as part_a.py and burial_control.py
+    rot = df[defined(df.rotamer) & df.aa3.isin(ROTAMER_RESIDUES)]
+    for target, data in (("buried", df), ("ss3", df), ("rotamer", rot)):
         print(f"\n--- {target}  [{len(data):,} residues]")
         for label, spec, model in rung:
             t = probe_classify(data, target, [spec], permute=False, model=model)
@@ -147,11 +161,16 @@ def main() -> None:
     b = res[res.target == "buried"]
     ca = float(b[b.spec == "ca"].accuracy.iloc[0])
     best = float(b.accuracy.max())
-    print(f"\n== verdict ==")
-    print(f"burial, best without z (Ca trace) : {ca:.4f}")
-    print(f"burial, best using z              : {best:.4f}")
-    print(f"what z adds                       : {best - ca:+.4f}")
-    print("  (AFDB: 0.847 -> 0.866, i.e. +0.019)")
+    print(f"\n== verdict (UNMATCHED -- see below) ==")
+    print(f"burial, best without z (LINEAR Ca trace) : {ca:.4f}")
+    print(f"burial, best using z (BOOSTED)           : {best:.4f}")
+    print(f"apparent gain                            : {best - ca:+.4f}")
+    print("\nThat subtraction is the mistake section 3a was corrected for: it")
+    print("takes a LINEAR baseline from a BOOSTED model, so part of the gap is")
+    print("the model class rather than the latent. It is printed only so the")
+    print("two populations can be compared on the same (flawed) footing.")
+    print("For the number to quote, run scripts/burial_control.py, which fits")
+    print("every rung on one identical row set with the model class held fixed.")
     print(f"\nwrote {args.out/'crystal_ladder.csv'}, {args.out/'crystal_purity.csv'}")
 
 

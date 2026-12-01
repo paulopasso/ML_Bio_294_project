@@ -84,10 +84,22 @@ def roundtrip(ae, pdb_path, pid: str | None = None, R=None,
 
 
 def summarise(df: pd.DataFrame) -> pd.DataFrame:
-    """Per-residue-type reconstruction quality, with chi1 as the headline."""
+    """Per-residue-type reconstruction quality, with chi1 as the headline.
+
+    `n` counts every residue of the type; `n_chi1` counts only those with a
+    chi1 at all. The distinction is not bookkeeping: pooling the per-type chi1
+    errors with `n` as the weight divides by 609,906 residues while summing
+    over the 519,772 that have a chi1 -- ALA and GLY have none -- which
+    understates the pooled error by exactly their 14.8% share (2.15 deg
+    reported as 1.85 deg). Weight chi1 and chi2 by `n_chi1`/`n_chi2`.
+    """
     g = df.groupby("aa3")
     tab = pd.DataFrame(dict(
         n=g.size(),
+        n_chi1=g.chi1_err.count(),
+        n_chi2=g.chi2_err.count(),
+        n_phi=g.phi_err.count(),
+        n_psi=g.psi_err.count(),
         n_chi=g.n_chi.first(),
         seq_recovery=g.seq_ok.mean(),
         res_rmsd=g.res_rmsd.mean(),

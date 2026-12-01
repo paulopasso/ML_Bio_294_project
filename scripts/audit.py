@@ -78,7 +78,15 @@ def basis_dependence(df: pd.DataFrame, seed: int = 0) -> pd.DataFrame:
 
 
 def rate_decomposition(df: pd.DataFrame) -> dict:
-    """Split the reported rate into mutual information and prior mismatch."""
+    """Split the reported rate into mutual information and prior mismatch.
+
+    KL(q(z)||p) is computed on the moment-matched Gaussian approximation to the
+    aggregate posterior. Among all distributions with those moments the
+    Gaussian has the largest entropy, so this UNDERSTATES KL(q(z)||p) -- which
+    makes the reported I(x;z) = rate - KL an UPPER bound on the true mutual
+    information, not an estimate of it. Stated that way it still does the job
+    it is here for: bounding how much of the rate can possibly be information.
+    """
     Z = df[Z_COLS].to_numpy(float)
     sigma = np.exp(df[LS_COLS].to_numpy(float))
     kl_per_dim = 0.5 * (Z ** 2 + sigma ** 2 - 1.0 - 2.0 * np.log(sigma))
@@ -116,7 +124,8 @@ def main() -> None:
     r = rate_decomposition(df)
     print(f"E_x KL(q(z|x)||p)   = {r['rate_bits']:7.2f} bits/residue")
     print(f"KL(q(z)||p)         = {r['kl_aggregate_bits']:7.2f} bits/residue")
-    print(f"=> I(x;z)           = {r['mutual_info_bits']:7.2f} bits/residue")
+    print(f"=> I(x;z)          <= {r['mutual_info_bits']:7.2f} bits/residue"
+          "   (upper bound: see rate_decomposition)")
     print(f"per-dim KL (bits)   : {np.round(r['per_dim_kl_bits'], 2)}")
     print(f"posterior sigma     : {np.round(r['sigma'], 3)}")
     pd.DataFrame([{k: v for k, v in r.items() if np.ndim(v) == 0}]).to_csv(

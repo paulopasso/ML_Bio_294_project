@@ -23,6 +23,9 @@ from .constants import ATOM37_INDEX
 
 BACKBONE = [ATOM37_INDEX[a] for a in ("N", "CA", "C", "O")]
 SIDECHAIN = [k for k in range(37) if k not in BACKBONE]
+# d(CA)/dz is identically zero, so CA belongs in neither half of a
+# backbone-vs-side-chain split: it would only shrink the backbone share.
+MOVABLE_BACKBONE = [k for k in BACKBONE if k != ATOM37_INDEX["CA"]]
 
 
 def latent_jacobian(ae, z, ca_nm, i, eps: float = 1e-2) -> np.ndarray:
@@ -44,9 +47,13 @@ def pullback_metric(J, i, atom_mask) -> np.ndarray:
 
 
 def backbone_fraction(J, i, atom_mask, v) -> float:
-    """Of the displacement caused by direction v at residue i, how much is backbone?"""
+    """Of the displacement caused by direction v at residue i, how much is backbone?
+
+    Backbone here means N, C and O: see MOVABLE_BACKBONE. scripts/jacobian.py
+    computes the same quantity inline and must agree with this.
+    """
     d = J[i] @ v                                # (37, 3)
-    bb = [k for k in BACKBONE if atom_mask[i, k]]
+    bb = [k for k in MOVABLE_BACKBONE if atom_mask[i, k]]
     sc = [k for k in SIDECHAIN if atom_mask[i, k]]
     nb = float((d[bb] ** 2).sum()) if bb else 0.0
     ns = float((d[sc] ** 2).sum()) if sc else 0.0
@@ -61,19 +68,30 @@ def reach(J, i, atom_mask) -> np.ndarray:
 
 
 def encoder_reach(ae, coords, mask, aatype, resseq, j, eps: float = 0.5,
-                  seed: int = 0) -> np.ndarray:
+                  seed: int = 0, n_dirs: int = 4) -> np.ndarray:
     """How much does perturbing residue j's side chain change every z?
 
     The decoder's receptive field says how far a latent WRITES. This says how
     far the encoder READS: displace residue j's side-chain atoms by `eps`
     Angstrom and measure |dz| at every residue. Returns (L,).
+
+    The displacement is averaged (in quadrature) over `n_dirs` random
+    directions, and this is not a refinement. `z` holds geometry in the global
+    frame, so the encoder's sensitivity is direction-dependent -- and a single
+    draw from a default-seeded generator gives the SAME arbitrary lab-frame
+    direction for every residue of every protein, which is one sample of a
+    quantity that varies, dressed up as a measurement of it.
     """
     rng = np.random.default_rng(seed)
-    base = ae.encode(coords, mask, aatype, resseq)["mean"]
-    moved = coords.copy()
     sc = [k for k in SIDECHAIN if mask[j, k]]
     if not sc:
         return np.full(len(coords), np.nan)
-    d = rng.normal(size=3)
-    moved[j, sc] += eps * d / np.linalg.norm(d)
-    return np.linalg.norm(ae.encode(moved, mask, aatype, resseq)["mean"] - base, axis=1)
+    base = ae.encode(coords, mask, aatype, resseq)["mean"]
+    acc = np.zeros(len(coords))
+    for _ in range(n_dirs):
+        d = rng.normal(size=3)
+        moved = coords.copy()
+        moved[j, sc] += eps * d / np.linalg.norm(d)
+        dz = ae.encode(moved, mask, aatype, resseq)["mean"] - base
+        acc += np.linalg.norm(dz, axis=1) ** 2
+    return np.sqrt(acc / n_dirs)

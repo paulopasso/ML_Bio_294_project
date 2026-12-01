@@ -11,9 +11,22 @@ Ca trace. Two things make that number untrustworthy, and both inflate it.
 
 2. UNMATCHED ROW COUNTS. The boosted rungs subsample to 40k while the linear
    rungs use every row, so the two sides of the subtraction saw different
-   amounts of data -- and differently in each dataset.
+   amounts of data -- and differently in each dataset. Matching the subsample
+   is not enough on its own: the Ca-trace block is undefined near chain ends
+   and numbering gaps (4.5% of rows) while `z` is finite everywhere, so the
+   rungs must be intersected down to the rows EVERY feature set can use before
+   any of them is fitted.
 
-Everything below is fit on ONE identical subsample per dataset, with the same
+3. THE UNDEFINED ROTAMER CLASS. ALA and GLY have no chi1, so their rotamer
+   label is `""`. The guard meant to drop them tested `dtype == object`, which
+   stopped being true for string columns in pandas 3 -- so the rotamer probe
+   was quietly a FOUR-class problem with 15% of rows in a class that residue
+   identity predicts perfectly. Both the sequence baseline and `z` were
+   inflated by it. The rotamer and chi1 targets now use the project's standard
+   population (`ROTAMER_RESIDUES`, which also drops PRO, whose chi1 is locked
+   by the ring), matching scripts/part_a.py.
+
+Everything below is fit on ONE identical row set per dataset, with the same
 grouped-CV folds, so the only thing varying between rungs is the feature set.
 Run against both populations: AFDB predictions (pLDDT >= 80, what the model
 was trained on) and X-ray entries below 2.0 A (where RSA is computed from
@@ -34,7 +47,9 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 warnings.filterwarnings("ignore")
 
-from laprot.probes import probe_angle, probe_classify
+from laprot.constants import ROTAMER_RESIDUES
+from laprot.labels import defined
+from laprot.probes import _common_rows, probe_angle, probe_classify
 
 # Two different baselines, kept separate on purpose. Section 3a mixed them:
 # it used a SEQUENCE baseline for chi1 (the modal-rotamer lookup, 43.3 deg) but
@@ -56,16 +71,41 @@ RUNGS = [
 NO_Z_BACKBONE = ["ca"]
 NO_Z_ANY = ["ca", "aa", "aa+ca"]
 
+# chi1 and its rotamer bin only mean something for the 17 types with a free
+# chi1: ALA and GLY have none, and PRO's is locked near +/-30 deg by the ring.
+SIDECHAIN_TARGETS = ("rotamer", "chi1")
 
-def run(df: pd.DataFrame, name: str, target: str, n_rows: int,
-        seed: int = 0) -> pd.DataFrame:
-    d = df[df[target].notna()]
-    if d[target].dtype == object:
-        d = d[d[target].astype(str) != ""]
+
+def population(df: pd.DataFrame, target: str, specs, n_rows: int,
+               plddt_min: float | None, seed: int = 0) -> pd.DataFrame:
+    """The ONE row set every rung for this target is fitted on.
+
+    Three filters, in order: the target has to be defined, every feature set
+    has to be finite on the row, and side-chain targets are restricted to the
+    residue types whose chi1 exists. Only then is the subsample drawn, so each
+    rung sees the identical rows.
+    """
+    d = df[defined(df[target])]
+    if target in SIDECHAIN_TARGETS:
+        d = d[d.aa3.isin(ROTAMER_RESIDUES)]
+        # AlphaFold side chains below pLDDT 70 are not trustworthy. The crystal
+        # set reuses the same column for the crystallographic B-factor, where
+        # the comparison would be meaningless (low B is GOOD), so it is skipped.
+        if plddt_min is not None and "plddt" in d.columns:
+            d = d[d.plddt >= plddt_min]
+    d = d[_common_rows(d, [spec for _, spec, _ in RUNGS], target)]
     if len(d) > n_rows:
         idx = np.random.default_rng(seed).choice(len(d), n_rows, replace=False)
         d = d.iloc[np.sort(idx)]
+    return d
+
+
+def run(df: pd.DataFrame, name: str, target: str, n_rows: int,
+        seed: int = 0, plddt_min: float | None = None) -> pd.DataFrame:
+    d = population(df, target, RUNGS, n_rows, plddt_min, seed)
     maj = float(d[target].value_counts(normalize=True).max())
+    print(f"    [{len(d):,} rows, {d.pid.nunique()} structures, "
+          f"{d[target].nunique()} classes, majority {maj:.4f}]")
     rows = []
     for label, spec, model in RUNGS:
         # predicting identity FROM identity is trivially perfect, not a baseline
@@ -73,6 +113,7 @@ def run(df: pd.DataFrame, name: str, target: str, n_rows: int,
             continue
         t = probe_classify(d, target, [spec], permute=False, model=model)
         r = t[t.spec == spec].iloc[0]
+        assert int(t.attrs["n_rows"]) == len(d), "rungs must share rows"
         rows.append(dict(dataset=name, target=target, readout=label, spec=spec,
                          model=model, n_rows=len(d), majority=maj,
                          accuracy=float(r.accuracy), macro_f1=float(r.macro_f1)))
@@ -81,16 +122,14 @@ def run(df: pd.DataFrame, name: str, target: str, n_rows: int,
 
 
 def run_angle(df: pd.DataFrame, name: str, target: str, n_rows: int,
-              seed: int = 0) -> pd.DataFrame:
+              seed: int = 0, plddt_min: float | None = None) -> pd.DataFrame:
     """Same matched comparison for the circular targets (chi1, phi, psi).
 
     Section 3a's angle claims have the identical flaw: psi "17.8 -> 6.6 deg,
     a 63% error cut" subtracts a LINEAR Ca probe from a BOOSTED z + Ca one.
     """
-    d = df[df[target].notna()]
-    if len(d) > n_rows:
-        idx = np.random.default_rng(seed).choice(len(d), n_rows, replace=False)
-        d = d.iloc[np.sort(idx)]
+    d = population(df, target, RUNGS, n_rows, plddt_min, seed)
+    print(f"    [{len(d):,} rows, {d.pid.nunique()} structures]")
     rows = []
     for label, spec, model in RUNGS:
         t = probe_angle(d, target, [spec], model=model)
@@ -108,28 +147,37 @@ def main() -> None:
     ap.add_argument("--crystal", type=Path,
                     default=Path("results/crystal_residues.parquet"))
     ap.add_argument("--n-rows", type=int, default=40000)
-    ap.add_argument("--targets", nargs="+", default=["buried", "ss3", "rotamer"])
+    ap.add_argument("--min-plddt", type=float, default=70.0,
+                    help="per-residue pLDDT floor for the side-chain targets "
+                         "(AFDB only; the X-ray column is a B-factor)")
+    ap.add_argument("--targets", nargs="+",
+                    default=["aa3", "buried", "ss3", "rotamer"],
+                    help="aa3 is the positive control and belongs in the same "
+                         "matched table as the rest; its sequence rungs are "
+                         "skipped automatically")
     ap.add_argument("--angles", nargs="+", default=["chi1", "psi", "phi"])
     ap.add_argument("--out", type=Path, default=Path("results"))
     args = ap.parse_args()
 
+    # (name, frame, per-residue pLDDT floor for side-chain targets or None)
     sets = []
     if args.afdb.exists():
-        sets.append(("AFDB (pLDDT>=80)", pd.read_parquet(args.afdb)))
+        sets.append(("AFDB (pLDDT>=80)", pd.read_parquet(args.afdb), args.min_plddt))
     if args.crystal.exists():
-        sets.append(("X-ray (<2.0 A)", pd.read_parquet(args.crystal)))
+        sets.append(("X-ray (<2.0 A)", pd.read_parquet(args.crystal), None))
 
     out = []
-    for name, df in sets:
+    for name, df, plddt_min in sets:
         print(f"\n=== {name}: {df.pid.nunique()} structures, {len(df):,} residues")
         for target in args.targets:
             print(f"  --- {target}")
-            out.append(run(df, name, target, args.n_rows))
+            out.append(run(df, name, target, args.n_rows, plddt_min=plddt_min))
         for target in args.angles:
             if target not in df.columns:
                 continue
             print(f"  --- {target} (circular MAE)")
-            out.append(run_angle(df, name, target, args.n_rows))
+            out.append(run_angle(df, name, target, args.n_rows,
+                                 plddt_min=plddt_min))
 
     res = pd.concat(out, ignore_index=True)
     res.to_csv(args.out / "burial_control.csv", index=False)
@@ -137,7 +185,7 @@ def main() -> None:
     print("\n== what does z actually add, with the model class held fixed? ==")
     for target in args.targets:
         print(f"\n{target}:")
-        for name, _ in sets:
+        for name, *_ in sets:
             s = res[(res.dataset == name) & (res.target == target)]
             if s.empty:
                 continue
@@ -154,7 +202,7 @@ def main() -> None:
         if s_t.empty:
             continue
         print(f"\n{target}:")
-        for name, _ in sets:
+        for name, *_ in sets:
             q = s_t[s_t.dataset == name]
             if q.empty:
                 continue

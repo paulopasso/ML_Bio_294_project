@@ -18,9 +18,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 warnings.filterwarnings("ignore")
 
 from laprot.circular import angle_error, from_sincos, to_sincos
-from laprot.constants import (AA3, ATOM37, CHI_ATOMS, CHI_PI_PERIODIC,
-                              AA_INDEX, THREE_TO_ONE)
-from laprot.features import backbone_torsions, chi_angles, load_atom37
+from laprot.constants import (AA3, ATOM37, ATOM37_INDEX, CHI_ATOMS,
+                              CHI_PI_PERIODIC, AA_INDEX, THREE_TO_ONE)
+from laprot.features import (SIDECHAIN_SLOTS, backbone_torsions, chi_angles,
+                             load_atom37)
 
 REPO = Path(__file__).resolve().parent.parent
 FAILED = []
@@ -54,6 +55,50 @@ def test_constants() -> None:
           [rc.restype_1to3[o] for o in rc.restypes] == AA3)
 
 
+def test_labels() -> None:
+    """Undefined labels must be dropped whatever dtype pandas uses this year.
+
+    This is a regression test for a bug that silently changed a headline table.
+    ALA and GLY have no chi1, so `rotamer_state` gives them "", and the guard
+    that dropped those rows tested `dtype == object` -- true in pandas 2, FALSE
+    in pandas 3, where string columns have their own `str` dtype. The rotamer
+    probes quietly became a 4-class problem with a class residue identity
+    predicts perfectly.
+    """
+    import pandas as pd
+    from laprot.labels import defined, is_categorical
+    print(f"\nlabel handling (pandas {pd.__version__})")
+
+    lab = ["m", "t", "", "p", None]
+    for name, s in (("object", pd.Series(lab, dtype=object)),
+                    ("str", pd.Series(lab, dtype="str"))):
+        check(f"{name} column recognised as categorical", is_categorical(s))
+        check(f'{name} column drops "" and None',
+              defined(s).tolist() == [True, True, False, True, False],
+              f"kept {defined(s).sum()} of 5")
+    check("numeric column keeps every non-NaN row",
+          defined(pd.Series([1.0, 0.0, np.nan])).tolist() == [True, True, False])
+
+    # and the probe helper has to agree, since that is where it mattered
+    from laprot.probes import _common_rows
+    df = pd.DataFrame(dict(rotamer=pd.Series(["m", "", "t"], dtype="str"),
+                           **{f"z{k}": [0.0, 1.0, 2.0] for k in range(8)}))
+    check("probe row selection drops the undefined class",
+          _common_rows(df, ["z"], "rotamer").tolist() == [True, False, True])
+
+
+def test_sidechain_slots() -> None:
+    """The side-chain atom set must be the complement of the main chain."""
+    print("\natom37 side-chain slots")
+    names = [ATOM37[i] for i in SIDECHAIN_SLOTS]
+    check("CB counts as side chain", "CB" in names)
+    check("no main-chain atom counted",
+          not ({"N", "CA", "C", "O", "OXT"} & set(names)),
+          f"{len(names)} slots")
+    check("CB sits before the backbone O, so a column slice cannot work",
+          ATOM37_INDEX["CB"] < ATOM37_INDEX["O"])
+
+
 def test_circular() -> None:
     print("\ncircular statistics")
     a = np.array([179.0, -179.0, 90.0, -90.0, 0.0])
@@ -63,6 +108,47 @@ def test_circular() -> None:
           f"179 vs -179 -> {angle_error(179.0, -179.0):+.1f} deg")
     check("180-periodic error",
           abs(angle_error(10.0, 170.0, 180.0) - 20.0) < 1e-9)
+
+
+def test_rotations() -> None:
+    """Random orientations must actually be uniform.
+
+    Regression test for a sampler that looked right and was not: QR of a
+    Gaussian with a global determinant flip gives proper rotations biased
+    toward large angles, which quietly biases every average over orientations
+    (sections 1, 1b, 1c). Checked against the Haar angle density rather than
+    argued, with a tolerance loose enough not to flake on 20,000 samples.
+    """
+    print("\nrandom rotations are Haar on SO(3)")
+    from laprot.rotations import random_rotation, rodrigues
+    rng = np.random.default_rng(0)
+    Rs = [random_rotation(rng) for _ in range(20000)]
+
+    worst_orth = max(float(np.abs(R.T @ R - np.eye(3)).max()) for R in Rs[:200])
+    check("orthonormal", worst_orth < 1e-12, f"max |R^T R - I| {worst_orth:.1e}")
+    check("proper (det = +1)",
+          all(abs(np.linalg.det(R) - 1) < 1e-12 for R in Rs[:200]))
+
+    ang = np.arccos(np.clip([(np.trace(R) - 1) / 2 for R in Rs], -1, 1))
+    # Kolmogorov-Smirnov statistic against the Haar CDF (t - sin t)/pi
+    x = np.sort(ang)
+    emp = np.arange(1, len(x) + 1) / len(x)
+    D = float(np.abs(emp - (x - np.sin(x)) / np.pi).max())
+    check("angle distribution matches (1-cos t)/pi", D < 0.02,
+          f"KS D={D:.4f} (the buggy sampler gave 0.22)")
+    check("mean angle = pi/2 + 2/pi",
+          abs(ang.mean() - (np.pi / 2 + 2 / np.pi)) < 0.02,
+          f"{ang.mean():.4f} vs {np.pi / 2 + 2 / np.pi:.4f}")
+
+    # the property irreps.py's Schur argument actually needs
+    M = np.diag([3.0, 1.0, 0.5])
+    avg = np.mean([R @ M @ R.T for R in Rs[:5000]], axis=0)
+    off = float(np.abs(avg - np.eye(3) * np.trace(M) / 3).max())
+    check("E[R M R^T] is isotropic", off < 0.05, f"max deviation {off:.4f}")
+
+    r = rodrigues(np.array([0.0, 0.0, 1.0]), np.pi / 2)
+    check("rodrigues: 90 deg about z maps x -> y",
+          np.allclose(r @ np.array([1.0, 0, 0]), [0, 1, 0], atol=1e-12))
 
 
 def test_torsions(pdb: Path) -> None:
@@ -123,7 +209,10 @@ def main() -> None:
 
     pdb = args.pdb or next(iter(sorted((REPO / "data/structures").glob("*.pdb"))), None)
     test_constants()
+    test_labels()
+    test_sidechain_slots()
     test_circular()
+    test_rotations()
     if pdb is None:
         print("\n[SKIP] no structures in data/structures; run build_dataset.py first")
     else:

@@ -76,7 +76,8 @@ def write_clean(pdb_id: str, dest: Path,
                 session: requests.Session | None = None) -> Path | None:
     """Download one entry and write a single clean protein chain.
 
-    Keeps the first chain that has at least `min_res` standard amino acids,
+    Keeps the first chain with at least 32 standard amino acids (the same
+    lower length bound the AFDB set uses),
     drops everything else (waters, ligands, metals, other chains, hydrogens),
     and lets Biopython resolve alternate locations to its selected altloc.
     """

@@ -1,2 +1,2 @@
-n_residues,n_res_for_Sw,bits_total,bits_pose,bits_content,pose_bit_frac,pose_trace_frac,chi1_mae_deposited,chi1_mae_rotated,chi1_pose_sd_median,frac_rotamer_bin_unstable,frac_identity_stable
-4519,4519,15.240691059079003,8.964312415891666,6.276378643187337,0.5881828049097256,0.31437603286584087,2.209253463523107,2.2129410362533535,0.7349659166461966,0.004365690806368772,1.0
+n_residues,n_res_for_Sw,bits_total,bits_pose,bits_content,pose_bit_frac,bits_total_debiased,pose_bit_frac_debiased,pose_trace_frac,chi1_mae_deposited,chi1_mae_rotated,chi1_pose_sd_median,frac_rotamer_bin_unstable,frac_bin_unstable_free_chi1,frac_identity_stable
+4519,4519,15.26628772993997,9.719654706666573,5.546633023273397,0.6366744082521489,15.187219858115512,0.63998906959082,0.37719977110504493,2.209253463523107,2.2083488520873273,0.7667087623910782,0.004365690806368772,0.0040453074433656954,1.0

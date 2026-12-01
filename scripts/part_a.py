@@ -17,9 +17,12 @@ the code:
   Q4  Is conformation written in a shared, residue-type-independent direction,
       or is the code conditional on identity?
 
-See also scripts/equivariance.py: z turns out to be an EQUIVARIANT code (it
-holds geometry in the global frame), which is why rotation-invariant targets
-such as chi1 are not linear functions of it while residue identity is.
+See also scripts/equivariance.py: z turns out to be FRAME-ENTANGLED -- it
+holds geometry in the global frame -- which is why rotation-invariant targets
+such as chi1 are not linear functions of it while residue identity is. Note
+this is NOT equivariance: scripts/irreps.py shows z is not a linear SO(3)
+representation (best 8x8 rho(R) reaches only R^2 = 0.614, with no vector
+block), and scripts/harmonics.py measures why.
 
     python scripts/part_a.py --data data/residues.parquet
 """
@@ -42,8 +45,8 @@ from laprot.constants import ROTAMER_RESIDUES
 from laprot.geometry import (LATENT_COLS, dimension_importance, direction_alignment,
                              latent_capacity, neighbourhood_purity, rotamer_transfer,
                              variance_decomposition)
-from laprot.probes import (add_neighbour_latents, probe_angle, probe_classify,
-                           probe_per_residue_type)
+from laprot.probes import (_common_rows, add_neighbour_latents, probe_angle,
+                           probe_classify, probe_per_residue_type)
 
 PLDDT_SIDECHAIN = 70.0   # below this AlphaFold side chains are not trustworthy
 pd.set_option("display.width", 200, "display.max_columns", 50)
@@ -149,12 +152,25 @@ def main() -> None:
     GBM_MAX_ROWS = 40000   # boosted rungs subsample; linear rungs use everything
 
     def ladder(data, target, kind, period=360.0):
+        """One rung per readout, all of them on the same rows.
+
+        Two row traps here, both of which make rungs incomparable. The Ca-trace
+        block is undefined near chain ends and numbering gaps (4.5% of rows)
+        while `z` is finite everywhere, so each rung has to be restricted to the
+        rows EVERY rung can use before any of them is fitted. And the boosted
+        rungs subsample, so that subsample is drawn from the same common set.
+        The reported n_rows is what was actually fitted, not what was passed in.
+        """
+        common = _common_rows(data, [spec for _, spec, _ in LADDER], target)
+        data = data.loc[common]
+        sub = data
+        if len(data) > GBM_MAX_ROWS:
+            idx = np.random.default_rng(0).choice(len(data), GBM_MAX_ROWS,
+                                                  replace=False)
+            sub = data.iloc[np.sort(idx)]
         rows = []
         for label, spec, model in LADDER:
-            d = data
-            if model == "gbm" and len(d) > GBM_MAX_ROWS:
-                idx = np.random.default_rng(0).choice(len(d), GBM_MAX_ROWS, replace=False)
-                d = d.iloc[np.sort(idx)]
+            d = sub if model == "gbm" else data
             if kind == "class":
                 t = probe_classify(d, target, [spec], permute=False, model=model)
                 r = t[t.spec == spec].iloc[0]
@@ -164,7 +180,7 @@ def main() -> None:
                 r = t[t.spec == spec].iloc[0]
                 score = dict(mae=r.mae, within_30=r.within_30)
             rows.append(dict(readout=label, n_features=int(r.n_features),
-                             n_rows=len(d), **score))
+                             n_rows=int(t.attrs["n_rows"]), **score))
         return pd.DataFrame(rows)
 
     for name, target, kind, data in [
@@ -191,12 +207,18 @@ def main() -> None:
     rp = args.results / "reconstruction_by_type.csv"
     if rp.exists():
         rt = pd.read_csv(rp)
-        w = rt.n.sum()
+        # each quantity is weighted by the residues that HAVE it. Using the
+        # plain residue count for chi1 divides by the 14.8% of residues (ALA,
+        # GLY) that have no chi1 at all, which reports 2.15 deg as 1.85 deg.
+        def pooled(col, w):
+            m = rt[col].notna() & (rt[w] > 0)
+            return (rt.loc[m, col] * rt.loc[m, w]).sum() / rt.loc[m, w].sum()
         print(f"\nDECODER CEILING (round-trip through the full model):")
-        print(f"  chi1 MAE {(rt.chi1_mae * rt.n).sum() / w:.2f} deg | "
-              f"phi {(rt.phi_mae * rt.n).sum() / w:.2f} deg | "
-              f"psi {(rt.psi_mae * rt.n).sum() / w:.2f} deg | "
-              f"sequence recovery {(rt.seq_recovery * rt.n).sum() / w:.4f}")
+        print(f"  chi1 MAE {pooled('chi1_mae', 'n_chi1'):.2f} deg "
+              f"[over {int(rt.n_chi1.sum()):,} residues with a chi1] | "
+              f"phi {pooled('phi_mae', 'n_phi'):.2f} deg | "
+              f"psi {pooled('psi_mae', 'n_psi'):.2f} deg | "
+              f"sequence recovery {pooled('seq_recovery', 'n'):.4f}")
         print("  -> run scripts/reconstruction.py to regenerate")
     else:
         print("\n(run scripts/reconstruction.py for the decoder ceiling)")

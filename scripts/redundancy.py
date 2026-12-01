@@ -47,15 +47,11 @@ from sklearn.linear_model import RidgeCV
 from sklearn.model_selection import GroupKFold
 from sklearn.preprocessing import StandardScaler
 
+from laprot.rotations import random_rotation
 from laprot.canonical import backbone_frame
 from laprot.constants import AA_INDEX, ATOM37_INDEX
 from laprot.encoder import LATENT_DIM, Autoencoder
 from laprot.features import load_atom37
-
-
-def random_rotation(rng) -> np.ndarray:
-    q, _ = np.linalg.qr(rng.normal(size=(3, 3)))
-    return q * np.sign(np.linalg.det(q))
 
 
 def ca_frame(ca: np.ndarray, i: int) -> np.ndarray | None:
