@@ -48,6 +48,151 @@ def load_many(pattern: str) -> pd.DataFrame:
     return df
 
 
+def mcnemar(a_hit, b_hit):
+    """Exact paired test for two arms measured on the SAME units.
+
+    The direction and random arms are applied to the same residue-transitions,
+    so they are paired and an unpaired two-proportion z throws the pairing
+    away. Returns (b, c, p): b = units where direction hit and random missed,
+    c = the reverse.
+    """
+    from scipy.stats import binomtest
+    a = np.asarray(a_hit, bool)
+    b_ = np.asarray(b_hit, bool)
+    b = int((a & ~b_).sum())
+    c = int((~a & b_).sum())
+    if b + c == 0:
+        return b, c, 1.0
+    return b, c, float(binomtest(b, b + c, 0.5).pvalue)
+
+
+def cluster_boot(values, clusters, n_boot=4000, alpha=0.05, seed=0,
+                 hierarchical=True):
+    """Bootstrap CI that resamples CLUSTERS, not rows.
+
+    Residues inside one protein share a fold, a composition and a global
+    frame, so resampling rows treats correlated observations as independent
+    and returns an interval that is too narrow. `hierarchical` additionally
+    resamples rows within each drawn cluster, which is the conservative
+    choice and the one worth quoting.
+    """
+    v = np.asarray(values, float)
+    cl = np.asarray(clusters)
+    ok = ~np.isnan(v)
+    v, cl = v[ok], cl[ok]
+    if len(v) < 2:
+        return (np.nan, np.nan)
+    groups = [v[cl == g] for g in pd.unique(cl)]
+    rng = np.random.default_rng(seed)
+    K = len(groups)
+    means = np.empty(n_boot)
+    for i in range(n_boot):
+        pick = rng.integers(0, K, K)
+        if hierarchical:
+            rows = np.concatenate([
+                rng.choice(groups[j], size=len(groups[j]), replace=True)
+                for j in pick])
+        else:
+            rows = np.concatenate([groups[j] for j in pick])
+        means[i] = rows.mean()
+    return tuple(np.percentile(means, [100 * alpha / 2, 100 * (1 - alpha / 2)]))
+
+
+def design_effect(values, clusters):
+    """(ICC, design effect, effective n) for a clustered binary outcome.
+
+    deff > 1 means the pooled n overstates the information available. It is
+    the number that says whether a clustered interval is needed at all.
+    """
+    v = np.asarray(values, float)
+    cl = np.asarray(clusters)
+    ok = ~np.isnan(v)
+    v, cl = v[ok], cl[ok]
+    n, K = len(v), len(pd.unique(cl))
+    if K < 2 or n <= K:
+        return np.nan, np.nan, n
+    sizes = np.array([(cl == g).sum() for g in pd.unique(cl)], float)
+    gm = np.array([v[cl == g].mean() for g in pd.unique(cl)])
+    grand = v.mean()
+    msb = (sizes * (gm - grand) ** 2).sum() / (K - 1)
+    msw = sum(((v[cl == g] - gm[i]) ** 2).sum()
+              for i, g in enumerate(pd.unique(cl))) / (n - K)
+    m = sizes.mean()
+    icc = (msb - msw) / (msb + (m - 1) * msw) if (msb + (m - 1) * msw) > 0 else 0.0
+    # A negative ICC means clusters are more alike than chance, which carries
+    # no penalty -- but it would drive deff below 1 and make the "effective n"
+    # exceed the real n, which is nonsense. Clamp at 1: clustering can cost
+    # information, never manufacture it.
+    deff = max(1.0 + (m - 1) * icc, 1.0)
+    return float(icc), float(deff), float(n / deff)
+
+
+def cmh_equivalence(df, strata, group, outcome="hit", alpha=0.10):
+    """Mantel-Haenszel risk difference between two groups, stratified.
+
+    Why this and not a paired test over per-cell RATES: when most cells
+    saturate at 1.000 the per-cell differences are exactly zero, a signed-rank
+    test discards them, and the test ends up running on a handful of ranks
+    where it cannot reach significance at any effect size. Stratifying keeps
+    the within-cell n.
+
+    Returns (rd, se, lo, hi, margin) where `margin` is the smallest
+    equivalence bound supported at this alpha -- the honest way to report a
+    null, since "no difference detected" is not "no difference".
+    """
+    gs = sorted(df[group].unique())
+    if len(gs) != 2:
+        return (np.nan,) * 5
+    num, var, wsum = 0.0, 0.0, 0.0
+    for _k, g in df.groupby(strata):
+        a = g[g[group] == gs[0]][outcome].to_numpy(float)
+        b = g[g[group] == gs[1]][outcome].to_numpy(float)
+        n1, n2 = len(a), len(b)
+        if n1 < 1 or n2 < 1:
+            continue
+        w = n1 * n2 / (n1 + n2)
+        p1, p2 = a.mean(), b.mean()
+        num += w * (p1 - p2)
+        wsum += w
+        var += w ** 2 * (p1 * (1 - p1) / max(n1, 1) + p2 * (1 - p2) / max(n2, 1))
+    if wsum == 0:
+        return (np.nan,) * 5
+    rd = num / wsum
+    se = np.sqrt(var) / wsum
+    from scipy.stats import norm
+    zc = norm.ppf(1 - alpha / 2)
+    return rd, se, rd - zc * se, rd + zc * se, abs(rd) + zc * se
+
+
+def rule_of_three(k, n, conf=0.95):
+    """Upper bound on a rate when k events were observed out of n.
+
+    Zero observed events is not a rate of zero: with 0/1496 the 95% upper
+    bound is about 0.2%. Reporting "exactly 0.000" claims more than the data.
+    """
+    from scipy.stats import beta
+    if n == 0:
+        return np.nan
+    return float(beta.ppf(conf, k + 1, n - k)) if k < n else 1.0
+
+
+def bh(pvals):
+    """Benjamini-Hochberg q-values, for the per-cell tables only."""
+    p = np.asarray(pvals, float)
+    ok = ~np.isnan(p)
+    q = np.full(len(p), np.nan)
+    pp = p[ok]
+    order = np.argsort(pp)
+    m = len(pp)
+    adj = np.empty(m)
+    run = 1.0
+    for rank in range(m - 1, -1, -1):
+        run = min(run, pp[order[rank]] * m / (rank + 1))
+        adj[order[rank]] = run
+    q[ok] = adj
+    return q
+
+
 def contrast(df, keys, rate="hit") -> pd.DataFrame:
     """direction vs random at matched dose, with a bootstrap CI and a z."""
     out = []
@@ -60,6 +205,25 @@ def contrast(df, keys, rate="hit") -> pd.DataFrame:
         row.update(n=len(a), direction=a.mean(), lo=lo, hi=hi,
                    random=b.mean(),
                    z=knob.two_prop_z(a.sum(), len(a), b.sum(), len(b)))
+        # The two arms are measured on the SAME residue-transitions, so the
+        # comparison is paired and the unpaired z above discards the pairing.
+        # McNemar is the correct test; it is reported alongside, not instead,
+        # so the two can be compared.
+        unit = ["population", "sample", "resi", "transition"]
+        unit = [c for c in unit if c in g.columns]
+        if unit:
+            pa = g[g.arm == "direction"].set_index(unit)[rate]
+            pb = g[g.arm == "random"].set_index(unit)[rate]
+            j = pa.align(pb, join="inner")
+            if len(j[0]):
+                nb, nc, pv = mcnemar(j[0], j[1])
+                row.update(mcn_b=nb, mcn_c=nc, mcn_p=pv)
+        if "sample" in g.columns:
+            clo, chi = cluster_boot(a.to_numpy(float),
+                                    g[g.arm == "direction"]["sample"])
+            icc, deff, neff = design_effect(a.to_numpy(float),
+                                            g[g.arm == "direction"]["sample"])
+            row.update(cl_lo=clo, cl_hi=chi, icc=icc, deff=deff, n_eff=neff)
         out.append(row)
     return pd.DataFrame(out)
 
@@ -114,18 +278,31 @@ def report_chi1(pattern: str, out: Path) -> None:
                   f"(a null here is the claim: generated latents are no harder)")
         # composition-matched: LD1's residue-type mix differs from native, so
         # the pooled comparison mixes a population effect with a type-mix one
+        # A paired test over per-cell RATES is the wrong instrument here, and
+        # the earlier version of this report used one. When most cells
+        # saturate at 1.000 their differences are exactly zero, a signed-rank
+        # test DISCARDS zero differences, and it ends up running on a handful
+        # of ranks where the minimum attainable p can exceed 0.05 -- the test
+        # then cannot reject at any effect size, and its large p-value is an
+        # artefact of saturation rather than evidence of equivalence.
+        # Stratified Mantel-Haenszel keeps the within-cell n, and the honest
+        # summary of a null is an equivalence BOUND, not "indistinguishable".
         cells = d6.groupby(["aa3", "transition", "population"]).hit.mean().unstack()
         if {"gen", "real"}.issubset(cells.columns):
             both = cells.dropna()
-            if len(both) >= 3:
-                from scipy.stats import wilcoxon
-                try:
-                    pv = wilcoxon(both["gen"], both["real"]).pvalue
-                except ValueError:
-                    pv = np.nan
-                print(f"  paired over {len(both)} shared (type, transition) "
-                      f"cells: gen {both['gen'].mean():.4f} vs real "
-                      f"{both['real'].mean():.4f}, Wilcoxon p={pv:.3f}")
+            tied = int((both["gen"] == both["real"]).sum())
+            print(f"  {len(both)} shared (type, transition) cells, of which "
+                  f"{tied} are exactly tied -- which is why a signed-rank test "
+                  f"over cell rates would have almost no power here")
+        d6s = d6[d6.aa3.notna()].copy()
+        d6s["cell"] = d6s.aa3.astype(str) + ":" + d6s.transition.astype(str)
+        rd, se, lo, hi, margin = cmh_equivalence(d6s, "cell", "population")
+        if not np.isnan(rd):
+            print(f"  Mantel-Haenszel stratified difference "
+                  f"(gen - real) = {rd:+.4f} (SE {se:.4f}), "
+                  f"90% CI [{lo:+.4f}, {hi:+.4f}]")
+            print(f"  => equivalent to within {margin * 100:.1f} percentage "
+                  f"points; differences smaller than that are NOT ruled out")
 
     print("\n--- does the frame matter? (direction arm) ---")
     fr = (df[df.arm == "direction"].groupby(["population", "frame", "latent", "dose"])
@@ -172,12 +349,40 @@ def report_chi1(pattern: str, out: Path) -> None:
 
     print("\n--- per residue type and transition (canonical, dose 6) ---")
     if len(d6):
-        t = (d6.groupby(["population", "aa3", "transition"])
-               .agg(n=("hit", "size"), hit=("hit", "mean"))
-               .reset_index().sort_values("hit"))
-        t.to_csv(out / "knob_chi1_bytype.csv", index=False)
-        print(t.round(4).head(20).to_string(index=False))
-        print(f"  ({len(t)} cells; the 20 weakest shown)")
+        # Per-cell claims need a multiplicity correction and most of these
+        # cells are tiny: a cell with n <= 2 cannot reach significance even at
+        # a hit rate of 1.000 against 0.000, so an entry of "1.00" there is
+        # not evidence of control for that residue type.
+        from scipy.stats import fisher_exact
+        dd = df[(df.dose == 6) & (df.frame == "canon")]
+        rows = []
+        for keys, g in dd.groupby(["population", "aa3", "transition"]):
+            a = g[g.arm == "direction"].hit
+            b = g[g.arm == "random"].hit
+            if not len(a) or not len(b):
+                continue
+            tab = [[int(a.sum()), int((~a.astype(bool)).sum())],
+                   [int(b.sum()), int((~b.astype(bool)).sum())]]
+            try:
+                pv = fisher_exact(tab, alternative="greater")[1]
+            except ValueError:
+                pv = np.nan
+            rows.append(dict(population=keys[0], aa3=keys[1],
+                             transition=keys[2], n=len(a), hit=a.mean(),
+                             random=b.mean(), p=pv))
+        t = pd.DataFrame(rows)
+        if len(t):
+            t["q"] = bh(t.p.to_numpy())
+            t["survives_bh"] = t.q < 0.05
+            t = t.sort_values("q")
+            t.to_csv(out / "knob_chi1_bytype.csv", index=False)
+            print(t.round(4).head(20).to_string(index=False))
+            print(f"  {int(t.survives_bh.sum())} of {len(t)} per-cell "
+                  f"comparisons survive Benjamini-Hochberg at FDR 5%; "
+                  f"{int((t.n <= 2).sum())} cells have n <= 2 and are "
+                  f"unresolvable at any effect size")
+            print("  (multiplicity does NOT touch the pooled headline above -- "
+                  "it bears only on these per-cell entries)")
 
 
 def report_identity(path: Path, out: Path) -> None:
@@ -295,6 +500,7 @@ def report_composition(path: Path, out: Path) -> None:
     print("\n--- paired per-sample change, transport against its nulls ---")
     from scipy.stats import wilcoxon
     base = df[(df.t == 0) & (df.arm == "transport")].set_index("sample").tvd
+    lenof = df.groupby("sample").L.first()
     rows = []
     for arm in ("transport", "random", "shuffled"):
         a = df[(df.t == 1.0) & (df.arm == arm)].set_index("sample").tvd
@@ -306,15 +512,74 @@ def report_composition(path: Path, out: Path) -> None:
             pv = wilcoxon(d).pvalue
         except ValueError:
             pv = np.nan
-        rows.append(dict(arm=arm, n=len(d), dTVD=d.mean(),
-                         se=d.std() / np.sqrt(len(d)), p=pv,
+        # Samples at one length share a length, and dTVD turns out to depend
+        # on length, so the naive SE over samples treats blocks as units and
+        # comes out too narrow. The clustered SE uses the length as the block.
+        icc, deff, neff = design_effect(d.to_numpy(float),
+                                        lenof.reindex(d.index).to_numpy())
+        se_naive = d.std() / np.sqrt(len(d))
+        rows.append(dict(arm=arm, n=len(d), dTVD=d.mean(), se=se_naive,
+                         se_clustered=se_naive * np.sqrt(max(deff, 1.0)),
+                         icc=icc, deff=deff, n_eff=neff, p=pv,
                          residual=j[1].mean()))
     pt = pd.DataFrame(rows)
     pt.to_csv(out / "knob_composition_paired.csv", index=False)
     print(pt.round(5).to_string(index=False))
+    n_s = int(df["sample"].nunique())
+    floor_p = 2.0 / (2.0 ** n_s)
+    print(f"  NOTE on the p-value: with {n_s} samples the smallest attainable "
+          f"two-sided signed-rank p is {floor_p:.3g}. A reported p at or near "
+          f"that value is reporting the SAMPLE SIZE, not the effect size "
+          f"(every dose returns it once all samples move the same way), so "
+          f"quote the interval instead.")
     print("  (the nulls DO move TVD: LD1's composition is over-concentrated, "
           "so any identity churn disperses it toward natural. That is exactly "
           "why they are needed.)")
+
+    print("\n--- stratified by length, because dTVD depends on it ---")
+    rows = []
+    for L, g in df[df.arm == "transport"].groupby("L"):
+        b = g[g.t == 0].set_index("sample").tvd
+        a = g[g.t == 1.0].set_index("sample").tvd
+        j = b.align(a, join="inner")
+        d = (j[1] - j[0]).dropna()
+        if not len(d):
+            continue
+        rows.append(dict(L=L, n=len(d), dTVD=d.mean(),
+                         se=d.std() / np.sqrt(max(len(d), 1)),
+                         n_improved=int((d < 0).sum()),
+                         residual=j[1].mean()))
+    sl = pd.DataFrame(rows)
+    if len(sl):
+        sl.to_csv(out / "knob_composition_bylength.csv", index=False)
+        print(sl.round(4).to_string(index=False))
+        print(f"  {len(sl)} distinct length(s). An interval over samples does "
+              f"not generalise past the lengths measured; with few blocks the "
+              f"length-level interval is very wide, so scope the claim to the "
+              f"lengths listed here.")
+
+    print("\n--- TVD improvement as a fraction of the achievable range ---")
+    b0 = df[(df.t == 0) & (df.arm == "transport")]
+    b1 = df[(df.t == 1.0) & (df.arm == "transport")].set_index("sample")
+    b0i = b0.set_index("sample")
+    frac = ((b0i.tvd - b1.tvd) / (b0i.tvd - b0i.plan_floor)).dropna()
+    if len(frac):
+        lo, hi = knob.boot_ci(frac.to_numpy(float))
+        print(f"  {frac.mean():.4f} [{lo:.4f}, {hi:.4f}] of the distance from "
+              f"the starting TVD to the plan's own integerisation floor "
+              f"(1.0 = reaches the floor exactly)")
+
+    tr1 = df[(df.t == 1.0) & (df.arm == "transport")]
+    if len(tr1):
+        n_non = float((tr1.L - tr1.n_edits).sum())
+        n_evt = float((tr1.collateral * (tr1.L - tr1.n_edits)).sum())
+        if n_non > 0:
+            ub = rule_of_three(round(n_evt), round(n_non))
+            print(f"\n--- collateral identity change at non-edited residues "
+                  f"---\n  {round(n_evt)} events in {round(n_non):,} residues "
+                  f"=> rate {n_evt / n_non:.5f}, 95% upper bound {ub:.5f} "
+                  f"({100 * ub:.2f}%). Zero observed is not zero; quote the "
+                  f"bound.")
 
     print("\n--- by length ---")
     t = (df[(df.arm == "transport")].groupby(["L", "t"])
