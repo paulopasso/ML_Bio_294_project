@@ -106,8 +106,16 @@ def chi_angles(coords, mask, resname) -> np.ndarray:
     Pi-periodic chi angles (ASP chi2, GLU chi3, PHE chi2, TYR chi2) are folded
     into [-90, 90): their two branch atoms are chemically equivalent, so the
     raw value carries an arbitrary 180-degree ambiguity.
+
+    `resname` is coerced to an array on purpose. The comparison below is
+    vectorised, so a PYTHON LIST makes `resname == aa` the scalar False,
+    `np.flatnonzero` returns nothing, and every chi comes back NaN -- a silent
+    all-missing result that looks like a structure with no side chains rather
+    than like a bug. That cost an afternoon once; now it cannot happen.
     """
+    resname = np.asarray(resname, dtype=object)
     L = len(coords)
+    assert len(resname) == L, f"{len(resname)} resnames for {L} residues"
     chi = np.full((L, 4), np.nan)
     for aa in set(resname) & set(CHI_ATOMS):
         rows = np.flatnonzero(resname == aa)
