@@ -602,6 +602,40 @@ def report_composition(path: Path, out: Path) -> None:
                         min_nb=("min_nb", "mean")).reset_index())
             print("  by crowding:")
             print("  " + t.round(4).to_string(index=False).replace("\n", "\n  "))
+            # Severity, not just incidence: real structures contain no
+            # sub-1.5 A heavy-atom contacts at all, so a contact COUNT at
+            # 2.5 A understates how bad the worst overlap is by several fold.
+            if "worst_nb" in p1.columns:
+                print("\n  contact SEVERITY at edited residues "
+                      "(real structures have no sub-1.5 A contacts):")
+                for cut in (2.5, 2.0, 1.5, 1.0):
+                    f = float((p1.worst_nb < cut).mean())
+                    print(f"    < {cut} A: {f:.4f}")
+                print(f"    worst single contact: {p1.worst_nb.min():.2f} A")
+            if "bb_shift" in p1.columns:
+                print(f"\n  backbone displacement at edited residues "
+                      f"(N/C/O; CA is exactly 0 by passthrough): "
+                      f"{p1.bb_shift.mean():.4f} A mean, "
+                      f"{p1.bb_shift.max():.4f} A worst")
+            if "pmi_new" in p1.columns and p1.pmi_new.notna().any():
+                d = (p1.pmi_new - p1.pmi_old).dropna()
+                print(f"\n  natural sequence-structure fit of the edit "
+                      f"(PMI of the new type at that position minus the old): "
+                      f"{d.mean():+.4f} bits, {float((d < 0).mean()):.3f} of "
+                      f"edits make their residue a worse fit")
+                for arm_name, g in p.loc[(p.t == 1.0)].groupby("arm"):
+                    dd = (g.pmi_new - g.pmi_old).dropna()
+                    if len(dd):
+                        print(f"    {arm_name:18s} {dd.mean():+.4f} bits "
+                              f"(n={len(dd)})")
+                if "ss3" in p1.columns:
+                    print("\n  where the plan puts helix-breakers "
+                          "(position-blind placement installs them in helices):")
+                    hb = p1[p1.dst.isin(["GLY", "PRO"])]
+                    if len(hb):
+                        print("  " + hb.groupby("dst").ss3
+                              .value_counts(normalize=True).round(3)
+                              .to_string().replace("\n", "\n  "))
             t2 = (p1.groupby("dst").agg(n=("hit", "size"), hit=("hit", "mean"),
                                         clash=("clashes", lambda x: float((x > 0).mean())))
                     .reset_index().sort_values("hit"))

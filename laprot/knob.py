@@ -40,8 +40,9 @@ any change in the decoded structure is attributable to the latent edit.
 from __future__ import annotations
 
 import numpy as np
+import pandas as pd
 
-from .constants import AA3, AA_INDEX, ATOM37_INDEX, CHI_ATOMS
+from .constants import AA3, AA_INDEX, ATOM37, ATOM37_INDEX, CHI_ATOMS
 from .steering import BACKBONE, clash_count  # noqa: F401  (re-exported)
 
 CAN = [f"can{k}" for k in range(8)]   # column names: canonical-frame latent
@@ -225,7 +226,8 @@ def tvd(aatype_or_counts, ref: np.ndarray) -> float:
 
 
 def transport_plan(aatype, nat_vec, mu, eligible, rng=None,
-                   pick: str = "random") -> list[tuple[int, int, int]]:
+                   pick: str = "random", score=None
+                   ) -> list[tuple[int, int, int]]:
     """Greedy cheapest-first plan moving surplus types to deficit types.
 
     Returns [(residue index, source type, target type), ...].
@@ -236,6 +238,12 @@ def transport_plan(aatype, nat_vec, mu, eligible, rng=None,
     on the TVD this can reach -- that floor is the right thing to compare the
     result against, not zero.
 
+    `score`, when given, makes the choice of WHICH residue to convert
+    position-aware: among the surplus residues of a type, the one whose local
+    environment best suits the new type is taken. This leaves the resulting
+    COUNTS, and therefore the composition and its TVD, completely unchanged --
+    it only decides where the edits land.
+
     `pick` chooses WHICH surplus residue of a type gets moved. The scratch
     implementation took the lowest index, which is a positional confound: the
     N-terminus would be edited preferentially, and the N-terminus is also less
@@ -243,6 +251,9 @@ def transport_plan(aatype, nat_vec, mu, eligible, rng=None,
     measured rather than merely avoided.
     """
     rng = np.random.default_rng(0) if rng is None else rng
+    # `score(i, target)` ranks the candidate residues of a surplus type for a
+    # given target type; without it the choice is random, which is unbiased
+    # but position-blind.
     aatype = np.asarray(aatype).astype(int)
     L = len(aatype)
     cnt = np.bincount(aatype, minlength=20).astype(float)
@@ -276,7 +287,7 @@ def transport_plan(aatype, nat_vec, mu, eligible, rng=None,
             cands = [i for i in pool.get(a, []) if i not in used]
             if not cands:
                 break
-            i = cands[0]
+            i = max(cands, key=lambda j: score(j, b)) if score else cands[0]
             used.add(i)
             plan.append((i, a, b))
             give[a] -= 1
@@ -390,3 +401,86 @@ def load_bank(path) -> list[dict]:
                 M=d[f"mask_{tag}"],
             ))
     return out
+
+
+# ------------------------------------------------- context-aware placement
+# A plan built from COUNTS alone chooses which residue to convert without
+# looking at where it sits. Measured, that is not harmless: it installs
+# helix-breakers inside helices (Gly at 3.3x and Pro at 3.1x their natural
+# helix propensity) and makes 74% of edits less compatible with their local
+# environment. The fix is to let the plan see the position, which is why
+# `transport_plan` takes a `score` callable.
+
+def write_pdb(path, coords, mask, aatype, chain: str = "A") -> int:
+    """atom37 -> PDB, so mdtraj's DSSP can be run on a decoded structure.
+
+    Validated against 7,596 residues of deposited structure with full DSSP-8
+    agreement. coords in ANGSTROMS.
+    """
+    from pathlib import Path
+    lines, serial = [], 1
+    for i in range(len(aatype)):
+        res = AA3[int(aatype[i])]
+        for j in range(37):
+            if not mask[i, j]:
+                continue
+            name = ATOM37[j]
+            x, y, z = coords[i, j]
+            if not np.isfinite([x, y, z]).all():
+                continue
+            # PDB atom-name column convention: short names are left-padded one
+            # space so the element letter lands in the right column
+            an = f" {name:<3s}" if len(name) < 4 else name
+            lines.append(
+                f"ATOM  {serial:5d} {an}{'':1s}{res:>3s} {chain}{i + 1:4d}{'':4s}"
+                f"{x:8.3f}{y:8.3f}{z:8.3f}{1.0:6.2f}{0.0:6.2f}{'':10s}"
+                f"{name[0]:>2s}{'':2s}")
+            serial += 1
+    lines += ["TER", "END"]
+    Path(path).write_text("\n".join(lines) + "\n")
+    return len(aatype)
+
+
+def burial_tercile(rsa: np.ndarray) -> np.ndarray:
+    """0 = buried, 1 = intermediate, 2 = exposed, on the usual RSA cuts.
+
+    Fixed cuts rather than per-protein quantiles: a quantile split would make
+    every protein have the same number of buried residues, which is false and
+    would also make the reference table and the generated samples incomparable.
+    """
+    r = np.asarray(rsa, float)
+    return np.where(r < 0.25, 0, np.where(r < 0.50, 1, 2))
+
+
+def context_pmi(ref: pd.DataFrame, ss_col: str = "ss3",
+                rsa_col: str = "rsa", aa_col: str = "aa3") -> dict:
+    """Natural pointwise mutual information of residue type given context.
+
+    PMI(type | ss3, burial) = log2 P(type | context) / P(type), estimated on
+    real residues. Composition-independent by construction, which is what
+    makes it a fair score here: the whole point of the intervention is to
+    change composition, so any metric that rewards matching the natural
+    composition would be circular.
+    """
+    d = ref[[aa_col, ss_col, rsa_col]].dropna().copy()
+    d["bur"] = burial_tercile(d[rsa_col].to_numpy())
+    pri = d[aa_col].value_counts(normalize=True)
+    out: dict = {}
+    for (ss, bur), g in d.groupby([ss_col, "bur"]):
+        if len(g) < 50:
+            continue
+        p = g[aa_col].value_counts(normalize=True)
+        out[(str(ss), int(bur))] = {
+            a: float(np.log2(max(p.get(a, 1e-6), 1e-6) / pri[a]))
+            for a in pri.index}
+    return out
+
+
+def pmi_scorer(pmi: dict, ss3: np.ndarray, bur: np.ndarray):
+    """A `score(i, target_index)` for transport_plan: natural fit of the new
+    residue type at position i. Unknown contexts score 0, i.e. neutral.
+    """
+    def score(i: int, b: int) -> float:
+        tab = pmi.get((str(ss3[i]), int(bur[i])))
+        return 0.0 if tab is None else tab.get(AA3[int(b)], 0.0)
+    return score

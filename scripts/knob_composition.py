@@ -57,9 +57,10 @@ import torch
 torch.set_num_threads(4)
 
 from laprot import knob
-from laprot.constants import AA3, AA_INDEX
+from laprot.constants import AA3, AA_INDEX, DSSP8_TO_3, MAX_ASA
 from laprot.encoder import Autoencoder
-from laprot.steering import clash_count
+from laprot.features import dssp_and_sasa
+from laprot.steering import backbone_shift, clash_count
 
 TS = np.array([0.0, 0.5, 0.75, 1.0, 1.25, 1.5])
 HARD = ["TRP", "CYS", "SER"]   # the worst-depleted types
@@ -102,6 +103,28 @@ def focus_plan(aa, nat_vec, mu, eligible, rng, per_type: int = 2):
     return plan
 
 
+def structure_context(X, M, aa, tmpdir: Path, tag: str):
+    """(ss3, rsa) per residue for a decoded structure, via mdtraj DSSP.
+
+    Computed ONCE per sample and reused by every arm, which is exact rather
+    than a shortcut: the decoder passes the Ca trace through unchanged, so
+    every arm shares one backbone and therefore one secondary structure. Only
+    side chains differ, and DSSP reads the backbone.
+    """
+    pdb = tmpdir / f"{tag}.pdb"
+    knob.write_pdb(pdb, X, M, aa)
+    try:
+        g = dssp_and_sasa(pdb, len(aa))
+    except Exception as exc:                      # mdtraj parse failures
+        print(f"    [warn] DSSP failed on {tag}: {exc}")
+        return None, None
+    ss3 = np.array([DSSP8_TO_3.get(c, "C") for c in g["ss8"]], dtype=object)
+    rsa = np.array([g["sasa"][i] / MAX_ASA[AA3[int(aa[i])]]
+                    for i in range(len(aa))])
+    pdb.unlink(missing_ok=True)
+    return ss3, rsa
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--bank", type=Path, default=Path("results/knob_samples.npz"))
@@ -112,6 +135,10 @@ def main() -> None:
                     help="which surplus residue of a type to move; 'first' is "
                          "the positionally confounded version, kept so the "
                          "confound can be measured")
+    ap.add_argument("--reference", type=Path,
+                    default=Path("results/crystal_residues.parquet"),
+                    help="real residues with ss3 and rsa, for the natural "
+                         "sequence-structure PMI table")
     ap.add_argument("--out", type=Path, default=Path("results"))
     ap.add_argument("--seed", type=int, default=101)
     args = ap.parse_args()
@@ -123,9 +150,20 @@ def main() -> None:
     print(f"natural composition from {len(res):,} real residues", flush=True)
     del res
 
+    pmi = {}
+    if args.reference.exists():
+        pmi = knob.context_pmi(pd.read_parquet(args.reference))
+        print(f"natural sequence-structure PMI over {len(pmi)} "
+              f"(ss3, burial) contexts from {args.reference.name}", flush=True)
+    else:
+        print(f"[warn] {args.reference} missing -- the position-aware arm "
+              f"will be skipped", flush=True)
+
     ae = Autoencoder(str(args.ckpt))
     kb = knob.Knob(ae)
     rng = np.random.default_rng(args.seed)
+    tmpdir = args.out / "_knob_tmp"
+    tmpdir.mkdir(parents=True, exist_ok=True)
     bank = knob.load_bank(args.bank)
     if args.max_samples:
         bank = bank[: args.max_samples]
@@ -142,6 +180,18 @@ def main() -> None:
         eligible = np.ones(L, dtype=bool)
         plan = knob.transport_plan(aa, nat_vec, mu, eligible, rng, args.pick)
         floor = knob.plan_floor(aa, nat_vec, mu, eligible)
+        # The position-aware plan converts the SAME number of residues of the
+        # SAME types -- so the composition, and therefore the TVD, is
+        # identical by construction. Only which positions get edited changes.
+        ss3, rsa = (structure_context(X, M, aa, tmpdir, s["tag"])
+                    if pmi else (None, None))
+        scorer = None
+        if ss3 is not None:
+            scorer = knob.pmi_scorer(pmi, ss3, knob.burial_tercile(rsa))
+            plan_aware = knob.transport_plan(aa, nat_vec, mu, eligible, rng,
+                                             args.pick, score=scorer)
+        else:
+            plan_aware = []
         tvd0 = knob.tvd(aa, nat_vec)
         # The AE's drift on this generated structure: the floor any re-encode
         # comparison has to be read against.
@@ -168,6 +218,14 @@ def main() -> None:
             shuf.append((i, d / np.linalg.norm(d), deltas[i][1]))
         arms["shuffled"] = (shuf, deltas)
 
+        if plan_aware:
+            da = {}
+            for i, a, b in plan_aware:
+                d = mu[AA3[b]] - mu[AA3[a]]
+                da[i] = (d / np.linalg.norm(d), float(np.linalg.norm(d)), a, b)
+            arms["transport_aware"] = (
+                [(i, da[i][0], da[i][1]) for i, _, _ in plan_aware], da)
+
         fp = focus_plan(aa, nat_vec, mu, eligible, rng)
         if fp:
             fd = {}
@@ -184,7 +242,8 @@ def main() -> None:
         for arm, (edits, dmap) in arms.items():
             if not edits:
                 continue
-            plan_a = fp if arm.startswith("focus") else plan
+            plan_a = (fp if arm.startswith("focus")
+                      else plan_aware if arm == "transport_aware" else plan)
             dec, Zb = kb.decode_multi(z, ca_nm, edits, TS)
             edited = np.array([i for i, _, _ in plan_a], dtype=int)
             nonedit = np.setdiff1d(np.arange(L), edited)
@@ -192,7 +251,8 @@ def main() -> None:
                 aan = dec["aatype"][k].astype(int)
                 c, am = dec["coords_ang"][k], dec["atom_mask"][k]
                 hit = (float(np.mean([aan[i] == dmap[i][3] for i, _, _ in plan_a]))
-                       if arm in ("transport", "focus") else np.nan)
+                       if arm in ("transport", "transport_aware", "focus")
+                       else np.nan)
                 z_re = kb.encode(c, am, aan)
                 rows.append(dict(
                     sample=s["tag"], L=L, arm=arm, t=float(t),
@@ -209,9 +269,9 @@ def main() -> None:
                                 / np.linalg.norm(Zb[k])),
                     ld1_drift=ld1_drift,
                     **{f"n_{a.lower()}": int((aan == AA_INDEX[a]).sum())
-                       for a in ("TRP", "CYS", "SER", "GLU", "ALA")},
+                       for a in AA3},
                 ))
-                if arm in ("transport", "focus"):
+                if arm in ("transport", "transport_aware", "focus"):
                     for i, a, b in plan_a:
                         perres.append(dict(
                             sample=s["tag"], arm=arm, t=float(t), resi=int(i),
@@ -219,7 +279,26 @@ def main() -> None:
                             hit=bool(aan[i] == b), gap=dmap[i][1],
                             clashes=clash_count(c, am, int(i)),
                             crowd=knob.crowding(X[:, 1, :], int(i)),
-                            min_nb=knob.min_neighbour_dist(c, am, int(i))))
+                            min_nb=knob.min_neighbour_dist(c, am, int(i)),
+                            ss3=(str(ss3[i]) if ss3 is not None else None),
+                            bur=(int(knob.burial_tercile(rsa)[i])
+                                 if rsa is not None else None),
+                            # natural fit of the NEW type here, minus the fit
+                            # of the type that was there: positive means the
+                            # edit put a residue somewhere it belongs
+                            pmi_new=(scorer(int(i), b) if scorer else np.nan),
+                            pmi_old=(scorer(int(i), a) if scorer else np.nan),
+                            # "the backbone is held fixed" is true only of CA:
+                            # N, C and O are decoded from z and do move, so
+                            # the application must measure that rather than
+                            # inherit the chi1 script's assurance.
+                            bb_shift=backbone_shift(dec["coords_ang"][0], c,
+                                                    int(i)),
+                            # a clash COUNT at 2.5 A hides a 1.2 A overlap;
+                            # real structures contain no sub-1.5 A contacts at
+                            # all, so the severity needs its own columns
+                            worst_nb=knob.min_neighbour_dist(c, am, int(i)),
+                            cacb=knob.cacb_length(c, am, int(i))))
 
     df = pd.DataFrame(rows)
     args.out.mkdir(parents=True, exist_ok=True)
