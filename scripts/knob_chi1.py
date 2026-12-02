@@ -136,6 +136,16 @@ def main() -> None:
     ap.add_argument("--frames", nargs="+", default=["canon", "raw"])
     ap.add_argument("--max-samples", type=int, default=0,
                     help="0 = use the whole bank")
+    ap.add_argument("--only", default="both", choices=["both", "gen", "real"],
+                    help="measure one population only, so the generated and "
+                         "real halves can run as separate processes -- they "
+                         "share no state, and the real half does not need the "
+                         "sample bank to exist yet")
+    ap.add_argument("--parquet", type=Path, default=None,
+                    help="where to write the measurements; defaults to "
+                         "results/knob_chi1.parquet. Set it when running "
+                         "halves separately, then report with "
+                         "scripts/knob_report.py")
     ap.add_argument("--out", type=Path, default=Path("results"))
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
@@ -154,7 +164,8 @@ def main() -> None:
     t0 = time.time()
 
     # --------------------------------------------------------------- generated
-    bank = knob.load_bank(args.bank) if args.bank.exists() else []
+    bank = (knob.load_bank(args.bank)
+            if args.bank.exists() and args.only in ("both", "gen") else [])
     if args.max_samples:
         bank = bank[: args.max_samples]
     print(f"\n=== generated: {len(bank)} LD1 samples, "
@@ -201,7 +212,9 @@ def main() -> None:
                   f"{time.time() - t0:.0f}s", flush=True)
 
     # -------------------------------------------------------------------- real
-    paths = sorted(args.structures.glob("*.pdb"))[args.skip: args.skip + 4 * args.real_proteins]
+    paths = ([] if args.only == "gen" else
+             sorted(args.structures.glob("*.pdb"))[
+                 args.skip: args.skip + 4 * args.real_proteins])
     train_pids = set(train.pid)
     print(f"\n=== real: up to {args.real_proteins} held-out structures ===",
           flush=True)
@@ -254,7 +267,10 @@ def main() -> None:
     df["hit"] = df.new_state == df.target
     df["clash"] = df.clashes > 0
     args.out.mkdir(parents=True, exist_ok=True)
-    df.to_parquet(args.out / "knob_chi1.parquet", index=False)
+    out_pq = args.parquet or (args.out / "knob_chi1.parquet")
+    out_pq.parent.mkdir(parents=True, exist_ok=True)
+    df.to_parquet(out_pq, index=False)
+    print(f"wrote {out_pq}")
 
     n_res = df.groupby(["population", "sample", "resi"]).ngroups
     print(f"\n{len(df):,} measurements | {n_res:,} residues | "

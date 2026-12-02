@@ -227,6 +227,82 @@ def test_model(pdb: Path, ckpt: Path) -> None:
     check("chi1 MAE < 5 deg", r.chi1_err.mean() < 5.0, f"{r.chi1_err.mean():.2f} deg")
 
 
+def test_knob() -> None:
+    """Guards on the steering machinery, each for a bug that actually happened."""
+    import numpy as np
+    import pandas as pd
+    from laprot import knob
+    from laprot.constants import AA3
+    from laprot.features import chi_angles
+
+    print("\nknob (latent steering)")
+
+    # chi_angles silently returned ALL-NaN when `resname` was a Python list,
+    # because the comparison inside is vectorised and `list == str` is the
+    # scalar False. That is a wrong answer dressed as a side-chain-free
+    # protein, so both the list case and the length check are pinned here.
+    X = np.zeros((3, 37, 3))
+    X[:, 0] = [0, 0, 0]; X[:, 1] = [1.5, 0, 0]
+    X[:, 3] = [2.0, 1.4, 0]; X[:, 5] = [3.4, 1.4, 0.5]
+    M = np.zeros((3, 37), bool); M[:, [0, 1, 3, 5]] = True
+    as_list = chi_angles(X, M, ["LEU", "LEU", "LEU"])
+    as_arr = chi_angles(X, M, np.array(["LEU", "LEU", "LEU"], dtype=object))
+    check("chi_angles accepts a list (no silent all-NaN)",
+          np.allclose(as_list, as_arr, equal_nan=True)
+          and not np.isnan(as_list[:, 0]).all(),
+          f"chi1 = {as_list[0, 0]:.1f} deg")
+    try:
+        chi_angles(X, M, ["LEU", "LEU"])
+        ok = False
+    except AssertionError:
+        ok = True
+    check("chi_angles rejects a length mismatch", ok)
+
+    # A direction must be unit length and its dose unit positive, else "dose"
+    # is not a number of source-cloud standard deviations and the curves of
+    # different residue types are not comparable.
+    rng = np.random.default_rng(0)
+    Z = np.vstack([rng.normal(size=(200, 8)), rng.normal(size=(200, 8)) + 2.0])
+    st = np.array(["m"] * 200 + ["t"] * 200)
+    d, sd = knob.state_direction(Z, st, "m", "t")
+    check("state_direction is unit length", abs(np.linalg.norm(d) - 1) < 1e-9)
+    check("dose unit > 0", sd > 0, f"{sd:.3f}")
+    check("direction points from source to target",
+          float((Z[st == "t"].mean(0) - Z[st == "m"].mean(0)) @ d) > 0)
+
+    # The transport plan must only ever move surplus into deficit, and must
+    # not move a residue twice -- a double-booked residue would be counted as
+    # two successful edits while only one could land.
+    nat = np.full(20, 0.05)
+    aa = np.array([0] * 60 + [1] * 40)
+    mu = {a: rng.normal(size=8) for a in AA3}
+    el = np.ones(100, bool)
+    plan = knob.transport_plan(aa, nat, mu, el, np.random.default_rng(1))
+    idx = [i for i, _, _ in plan]
+    check("transport plan edits each residue at most once",
+          len(idx) == len(set(idx)), f"{len(plan)} edits")
+    check("transport plan never targets the source type",
+          all(a != b for _, a, b in plan))
+    check("transport plan only drains surplus types",
+          all(aa[i] == a for i, a, _ in plan))
+    floor = knob.plan_floor(aa, nat, mu, el)
+    check("plan floor is below the starting TVD",
+          floor < knob.tvd(aa, nat), f"floor {floor:.4f} vs {knob.tvd(aa, nat):.4f}")
+
+    # `pick` exists to remove a positional confound; if both strategies gave
+    # the same residues the option would be a lie.
+    p_first = knob.transport_plan(aa, nat, mu, el, np.random.default_rng(1), "first")
+    check("pick=random differs from pick=first",
+          [i for i, _, _ in p_first] != idx)
+
+    # Statistics helpers: a z of zero for identical rates, and a CI that
+    # brackets the mean.
+    check("two_prop_z is 0 for equal rates",
+          abs(knob.two_prop_z(50, 100, 50, 100)) < 1e-12)
+    lo, hi = knob.boot_ci(np.r_[np.ones(80), np.zeros(20)])
+    check("boot_ci brackets the mean", lo < 0.8 < hi, f"[{lo:.3f}, {hi:.3f}]")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", action="store_true", help="also test the checkpoint")
@@ -240,6 +316,7 @@ def main() -> None:
     test_sidechain_slots()
     test_circular()
     test_rotations()
+    test_knob()
     if pdb is None:
         print("\n[SKIP] no structures in data/structures; run build_dataset.py first")
     else:
