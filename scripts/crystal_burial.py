@@ -126,13 +126,29 @@ def main() -> None:
     for target, data in (("buried", df), ("ss3", df), ("rotamer", rot)):
         print(f"\n--- {target}  [{len(data):,} residues]")
         for label, spec, model in rung:
-            t = probe_classify(data, target, [spec], permute=False, model=model)
+            # Two nulls: the global shuffle (selectivity) and the shuffle
+            # stratified within residue type (a propensity baseline with a
+            # construction floor). See laprot.probes.permutation_floor for why
+            # the second one cannot be read as a selectivity.
+            t = probe_classify(data, target, [spec], permute=True, model=model,
+                               permute_within="aa3")
             r = t[t.spec == spec].iloc[0]
             maj = data[target].value_counts(normalize=True).max()
             out.append(dict(target=target, readout=label, spec=spec, model=model,
                             n_rows=len(data), accuracy=float(r.accuracy),
-                            macro_f1=float(r.macro_f1), majority=float(maj)))
-            print(f"  {label:28s} acc {r.accuracy:.4f}  (majority {maj:.4f})")
+                            macro_f1=float(r.macro_f1), majority=float(maj),
+                            null_accuracy=float(r.null_accuracy),
+                            null_floor=float(r.null_floor),
+                            selectivity=float(r.accuracy - r.null_accuracy),
+                            null_accuracy_within=float(r.null_accuracy_within),
+                            null_within_floor=float(r.null_within_floor),
+                            over_propensity=float(r.accuracy
+                                                  - r.null_accuracy_within)))
+            print(f"  {label:28s} acc {r.accuracy:.4f}  null {r.null_accuracy:.4f}"
+                  f"  selectivity {r.accuracy - r.null_accuracy:+.4f}"
+                  f" | within-type {r.null_accuracy_within:.4f}"
+                  f" (floor {r.null_within_floor:.3f})"
+                  f" -> {r.accuracy - r.null_accuracy_within:+.4f}")
 
     res = pd.DataFrame(out)
     res.to_csv(args.out / "crystal_ladder.csv", index=False)

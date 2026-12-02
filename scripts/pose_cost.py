@@ -79,12 +79,28 @@ def bits_decomposition(df: pd.DataFrame, sigma: np.ndarray) -> dict:
     """Split the code's Gaussian-channel bits into content bits and pose bits.
 
     Treating pose as channel noise:
-        total   = 0.5 log2 det(Sb + Sw + Sp) / det(Sp)
-        pose    = 0.5 log2 det(     Sw + Sp) / det(Sp)
-        content = total - pose
+        total        = 0.5 log2 det(Sb + Sw + Sp) / det(Sp)
+        pose alone   = 0.5 log2 det(     Sw + Sp) / det(Sp)
+        content alone= 0.5 log2 det(Sb      + Sp) / det(Sp)
+        content      = total - pose alone
+
+    The two "alone" terms SUM TO MORE THAN THE TOTAL, and the excess is the
+    overlap: bits that either factor explains equally well. Section 1b reports
+    all three ways of assigning it -- all to pose, all to content, and evenly
+    (the Shapley value, which for two players is just half each) -- because
+    they answer different questions and the choice is not forced by the data.
+    The quantity the report leans on is `bits_content`, the pose-blind budget,
+    since it is one of the two directly measured terms.
     where Sb is the between-residue covariance of the orientation-averaged
     latent, Sw the mean within-residue covariance across orientations, and Sp
     the posterior (encoder) noise covariance.
+
+    Sp IS diag(E[sigma^2]), NOT diag((E sigma)^2). An earlier version of this
+    function squared the mean posterior scale, which by Jensen understates the
+    noise power -- by up to 3.3x in some dimensions here -- and therefore
+    inflates every bit figure. Corrected, the total falls from 15.27 to 12.41
+    bits and the pose share from 63.7% to 58.7%; the conclusion (pose takes
+    the larger share of the code) is unchanged, but the numbers were wrong.
 
     Sb has a known upward bias: each residue's "content" is estimated from a
     finite number of orientations, so the orientation mean carries its own
@@ -113,6 +129,8 @@ def bits_decomposition(df: pd.DataFrame, sigma: np.ndarray) -> dict:
         return tot, ps
 
     total, pose = split(Sb)
+    content_alone = 0.5 * (logdet(Sb + Sp) - logdet(Sp)) / np.log(2)
+    overlap = pose + content_alone - total
     # de-bias Sb by the orientation mean's own sampling covariance
     reps = int(df.groupby(["pid", "resi"], sort=False).size().median())
     Sb_c = Sb - Sw / max(reps, 1)
@@ -120,7 +138,13 @@ def bits_decomposition(df: pd.DataFrame, sigma: np.ndarray) -> dict:
     return dict(
         n_residues=len(per_res_mean), n_res_for_Sw=n,
         bits_total=total, bits_pose=pose, bits_content=total - pose,
+        bits_content_alone=content_alone, bits_overlap=overlap,
+        overlap_frac=overlap / total,
         pose_bit_frac=pose / total,
+        content_first_pose=total - content_alone,
+        content_first_pose_frac=(total - content_alone) / total,
+        shapley_pose=pose - overlap / 2,
+        shapley_pose_frac=(pose - overlap / 2) / total,
         bits_total_debiased=corrected[0],
         pose_bit_frac_debiased=corrected[1] / corrected[0],
         pose_trace_frac=float(np.trace(Sw) / np.trace(Sb + Sw)),
@@ -171,8 +195,9 @@ def main() -> None:
     ap.add_argument("--reps", type=int, default=16, help="random orientations each")
     ap.add_argument("--out", type=Path, default=Path("results"))
     ap.add_argument("--capacity", type=Path,
-                    default=Path("results/latent_capacity.csv"),
-                    help="source of the per-dimension posterior scales")
+                    default=Path("results/channel_capacity.csv"),
+                    help="source of the per-dimension posterior noise power "
+                         "(rms_sigma = sqrt(E[sigma^2]); written by audit.py)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--reuse", action="store_true",
                     help="load pose_cost.parquet instead of re-encoding every "
@@ -182,8 +207,14 @@ def main() -> None:
     args.out.mkdir(parents=True, exist_ok=True)
 
     cap = pd.read_csv(args.capacity).sort_values("dim")
-    sigma = cap.mean_sigma.to_numpy()
-    print(f"posterior scales from latent_capacity.csv: {np.round(sigma, 3)}")
+    if "rms_sigma" not in cap.columns:
+        sys.exit(f"{args.capacity} has no rms_sigma column; run "
+                 "scripts/audit.py first (Sp needs E[sigma^2], not (E sigma)^2)")
+    sigma = cap.rms_sigma.to_numpy()
+    print(f"posterior noise sqrt(E[sigma^2]) from {args.capacity.name}: "
+          f"{np.round(sigma, 3)}")
+    print(f"  (E[sigma] would be {np.round(cap.mean_sigma.to_numpy(), 3)} -- "
+          "the wrong quantity, see bits_decomposition)")
 
     if args.reuse:
         df = pd.read_parquet(args.out / "pose_cost.parquet")
@@ -221,6 +252,19 @@ def main() -> None:
     print(f"  content            : {bd['bits_content']:.2f}")
     print(f"  POSE (nuisance)    : {bd['bits_pose']:.2f}  "
           f"({bd['pose_bit_frac']:.1%} of the code)")
+    print("\nthe overlap, and the three ways to assign it:")
+    print(f"  pose alone    {bd['bits_pose']:6.2f} | content alone "
+          f"{bd['bits_content_alone']:6.2f} | total {bd['bits_total']:6.2f}"
+          f"  => overlap {bd['bits_overlap']:5.2f} bits "
+          f"({bd['overlap_frac']:.1%} of the channel)")
+    print(f"  all to pose    : pose {bd['bits_pose']:6.2f}  content "
+          f"{bd['bits_content']:6.2f}  pose share {bd['pose_bit_frac']:.1%}")
+    print(f"  all to content : pose {bd['content_first_pose']:6.2f}  content "
+          f"{bd['bits_content_alone']:6.2f}  pose share "
+          f"{bd['content_first_pose_frac']:.1%}")
+    print(f"  split evenly   : pose {bd['shapley_pose']:6.2f}  content "
+          f"{bd['bits_total'] - bd['shapley_pose']:6.2f}  pose share "
+          f"{bd['shapley_pose_frac']:.1%}")
     print(f"pose share of variance (trace): {bd['pose_trace_frac']:.1%}")
     print(f"pose share with Sb de-biased  : {bd['pose_bit_frac_debiased']:.1%}"
           "  (the orientation mean's own sampling noise sits in Sb as content,"

@@ -49,3 +49,25 @@ def angle_error(pred_deg, true_deg, period: float = 360.0) -> np.ndarray:
 def mae(pred_deg, true_deg, period: float = 360.0) -> float:
     """Mean absolute angular error in degrees, ignoring NaN."""
     return float(np.nanmean(np.abs(angle_error(pred_deg, true_deg, period))))
+
+
+def best_constant_mae(deg, period: float = 360.0,
+                      step: float = 0.5) -> tuple[float, float]:
+    """The best constant predictor under MAE, by grid search. Returns (angle, MAE).
+
+    THE CIRCULAR MEAN IS THE WRONG BASELINE FOR MAE. It minimises squared
+    chordal error (the sin/cos least-squares target the probes are fitted on),
+    not mean absolute wrapped error -- the circular analogue of the fact that
+    the arithmetic mean minimises MSE while the median minimises MAE. On a
+    skewed, multimodal distribution like chi1 the two differ by several
+    degrees, and the circular mean is always the LOOSER bar.
+
+    Any probe scored in MAE has to be compared against this, otherwise the
+    "trivial baseline" it beats is not the trivial baseline.
+    """
+    a = np.asarray(deg, dtype=float)
+    a = a[~np.isnan(a)]
+    grid = np.arange(-period / 2, period / 2, step)
+    err = np.array([np.abs(angle_error(g, a, period)).mean() for g in grid])
+    k = int(err.argmin())
+    return float(grid[k]), float(err[k])

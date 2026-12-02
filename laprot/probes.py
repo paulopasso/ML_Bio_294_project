@@ -130,13 +130,83 @@ def _make_clf(model: str):
     raise KeyError(model)
 
 
+def _shuffle(y: np.ndarray, rng, strata: np.ndarray | None) -> np.ndarray:
+    """Label shuffle for the probe's null; within strata when given.
+
+    The GLOBAL shuffle (strata=None) is the usual permutation null, and for a
+    probe whose features encode residue identity it is too easy to beat: it
+    destroys the residue-type propensity that a trivial lookup table already
+    exploits, so even an uninformative latent clears it.
+
+    The stratified shuffle keeps each residue type's label distribution intact
+    and only scrambles WHICH residue of that type gets which label, so a probe
+    that scores above it is using something beyond residue-type propensity.
+    It is NOT interchangeable with the global shuffle, and it has a floor that
+    has to be reported with it -- see `permutation_floor`.
+    """
+    if strata is None:
+        return rng.permutation(y)
+    out = y.copy()
+    for v in np.unique(strata):
+        m = strata == v
+        out[m] = rng.permutation(y[m])
+    return out
+
+
+def permutation_floor(y, strata=None) -> float:
+    """Fraction of labels a permutation leaves CORRECT by construction.
+
+    THIS IS WHY A STRATIFIED NULL CANNOT BE READ AS SELECTIVITY ON ITS OWN. A
+    permutation that preserves a stratum's label marginal also leaves
+    sum_k p_k^2 of that stratum's labels sitting on the same rows. For a
+    binary label that is strongly skewed inside the stratum -- ILE is ~90%
+    buried -- that is most of them: the within-residue-type floor for `buried`
+    is 0.59 against a global floor of 0.50. A null model fitted on those
+    labels can then score far above majority class on the TRUE labels without
+    any residue-level signal at all, purely through the type-propensity
+    channel the shuffle deliberately preserved.
+
+    So a stratified null is a PROPENSITY BASELINE (what does the probe add
+    over knowing each type's label distribution?), not a control task, and
+    `accuracy - null` against it is not a selectivity. Both nulls are reported
+    for every rung, each with its floor.
+    """
+    ser = pd.Series(y)
+    if strata is None:
+        p = ser.value_counts(normalize=True).to_numpy()
+        return float((p ** 2).sum())
+    tot, n = 0.0, 0
+    for _, g in ser.groupby(np.asarray(strata), sort=False):
+        p = g.value_counts(normalize=True).to_numpy()
+        tot += float((p ** 2).sum()) * len(g)
+        n += len(g)
+    return float(tot / max(n, 1))
+
+
 def probe_classify(df, target, specs, n_splits=5, seed=0, permute=True,
-                   model: str = "linear") -> pd.DataFrame:
+                   model: str = "linear",
+                   permute_within: str | None = None) -> pd.DataFrame:
     """Out-of-fold accuracy and macro-F1 for each feature set on shared rows.
 
     `model="gbm"` swaps the linear readout for gradient boosting, which turns
     the probe into a test of whether information is present at all rather than
     whether it is linearly arranged.
+
+    `permute=True` fits shuffled-label models per fold and reports their
+    out-of-fold accuracy. Boosted probes need this -- Hewitt & Liang's MLP
+    scores 97.3 on POS against 92.8 on random labels, so an unselective probe
+    looks strong. Two nulls come back, because they answer different questions
+    and conflating them is a trap (see `permutation_floor`):
+
+      null_accuracy         global shuffle. Selectivity in the usual sense is
+                            `accuracy - null_accuracy`.
+      null_accuracy_within  shuffle stratified by `permute_within` (`"aa3"`).
+                            A propensity baseline, not a selectivity: it keeps
+                            each residue type's label distribution, so part of
+                            it is guaranteed by construction.
+
+    Each is reported with its floor (`null_floor`, `null_within_floor`), the
+    fraction of labels the corresponding permutation leaves in place.
     """
     keep = _common_rows(df, specs, target)
     d = df.loc[keep]
@@ -144,30 +214,47 @@ def probe_classify(df, target, specs, n_splits=5, seed=0, permute=True,
     groups = d.pid.to_numpy()
     folds = list(GroupKFold(n_splits=min(n_splits, d.pid.nunique())).split(d, y, groups))
 
+    if permute_within is not None and permute_within == target:
+        raise ValueError("stratifying the null by the target is degenerate")
+    strata = d[permute_within].to_numpy() if permute_within else None
+
     maj = pd.Series(y).value_counts(normalize=True).iloc[0]
+    floor = permutation_floor(y) if permute else np.nan
+    floor_w = (permutation_floor(y, strata) if permute and strata is not None
+               else np.nan)
+    base = dict(null_within_col=permute_within or "",
+                null_floor=floor, null_within_floor=floor_w)
     out = [dict(spec="majority-class", n_features=0, accuracy=maj,
                 macro_f1=f1_score(y, np.full_like(y, pd.Series(y).mode()[0]),
-                                  average="macro", zero_division=0), null_accuracy=np.nan)]
+                                  average="macro", zero_division=0),
+                null_accuracy=np.nan, null_accuracy_within=np.nan, **base)]
 
     rng = np.random.default_rng(seed)
     for spec in specs:
         X, names = design_matrix(d, spec)
         pred = np.empty_like(y)
         pred_null = np.empty_like(y)
+        pred_null_w = np.empty_like(y)
         for tr, te in folds:
             sc = StandardScaler().fit(X[tr])
+            A, B = sc.transform(X[tr]), sc.transform(X[te])
             clf = _make_clf(model)
-            clf.fit(sc.transform(X[tr]), y[tr])
-            pred[te] = clf.predict(sc.transform(X[te]))
+            clf.fit(A, y[tr])
+            pred[te] = clf.predict(B)
             if permute:
-                clf_n = _make_clf(model)
-                clf_n.fit(sc.transform(X[tr]), rng.permutation(y[tr]))
-                pred_null[te] = clf_n.predict(sc.transform(X[te]))
+                pred_null[te] = _make_clf(model).fit(
+                    A, _shuffle(y[tr], rng, None)).predict(B)
+                if strata is not None:
+                    pred_null_w[te] = _make_clf(model).fit(
+                        A, _shuffle(y[tr], rng, strata[tr])).predict(B)
         out.append(dict(
             spec=spec, n_features=len(names),
             accuracy=float((pred == y).mean()),
             macro_f1=float(f1_score(y, pred, average="macro", zero_division=0)),
-            null_accuracy=float((pred_null == y).mean()) if permute else np.nan))
+            null_accuracy=float((pred_null == y).mean()) if permute else np.nan,
+            null_accuracy_within=(float((pred_null_w == y).mean())
+                                  if permute and strata is not None else np.nan),
+            **base))
     res = pd.DataFrame(out)
     res.attrs["n_rows"] = int(keep.sum())
     res.attrs["n_proteins"] = int(d.pid.nunique())

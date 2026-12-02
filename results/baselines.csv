@@ -1,6 +1,11 @@
-target,baseline,value
-ss3,frequency-matched chance,0.35623514310270704
-ss3,majority class ('H'),0.41643630329919695
-chi1,global circular mean,59.12442542702402
-chi1,modal rotamer per residue type,43.307849183333666
-rotamer,majority class,0.5664714528677959
+target,population,baseline,value,n_rows,constant_deg
+ss3,all labelled,frequency-matched chance,0.35623514310270704,,
+ss3,all labelled,majority class ('H'),0.41643630329919695,,
+chi1,all labelled,global circular mean,59.12442542702402,519772.0,-86.25225973256676
+chi1,all labelled,BEST constant (MAE-optimal),54.043066822415284,519772.0,-68.0
+chi1,all labelled,modal rotamer per residue type,43.307849183333666,519772.0,
+rotamer,all labelled,majority class,0.5664714528677959,519772.0,
+chi1,free-chi1 types,global circular mean,59.87617749176682,493686.0,-92.56785162590535
+chi1,free-chi1 types,BEST constant (MAE-optimal),53.15376272260291,493686.0,-69.0
+chi1,free-chi1 types,modal rotamer per residue type,44.155401147559054,493686.0,
+rotamer,free-chi1 types,majority class,0.5705245844524658,493686.0,

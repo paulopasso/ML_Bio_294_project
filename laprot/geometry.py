@@ -30,13 +30,22 @@ def latent_capacity(df: pd.DataFrame) -> pd.DataFrame:
     mu = df[LATENT_COLS].to_numpy(float)
     sigma = np.exp(df[SCALE_COLS].to_numpy(float))
     kl = 0.5 * (sigma ** 2 + mu ** 2 - 1.0 - 2.0 * np.log(sigma)).mean(0)
+    # rms_sigma is sqrt(E[sigma^2]), which is the NOISE POWER. mean_sigma is
+    # E[sigma], and Jensen makes it strictly smaller -- by up to 3.3x in
+    # squared terms on this model. Anything that treats the posterior as a
+    # noisy channel (pose_cost.py, the capacity column) has to use rms_sigma;
+    # mean_sigma is kept only because the published snr column is defined with
+    # it. See scripts/audit.py:channel_capacity.
+    rms = np.sqrt((sigma ** 2).mean(0))
     return pd.DataFrame(dict(
         dim=range(len(LATENT_COLS)),
         std_mu=mu.std(0),
         mean_sigma=sigma.mean(0),
+        rms_sigma=rms,
         snr=mu.std(0) / sigma.mean(0),
         kl_nats=kl,
         bits=kl / np.log(2),
+        capacity_bits=0.5 * np.log2(1.0 + mu.var(0) / rms ** 2),
     ))
 
 

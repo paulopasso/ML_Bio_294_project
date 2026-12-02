@@ -16,3 +16,6 @@ results/crystal_residues.parquet
 
 # the explainer write-up: published as an artifact, not part of the repo
 paper.html
+
+# local scratch findings, deliberately untracked
+NOTES-local.md

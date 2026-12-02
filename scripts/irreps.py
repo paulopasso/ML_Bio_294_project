@@ -9,15 +9,33 @@ answers yes.
    report how much of the variation it explains. If that is low, z is only
    approximately equivariant and no exact irrep decomposition exists.
 
-2. **Which irreps?** The decoder pullback metric transforms by conjugation,
-   M -> rho(R) M rho(R)^T, so its average over uniformly random orientations
-   commutes with rho. By Schur's lemma the orientation-averaged metric is then
-   scalar on each irrep block: an l=0 block contributes one eigenvalue, an l=1
-   block contributes three EQUAL eigenvalues. Degeneracies in the averaged
-   spectrum therefore read the decomposition off directly.
+   What is fitted is the best AFFINE map -- the design matrix is [z0, 1], so
+   rho absorbs a constant offset. That is deliberate and conservative: an
+   affine map is strictly more expressive than a linear one, so a low R^2 here
+   rules out a linear representation a fortiori. But the reported R^2 is not
+   the linear-map R^2, and the two should not be quoted as the same thing.
 
-   With a + 3b = 8 the only options are 8 scalars, 5 scalars + 1 vector, or
-   2 scalars + 2 vectors.
+2. **Which irreps?** The decoder pullback metric is a metric, so it transforms
+   by the INVERSE TRANSPOSE: M -> rho(R)^-T M rho(R)^-1. That equals the
+   conjugation rho M rho^T only when rho is ORTHOGONAL, and nothing here
+   forces it to be -- a representation similar to an orthogonal one by a
+   non-orthogonal change of basis is still a representation, and would break
+   the eigenvalue degeneracy while remaining perfectly equivariant. So this
+   test carries a hidden premise, and it is stated rather than hidden:
+
+       IF rho(R) is orthogonal, THEN the orientation-averaged metric commutes
+       with rho, and by Schur's lemma it is scalar on each irrep block: an
+       l=0 block contributes one eigenvalue, an l=1 block contributes three
+       EQUAL eigenvalues.
+
+   Degeneracies in the averaged spectrum then read the decomposition off
+   directly. With a + 3b = 8 the only options are 8 scalars, 5 scalars + 1
+   vector, or 2 scalars + 2 vectors.
+
+   Test 1 does not need the premise: it rules out ANY linear (indeed any
+   affine) rho, orthogonal or not, and that alone settles the question this
+   script was written to answer. Test 2 is corroboration, conditional on the
+   premise above.
 
     python scripts/irreps.py --proteins 4 --per-protein 2 --rotations 48
 """
@@ -65,6 +83,8 @@ def main() -> None:
         aa = np.array([AA_INDEX[r] for r in st["resname"]])
         X, M = np.nan_to_num(st["coords"]), st["mask"]
         z0 = ae.encode(X, M, aa, st["resseq"])["mean"]
+        # [z0, 1] makes this the best AFFINE map, not the best linear one;
+        # see the docstring. Conservative in the direction that matters.
         A = np.hstack([z0, np.ones((L, 1))])
         picks = rng.choice(np.flatnonzero(M[:, :4].all(1)),
                            size=args.per_protein, replace=False)

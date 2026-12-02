@@ -109,6 +109,33 @@ def test_circular() -> None:
     check("180-periodic error",
           abs(angle_error(10.0, 170.0, 180.0) - 20.0) < 1e-9)
 
+    # best_constant_mae underwrites every "the probe beats the trivial
+    # baseline" claim in sections 3, 3b and 3c, so it gets a regression test.
+    # Two properties: it is never worse than the circular mean under MAE (the
+    # circular mean minimises squared chordal error instead), and on a
+    # symmetric unimodal sample the two agree.
+    from laprot.circular import best_constant_mae, circ_mean
+    rng = np.random.default_rng(0)
+    sym = circ_mean(rng.normal(40.0, 20.0, 20000))
+    bc_sym, mae_sym = best_constant_mae(rng.normal(40.0, 20.0, 20000))
+    check("best constant == circular mean when symmetric and unimodal",
+          abs(angle_error(bc_sym, sym)) < 2.0,
+          f"best {bc_sym:+.1f} vs circular mean {sym:+.1f} deg")
+    # a skewed trimodal mixture, the shape chi1 actually has
+    skew = np.concatenate([rng.normal(-65, 12, 12000), rng.normal(180, 15, 6000),
+                           rng.normal(60, 12, 2000)])
+    cm = circ_mean(skew)
+    bc, bc_mae = best_constant_mae(skew)
+    cm_mae = float(np.abs(angle_error(cm, skew)).mean())
+    check("best constant beats the circular mean under MAE when skewed",
+          bc_mae <= cm_mae + 1e-9,
+          f"best {bc_mae:.2f} deg at {bc:+.1f} vs circular mean {cm_mae:.2f} "
+          f"deg at {cm:+.1f}")
+    # and it really is the grid minimum: no nearby constant does better
+    probe = min(float(np.abs(angle_error(bc + d, skew)).mean())
+                for d in (-4.0, -2.0, 2.0, 4.0))
+    check("best constant is a true minimum", bc_mae <= probe + 1e-9)
+
 
 def test_rotations() -> None:
     """Random orientations must actually be uniform.
