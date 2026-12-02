@@ -1,0 +1,60 @@
+6 seeds, 4230 train / 1395 test residues (grouped by protein)
+
+=== held-out score (fraction of the predict-the-mean baseline; lower is better) ===
+  raw  | cond=none   0.7500 +/- 0.0023   steps_to_95pct 333
+  raw  | cond=R      0.7185 +/- 0.0021   steps_to_95pct 467
+  raw  | cond=Rshuf   0.7579 +/- 0.0018   steps_to_95pct 300
+  raw  | cond=Rbil   0.7342 +/- 0.0030   steps_to_95pct 500
+  can  | cond=none   0.6896 +/- 0.0023   steps_to_95pct 2350
+  can  | cond=R      0.6986 +/- 0.0021   steps_to_95pct 2183
+  can  | cond=Rshuf   0.6988 +/- 0.0024   steps_to_95pct 2217
+  can  | cond=Rbil   0.7172 +/- 0.0026   steps_to_95pct 1467
+
+=== generation quality: energy distance between generated and held-out samples ===
+  (a proper metric, zero only if the distributions match; within-space)
+  raw  | cond=none   0.0103 +/- 0.0039
+  raw  | cond=R      0.0102 +/- 0.0036
+  raw  | cond=Rshuf   0.0105 +/- 0.0037
+  raw  | cond=Rbil   0.0103 +/- 0.0026
+  can  | cond=none   0.0112 +/- 0.0021
+  can  | cond=R      0.0101 +/- 0.0015
+  can  | cond=Rshuf   0.0097 +/- 0.0015
+  can  | cond=Rbil   0.0110 +/- 0.0024
+  gain from R, raw: +0.0001 [-0.0006, +0.0008]
+  gain from R, can: +0.0011 [-0.0008, +0.0031]
+
+  NOTE on steps_to_95pct: it is measured against EACH run's own best score,
+  so a smaller number is not 'easier to learn'. The raw arms plateau early
+  BECAUSE they have less extractable signal; read it with the score, never alone.
+
+=== PRIMARY: how much does knowing the frame R help? (within-space, so units cancel) ===
+  dR(raw) = +0.0315  [+0.0301, +0.0326]  t=+44.00 p=0.0000   TOST p(|d|<0.01)=1.0000
+  dR(can) = -0.0090  [-0.0105, -0.0074]  t=-9.88 p=0.0002   TOST p(|d|<0.01)=0.1580
+
+=== CONTROL: the same 9 inputs, but other residues' frames ===
+  dR_shuffled(raw) = -0.0079  [-0.0093, -0.0065]  TOST p(|d|<0.01)=0.0244
+  dR_shuffled(can) = -0.0092  [-0.0113, -0.0072]  TOST p(|d|<0.01)=0.2521
+  Near zero or negative means the real gain is about the FRAME, not input width.
+
+=== THE HEADLINE: dR(raw) - dR(can) ===
+  +0.0405  [+0.0386, +0.0425]  t=+35.78 p=0.0000   TOST p(|d|<0.01)=1.0000
+  > 0 means the raw code needs the frame more than the canonical one does,
+    i.e. frame entanglement is a real burden on the generator.
+
+=== COUNTERARGUMENT: is the raw penalty intrinsic, or just a missing inductive bias? ===
+  Handing the model the x (x) R interaction explicitly is the fairest
+  possible chance for the raw space: if that closes the gap, canonicalisation
+  is a convenience, not an information bottleneck.
+  raw: bilinear features gain -0.0156 [-0.0168, -0.0146] over plain R
+  can: bilinear features gain -0.0186 [-0.0201, -0.0172] over plain R
+  REMAINING GAP score(raw|Rbil) - score(can|none) = +0.0446  [+0.0426, +0.0466]  TOST p(|d|<0.01)=1.0000
+
+=== SECONDARY (cross-space, interpret with care) ===
+  score(raw|R) - score(can|none) = +0.0289  [+0.0273, +0.0305]
+  These are different target spaces. Whitening equalises scale and the
+  trivial baseline, but not higher-order structure, so this is suggestive only.
+
+=== counterargument checks ===
+      check  seed  raw+R->can  can+R->raw  raw_neighbour_r2  raw_n  can_neighbour_r2  can_n  window
+information     0      0.5126      0.5595               NaN    NaN               NaN    NaN     NaN
+  neighbour     0         NaN         NaN           -0.0051  574.0           -0.0025  574.0     4.0

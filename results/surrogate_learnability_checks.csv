@@ -1,0 +1,3 @@
+check,seed,raw+R->can,can+R->raw,raw_neighbour_r2,raw_n,can_neighbour_r2,can_n,window
+information,0,0.5126,0.5595,,,,,
+neighbour,0,,,-0.0051,574.0000,-0.0025,574.0000,4.0000
