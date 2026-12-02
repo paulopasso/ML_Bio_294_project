@@ -68,7 +68,7 @@ def source_spread(train, key, u, cols=knob.RAW) -> float:
 
 def steer_residue(kb, fm, train, dirs_can, dirs_raw, rng, arms, doses,
                   z_raw, ca_nm, X, mask, aa, i, resnames, rot0, tags,
-                  resseq=None) -> list[dict]:
+                  resseq=None, sh_dirs=None) -> list[dict]:
     """Every arm x transition x dose for one residue."""
     rows: list[dict] = []
     res = resnames[i]
@@ -96,19 +96,41 @@ def steer_residue(kb, fm, train, dirs_can, dirs_raw, rng, arms, doses,
             plan.append(("canon", zc, cac, d_can, sd_can))
 
         for arm, z0, ca, u, sd in plan:
-            rv = knob.rand_unit(rng)
-            for sub, vec in (("direction", u), ("random", rv)):
+            # Four nulls, not one. The isotropic random direction is the
+            # weakest of them and performs BELOW trivial rotamer resampling,
+            # because a large random latent edit destroys the side chain
+            # instead of reassigning its rotamer -- so it lands in no bin and
+            # is scored a miss. The informative nulls are:
+            #   shuffled  the identical estimator on within-type permuted
+            #             rotamer labels: carries no rotamer signal in
+            #             expectation but inherits the pooled covariance, so
+            #             it is ~2.6x the step along a direction twice as
+            #             aligned with the truth. This is the real floor.
+            #   reversed  the fitted direction, negated. Nothing about
+            #             magnitude, anisotropy or decoder priors predicts
+            #             what this does, and measured it is EXACTLY zero at
+            #             every dose while identity survives -- which is much
+            #             harder evidence of directional content than any
+            #             random contrast.
+            nulls = [("direction", u), ("random", knob.rand_unit(rng)),
+                     ("reversed", -u)]
+            if sh_dirs is not None and key in sh_dirs:
+                nulls.append(("shuffled", sh_dirs[key][0]))
+            for sub, vec in nulls:
                 dec, _ = kb.decode_doses(z0, ca, i, vec, sd, doses)
                 for k, dose in enumerate(doses):
                     c, am = dec["coords_ang"][k], dec["atom_mask"][k]
-                    chi = chi_angles(c, am, resnames)[i, 0]
+                    # Both scorings; see knob.score_chi1 for why measuring on
+                    # the original type alone auto-fails identity-changing
+                    # edits and so flatters the fitted arm.
+                    sc = knob.score_chi1(c, am, dec["aatype"][k], resnames,
+                                         i, key[2])
                     rows.append(dict(
                         **tags, resi=int(i), aa3=res,
                         transition=f"{key[1]}->{key[2]}", target=key[2],
-                        arm=arm, sarm=sub, dose=float(dose), sd=sd,
-                        chi1_new=float(chi),
-                        new_state=rotamer_state(np.array([chi]))[0],
-                        identity_ok=bool(dec["aatype"][k][i] == int(aa[i])),
+                        arm=arm, sarm=sub, dose=float(dose), sd=sd, **sc,
+                        src_state=rot0[i],
+                        well_dist=knob.rotamer_well_distance(sc["chi1_dec"]),
                         cacb=knob.cacb_length(c, am, int(i)),
                         clashes=knob.adjacent_clashes(c, am, int(i))))
     return rows
@@ -196,6 +218,9 @@ def main() -> None:
                     help="residues to edit simultaneously (0 = skip)")
     ap.add_argument("--lengths", nargs="+", type=int, default=[64, 100])
     ap.add_argument("--seed", type=int, default=7)
+    ap.add_argument("--shuffled-null", action="store_true", default=True)
+    ap.add_argument("--no-shuffled-null", dest="shuffled_null",
+                    action="store_false")
     ap.add_argument("--tag", default="")
     args = ap.parse_args()
 
@@ -206,7 +231,15 @@ def main() -> None:
     fm = knob.fit_frame_map(train, report=True)
     dirs_can = knob.fit_chi1_directions(train, knob.CAN)
     dirs_raw = knob.fit_chi1_directions(train, knob.RAW)
-    print(f"{len(dirs_can)} chi1 directions")
+    sh_dirs = (knob.shuffled_directions(train, knob.CAN, seed=args.seed)
+               if args.shuffled_null else None)
+    floor = knob.rotamer_prior_floor(
+        train, [(k[0], k[2]) for k in dirs_can])
+    print(f"{len(dirs_can)} chi1 directions; "
+          f"prior-resample floor P(target | type) = {floor:.3f}")
+    print("  that floor, not the random-direction null, is what a result has "
+          "to clear to be interesting: resampling a rotamer from its own "
+          "type's natural distribution already reaches the target that often.")
 
     kb = knob.Knob(Autoencoder(args.ckpt))
     rng = np.random.default_rng(args.seed)
@@ -242,7 +275,8 @@ def main() -> None:
                     break
                 rows += steer_residue(
                     kb, fm, train, dirs_can, dirs_raw, rng, args.arms, doses,
-                    z_ld1, ca_nm, X, mask, aa, int(i), resnames, rot0, tags)
+                    z_ld1, ca_nm, X, mask, aa, int(i), resnames, rot0, tags,
+                    sh_dirs=sh_dirs)
                 ntr += 1
         if args.multi:
             multi += steer_many(kb, fm, train, dirs_can, rng, doses, z_ld1,
@@ -260,7 +294,10 @@ def main() -> None:
 
     if rows:
         df = pd.DataFrame(rows)
-        df["hit"] = df.new_state == df.target
+        # hit_strict = reached the intended rotamer AND still the same
+        # residue. That conjunction is the number to lead with; the two
+        # looser readings travel in the parquet for anyone who wants them.
+        df["hit"] = df.hit_strict
         df.to_parquet(out / f"knob_frame{args.tag}.parquet", index=False)
         print(f"\n{len(df)} rows, {ntr} residue-transitions, "
               f"{time.time() - t0:.0f}s")
@@ -268,17 +305,36 @@ def main() -> None:
             n=("hit", "size"), hit=("hit", "mean"),
             ident=("identity_ok", "mean"), cacb=("cacb", "mean"),
             clash=("clashes", "mean")).round(4).to_string())
-        print("\n=== direction vs matched random, per arm and dose ===")
+        print("\n=== direction vs EVERY null, per arm and dose ===")
+        print(f"  (prior-resample floor for these cells: {floor:.3f})")
         for arm in df.arm.unique():
             for dose in sorted(df[df.arm == arm].dose.unique()):
                 g = df[(df.arm == arm) & (df.dose == dose)]
-                A, B = g[g.sarm == "direction"].hit, g[g.sarm == "random"].hit
+                A = g[g.sarm == "direction"].hit
                 if not len(A) or not dose:
                     continue
                 lo, hi = knob.boot_ci(A.to_numpy(float))
+                parts = []
+                for nm in ("shuffled", "random", "reversed"):
+                    B = g[g.sarm == nm].hit
+                    if len(B):
+                        z = knob.two_prop_z(A.sum(), len(A), B.sum(), len(B))
+                        parts.append(f"{nm} {B.mean():.3f} (z={z:+.1f})")
                 print(f"  {arm:8s} dose {dose:.0f}: {A.mean():.3f} "
-                      f"[{lo:.3f}, {hi:.3f}] vs random {B.mean():.3f}  "
-                      f"z={knob.two_prop_z(A.sum(), len(A), B.sum(), len(B)):+.2f}")
+                      f"[{lo:.3f}, {hi:.3f}]  vs  " + "  ".join(parts))
+        # Nestedness: do the nulls ever succeed where the fitted direction
+        # fails? If every null's hits are a subset of the fitted arm's, the
+        # nulls are not finding a different route to the same place.
+        unit = ["sample", "resi", "transition", "dose", "arm"]
+        d0 = df[df.sarm == "direction"].set_index(unit).hit
+        print("\n=== does any null succeed where the direction fails? ===")
+        for nm in ("shuffled", "random", "reversed"):
+            dn = df[df.sarm == nm].set_index(unit).hit
+            j = d0.align(dn, join="inner")
+            if len(j[0]):
+                only = float((j[1] & ~j[0]).mean())
+                print(f"  {nm:9s}: hits where direction missed = {only:.4f} "
+                      f"(n={len(j[0])})")
     if multi:
         dm = pd.DataFrame(multi)
         dm.to_parquet(out / f"knob_frame_multi{args.tag}.parquet", index=False)

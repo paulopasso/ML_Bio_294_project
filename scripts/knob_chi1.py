@@ -164,14 +164,23 @@ def run_residue(kb, rows, meta, z0, ca_nm, i, resname, aa_i, rot_src, dirs,
             base = dec["coords_ang"][0]
             for k, dose in enumerate(doses):
                 c, am = dec["coords_ang"][k], dec["atom_mask"][k]
-                chi_new = chi_angles(c, am, resnames)[i, 0]
+                # Scored on BOTH the original and the decoded residue type.
+                # Scoring only on the original silently auto-fails any edit
+                # that changed the identity -- the old type's chi1 atoms are
+                # simply not there, so chi1 is NaN and the row reads as a
+                # miss. That hits the random arms (21-33% of their rows) and
+                # essentially never the fitted one, so it flattered every
+                # contrast in this file until it was fixed.
+                sc = knob.score_chi1(c, am, dec["aatype"][k], resnames, i,
+                                     key[2])
                 m = measure(dec, k, i, resname, aa_i, base, geom)
+                m.pop("identity_ok", None)      # score_chi1 reports it
                 rows.append(dict(
                     **meta["tags"], resi=int(i), aa3=resname,
                     transition=f"{key[1]}->{key[2]}", target=key[2],
-                    arm=arm, dose=float(dose),
-                    chi1_new=float(chi_new),
-                    new_state=rotamer_state(np.array([chi_new]))[0],
+                    arm=arm, dose=float(dose), **sc,
+                    chi1_new=sc["chi1_dec"],
+                    new_state=sc["state_dec"],
                     # source state travels with the row so the CONDITIONAL
                     # rate -- did it reach the intended bin GIVEN that it left
                     # the source bin -- can be computed downstream. That is

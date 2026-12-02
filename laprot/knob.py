@@ -827,3 +827,87 @@ def conditional_hit(new_state, target, src_state) -> tuple[int, int]:
     ss = np.asarray(src_state, dtype=object)
     moved = (ns != ss) & (ns != "")
     return int((moved & (ns == tg)).sum()), int(moved.sum())
+
+
+# --------------------------------------------------- scoring chi1 honestly
+# A subtle bug lived here for a while and it biased every null arm in the
+# claim's favour, so the fix is worth explaining rather than just applying.
+#
+# chi1 was computed with the residue's ORIGINAL amino-acid type. When an edit
+# changes the decoded type -- which large random edits do constantly and the
+# fitted direction almost never does -- the old type's chi1 atoms are not in
+# the decoded structure, chi_angles returns NaN, rotamer_state returns "",
+# and the row is scored a MISS BY CONSTRUCTION. Not because chi1 failed to
+# move, but because it was measured on atoms that were never decoded. 21% of
+# the isotropic null's rows and 33% of a shuffled-label null's were being
+# auto-failed this way, against 0% of the fitted arm's.
+#
+# Neither scoring is right on its own: on the original type the null is
+# punished for something that is not a miss, and on the decoded type a
+# residue that turned into something else gets credit for the new thing's
+# rotamer. So both are returned, plus the conjunction that is the number to
+# lead with -- the intended rotamer AND still the same residue.
+
+def score_chi1(coords, mask, aatype_new, resnames_old, i: int,
+               target: str) -> dict:
+    """chi1 and rotamer state of residue i, scored both ways.
+
+    `orig` uses the residue's original type, `dec` the type the decoder
+    actually produced. They differ only when the edit changed the identity,
+    and that is exactly the case where the difference matters.
+    """
+    from .constants import AA3
+    from .features import chi_angles, rotamer_state
+
+    old = np.asarray(resnames_old, dtype=object)
+    new = old.copy()
+    new[i] = AA3[int(aatype_new[i])] if int(aatype_new[i]) < len(AA3) else old[i]
+    out = {}
+    for tag, rn in (("orig", old), ("dec", new)):
+        chi = chi_angles(coords, mask, rn)[i, 0]
+        st = rotamer_state(np.array([chi]))[0]
+        out[f"chi1_{tag}"] = float(chi)
+        out[f"state_{tag}"] = st
+        out[f"hit_{tag}"] = bool(st == target)
+    out["identity_ok"] = bool(new[i] == old[i])
+    # the headline: reached the intended rotamer AND is still the same residue
+    out["hit_strict"] = bool(out["hit_dec"] and out["identity_ok"])
+    return out
+
+
+def rotamer_prior_floor(train, cells, aa_col: str = "aa3",
+                        rot_col: str = "rotamer") -> float:
+    """P(target rotamer | residue type), averaged over the cells measured.
+
+    The floor a null has to clear to be interesting at all: just resampling a
+    residue's rotamer from its own type's natural distribution reaches the
+    target this often. Measured at 0.391, which is well ABOVE the isotropic
+    random-direction null of 0.089 -- because a large random latent edit
+    destroys the side chain rather than reassigning its rotamer, so it lands
+    in no bin at all. Quoting only the random-direction null therefore
+    understates the floor by about 4x and has to be said out loud.
+    """
+    p = (train.groupby([aa_col, rot_col]).size()
+         / train.groupby(aa_col).size()).to_dict()
+    vals = [p.get((aa, tgt), 0.0) for aa, tgt in cells]
+    return float(np.mean(vals)) if vals else np.nan
+
+
+def shuffled_directions(train, cols=CAN, seed: int = 0,
+                        min_per_state: int = 40) -> dict:
+    """The same estimator, on within-type PERMUTED rotamer labels.
+
+    The honest null for "we fitted a direction and it worked": run the
+    identical pipeline on labels that cannot carry rotamer information. Under
+    a uniform permutation E[mu_dst - mu_src] = 0 exactly, so nothing of the
+    true direction is retained in expectation -- but the refit inherits the
+    POOLED covariance, which does contain the between-rotamer separation.
+    That makes it a much stronger null than an isotropic draw: measured,
+    |cos| with the true direction is 0.500 against 0.292 for isotropic, and
+    its own dose unit comes out 2.6x larger.
+    """
+    rng = np.random.default_rng(seed)
+    sh = train.copy()
+    sh["rotamer"] = (sh.groupby("aa3")["rotamer"]
+                     .transform(lambda g: rng.permutation(g.to_numpy())))
+    return fit_chi1_directions(sh, cols, min_per_state)
