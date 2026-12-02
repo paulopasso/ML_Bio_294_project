@@ -10,6 +10,45 @@ asks what else is in there, and — more importantly — *how it is arranged*.
 - Paper: [arXiv:2507.09466](https://arxiv.org/abs/2507.09466) (Geffner et al., NVIDIA)
 - Code: [NVIDIA-BioNeMo/la-proteina](https://github.com/NVIDIA-BioNeMo/la-proteina) (Apache 2.0; weights under NVIDIA Open Model License)
 
+
+## What we found
+
+**Part A — the code is frame-entangled, and that is the whole story.** `z` does
+not store a residue's side chain in a canonical orientation; it stores it
+relative to the global frame. A large share of the 8-d code is spent on pose, a
+direction fitted at one orientation is meaningless at another, and the latent
+does *not* cluster by biophysical property. Canonicalise the frame and the code
+becomes linearly readable.
+
+**Part B — because of that, a residue's χ1 rotamer can be set by editing its
+latent, in the right coordinates.** Directions fitted on 375 proteins and applied
+to 480 residues in 80 held-out proteins reach the target rotamer **92.7%** of the
+time at dose 6 while keeping identity 96.5%, against 7.7% for a random direction
+of the same length. The edit is made in the residue's own backbone frame; doing
+the same thing in the global frame produces a null result, which is why Part A's
+mechanism is what made Part B work.
+
+**The honest cost is sterics.** Clashes rise with dose and the bulky aromatics
+are worst, because they are the ones genuinely relocating a side chain. The
+decoder optimises local geometry, not packing against the rest of the structure.
+
+### Contents
+
+| § | Question |
+|---|---|
+| [Framing](#the-framing-that-matters) | Why "a probe can read X" is not a finding here |
+| [Method notes](#method-notes-that-are-easy-to-get-wrong) | Units, frames, circular stats, rotamer bins — the things that silently break |
+| [A1](#1-the-latent-is-frame-entangled--this-explains-everything-else) | Is `z` written in a canonical frame? (**no** — and this explains the rest) |
+| [A1b](#1b-what-the-entanglement-costs-a-large-share-of-the-code-and-nothing-else) | What does the entanglement cost, in bits and in degrees? |
+| [A2](#2-what-z-contains-everything-to-2-degrees) | What does `z` contain? (everything, to ~2°) |
+| [A3](#3-the-accessibility-ladder) | How *accessible* is it — linear, per-type, boosted, vs the Cα baseline? |
+| [A3b](#3b-does-the-space-cluster-by-biophysical-property-mostly-no) | Does the space cluster by biophysical property? (**mostly no**) |
+| [A3c](#3c-canonicalise-the-frame-and-the-code-becomes-linear) | Does canonicalising fix it? (**yes** — and this is what Part B runs on) |
+| [A4](#4-what-each-latent-direction-physically-does) | What does each latent direction physically do? |
+| [A5](#5-the-code-is-conditional-on-residue-identity) | One shared χ1 direction, or 20 conditional ones? |
+| [A7](#7-does-the-flow-model-pay-for-the-entanglement) | Does the flow model pay for the entanglement? |
+| [**B**](#part-b-results-steering-the-rotamer-works) | **Can we set a residue's χ1 by editing its latent?** (yes, in the canonical frame) |
+
 ## The framing that matters
 
 The autoencoder reconstructs all-atom structure at **~0.1 Å with perfect
@@ -1659,6 +1698,7 @@ The checkpoint is a fat Lightning file carrying optimiser and EMA state; only
 .venv/bin/python scripts/irreps.py --proteins 4 --per-protein 2 --rotations 48
 .venv/bin/python scripts/canonicalise.py --pids results/canonicalised.parquet
 .venv/bin/python scripts/part_b.py --test-proteins 140 --per-protein 6
+
 ```
 
 Ordering constraints, all of them load-bearing:
@@ -1710,18 +1750,21 @@ fidelity. Run it after any change to `constants.py` or `features.py`.
   statement about autoencoder generalisation.
 - Linear decodability is not causal influence — probing work on structure
   models has found directions with high held-out F1 and no measurable effect
-  when added to activations. That is why Part B carries its own controls
-  (held-out proteins, matched-norm random directions, a dose sweep, clash and
-  identity checks) rather than resting on the probe. Here the intervention did
-  work, but the controls are what licence the claim, not the probe accuracy.
-- **Steering is validated for chi1 only, on 16 residue types and 4 transition
-  types (36 type-transition pairs).**
-  Nothing here shows that chi2+, secondary structure or burial are steerable,
-  and the small/polar vs bulky/aromatic split in clash rate suggests the
-  aromatics would need a packing-aware objective rather than a bigger dose.
+  when added to activations. That is why Part B rests on an intervention with
+  its own controls (held-out proteins, a matched-norm random direction, a dose
+  sweep, clash and identity checks) rather than on probe accuracy. Note that a
+  matched-norm random direction is the *weakest* available floor: it mostly
+  shows that a random edit does not move chi1 at all. Stronger floors (shuffled
+  labels within type, the direction reversed, resampling from the per-type
+  rotamer prior) are explored on the `latent-knob` branch, not here.
+- **Steering is validated for chi1 only**, on 13–16 residue types and 4
+  transition types. Nothing here shows that chi2+, secondary structure or
+  burial are steerable.
 - Clashes are counted against the *decoded* structure with a flat 2.5 A
   heavy-atom cutoff. That is a crude proxy for a real packing check; a proper
-  evaluation would relax the structure or score it with a force field.
+  evaluation would relax the structure or score it with a force field. The
+  deeper structural cost — the edited side chain's other bonds compress, and a
+  repack would be needed to fix them — is not addressed here.
 - Per-dimension claims (§4) are limited by latent rotation-invariance, as
   measured there. Treat the sigma and KL numbers as solid and the per-dimension
   property attribution as indicative.
