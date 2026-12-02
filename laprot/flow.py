@@ -86,7 +86,8 @@ class FlowSampler:
             p.requires_grad_(False)
 
     @torch.no_grad()
-    def sample(self, nres: int, nsamples: int, seed: int | None = None) -> dict:
+    def sample(self, nres: int, nsamples: int, seed: int | None = None,
+               hook=None) -> dict:
         """Generate `nsamples` proteins of length `nres`.
 
         Returns the raw flow-matching output, so the generated latent is
@@ -94,6 +95,20 @@ class FlowSampler:
           z        (nsamples, nres, 8)   generated local latents
           ca_nm    (nsamples, nres, 3)   generated Ca trace, nanometres
           coords_ang, aatype, mask       the decoded all-atom structure
+
+        `hook`, if given, is called as ``hook(step, x)`` after every
+        integration step, where `step` is the 0-based index of the step just
+        taken and `x` is the live state dict (``local_latents``, ``bb_ca``,
+        ...). It may modify `x` in place, or return a replacement dict. This
+        is the only way to intervene *inside* the trajectory: upstream's
+        `full_simulation` takes no callback, so the hook is installed by
+        wrapping the flow matcher's bound `simulation_step` for the duration
+        of this call and restoring it afterwards, in a finally block, so a
+        raised exception cannot leave the model patched.
+
+        Steps are counted by call, which is exact because `full_simulation`
+        calls `simulation_step` exactly once per step and nothing else on this
+        object does.
         """
         import lightning as L
         if seed is not None:
@@ -104,15 +119,31 @@ class FlowSampler:
         batch = {"nres": torch.tensor([nres]), "nsamples": torch.tensor([nsamples])}
 
         fn = partial(m.predict_for_sampling, n_recycle=inf.get("n_recycle", 0))
-        gen, extra = m.fm.full_simulation(
+
+        original_step = m.fm.simulation_step
+        if hook is not None:
+            counter = {"i": 0}
+
+            def stepped(*a, **kw):
+                x_new = original_step(*a, **kw)
+                i = counter["i"]
+                counter["i"] += 1
+                replaced = hook(i, x_new)
+                return x_new if replaced is None else replaced
+
+            m.fm.simulation_step = stepped
+        try:
+            gen, extra = m.fm.full_simulation(
             batch=batch, predict_for_sampling=fn,
             nsteps=inf.args.nsteps, nsamples=nsamples, n=nres,
             self_cond=inf.args.self_cond, sampling_model_args=inf.model,
             device=self.device,
             save_trajectory_every=0,
             guidance_w=inf.args.get("guidance_w", 1.0),
-            ag_ratio=inf.args.get("ag_ratio", 0.0),
-        )
+                ag_ratio=inf.args.get("ag_ratio", 0.0),
+            )
+        finally:
+            m.fm.simulation_step = original_step
         prots = m.sample_formatting(x=gen, extra_info=extra,
                                    ret_mode="coors37_n_aatype")
         out = {
