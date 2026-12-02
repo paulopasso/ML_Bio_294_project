@@ -343,6 +343,51 @@ def test_knob() -> None:
           abs(np.linalg.norm(fm.pull_back(np.eye(8)[0], rmF[0])) - 1) < 1e-9,
           "dose units are only comparable if the direction is normalised")
 
+    # The strict-hit machinery. A rotamer well centre must read as zero
+    # distance and a bin boundary as far from any centre, or "in the well"
+    # means nothing.
+    check("rotamer well distance is zero at the well centres",
+          all(knob.rotamer_well_distance(c) < 1e-9 for c in (60, 180, -60)),
+          "the Dunbrack centres are +60 / 180 / -60")
+    check("rotamer well distance is large at the bin boundaries",
+          all(knob.rotamer_well_distance(b) > 55 for b in (0, 120, -120)),
+          f"at chi1=120 the nearest centre is "
+          f"{knob.rotamer_well_distance(120.0):.0f} deg away")
+
+    # The conditional rate must count only residues that actually moved, and
+    # must not credit a move to the wrong bin.
+    k, m = knob.conditional_hit(["t", "p", "m", ""], ["t", "t", "t", "t"],
+                                ["m", "m", "m", "m"])
+    check("conditional hit counts moves, not non-moves",
+          (k, m) == (1, 2),
+          "t counts as a hit, p as a move that missed, m as no move, "
+          "'' as undefined")
+
+    # A geometry reference built from clean synthetic residues must call them
+    # clean, and must flag a stretched bond.
+    cg = np.zeros((40, 37, 3))
+    mg = np.zeros((40, 37), dtype=bool)
+    iCA, iCB, iCG = (ATOM37_INDEX[a] for a in ("CA", "CB", "CG"))
+    for n in range(40):
+        cg[n, iCA] = [0, 0, 0]
+        cg[n, iCB] = [1.53, 0, 0]
+        cg[n, iCG] = [1.53 + 0.75, 1.3, 0]
+        mg[n, [iCA, iCB, iCG]] = True
+    rn = np.array(["LEU"] * 40, dtype=object)
+    gref = knob.sidechain_geometry_reference(cg, mg, rn)
+    wb0, _ = knob.geometry_violation(gref, cg, mg, "LEU", 0)
+    bad = cg.copy()
+    bad[0, iCG] = [1.53 + 1.5, 1.3, 0]      # stretch CB-CG by ~0.7 A
+    wb1, _ = knob.geometry_violation(gref, bad, mg, "LEU", 0)
+    check("geometry reference calls its own residues clean",
+          wb0 < 1e-6, f"worst bond deviation {wb0:.2e} A")
+    check("geometry reference flags a stretched bond",
+          wb1 > 0.3, f"worst bond deviation {wb1:.3f} A after stretching "
+                     f"CB-CG")
+    check("geometry violation is NaN for an unknown residue type",
+          not np.isfinite(knob.geometry_violation(gref, cg, mg, "TRP", 0)[0]),
+          "a missing reference must read as unknown, never as clean")
+
     # Statistics helpers: a z of zero for identical rates, and a CI that
     # brackets the mean.
     check("two_prop_z is 0 for equal rates",

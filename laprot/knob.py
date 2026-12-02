@@ -43,6 +43,7 @@ import numpy as np
 import pandas as pd
 
 from .constants import AA3, AA_INDEX, ATOM37, ATOM37_INDEX, CHI_ATOMS
+from .features import SIDECHAIN_SLOTS
 from .steering import BACKBONE, clash_count  # noqa: F401  (re-exported)
 
 CAN = [f"can{k}" for k in range(8)]   # column names: canonical-frame latent
@@ -693,3 +694,136 @@ def residue_frame_flat(X, i: int) -> np.ndarray:
     from .constants import ATOM37_INDEX
     iN, iCA, iC = (ATOM37_INDEX[a] for a in ("N", "CA", "C"))
     return backbone_frame(X[i, iN], X[i, iCA], X[i, iC]).reshape(-1)
+
+
+# ------------------------------------------- honest accounting of a chi1 hit
+# "Reached the intended rotamer bin" is the weakest thing worth reporting and
+# the easiest to pass. Three stronger criteria, measured against real
+# structures rather than against taste:
+#
+#   in the well   chi1 near the rotamer's centre, not just over the bin line.
+#                 Edits land within 15 deg of a bin boundary 40-60x more often
+#                 than real residues do (0.042 vs 0.0007), and dose-0 decodes
+#                 never do, so the edit causes it.
+#   clean bonds   no side-chain bond far off its real mean. The threshold is
+#                 calibrated on the DECODER'S OWN unedited output, so it asks
+#                 "no worse than this decoder manages unedited", not "perfect".
+#   clean angles  likewise for bond angles.
+#
+# Measured, the gap between the loosest and the strictest reading is large --
+# 0.915 to 0.538 -- and it is invisible to CA-CB length and to the 1.0-2.1 A
+# bond window, both of which stay flat. Report the strict number.
+
+def rotamer_well_distance(chi1: float) -> float:
+    """Degrees from chi1 to the nearest Dunbrack well centre (+60/180/-60)."""
+    if not np.isfinite(chi1):
+        return np.nan
+    d = [abs((chi1 - c + 180.0) % 360.0 - 180.0) for c in (60.0, 180.0, -60.0)]
+    return float(min(d))
+
+
+def sidechain_geometry_reference(coords, mask, resnames,
+                                 max_bond: float = 1.9) -> dict:
+    """Learn side-chain bond and angle means from real structures.
+
+    Topology is inferred by distance rather than hard-coded, because the only
+    thing that matters is which atom pairs are actually bonded in real
+    residues of each type; a hard-coded table would be one more place to make
+    a typo that silently changes the reference.
+
+    Returns {aa3: {"bonds": {(i, j): mean}, "angles": {(i, j, k): mean}}}.
+    """
+    from .constants import ATOM37_INDEX
+    iCA = ATOM37_INDEX["CA"]
+    bl: dict = {}
+    an: dict = {}
+    for aa in set(np.asarray(resnames, dtype=object)):
+        rows = np.flatnonzero(np.asarray(resnames, dtype=object) == aa)
+        if len(rows) < 20:
+            continue
+        slots = [j for j in SIDECHAIN_SLOTS
+                 if mask[rows, j].mean() > 0.9]
+        slots = [iCA] + [j for j in slots if j != iCA]
+        pairs: dict = {}
+        for a in range(len(slots)):
+            for b in range(a + 1, len(slots)):
+                ja, jb = slots[a], slots[b]
+                ok = mask[rows, ja] & mask[rows, jb]
+                if ok.sum() < 20:
+                    continue
+                d = np.linalg.norm(coords[rows[ok], ja] - coords[rows[ok], jb],
+                                   axis=-1)
+                if np.median(d) <= max_bond:
+                    pairs[(ja, jb)] = float(np.mean(d))
+        bl[aa] = pairs
+        # an angle is two bonds sharing an atom
+        adj: dict = {}
+        for (ja, jb) in pairs:
+            adj.setdefault(ja, []).append(jb)
+            adj.setdefault(jb, []).append(ja)
+        tri: dict = {}
+        for c, nb in adj.items():
+            for x in range(len(nb)):
+                for y in range(x + 1, len(nb)):
+                    ja, jb = nb[x], nb[y]
+                    ok = mask[rows, ja] & mask[rows, c] & mask[rows, jb]
+                    if ok.sum() < 20:
+                        continue
+                    v1 = coords[rows[ok], ja] - coords[rows[ok], c]
+                    v2 = coords[rows[ok], jb] - coords[rows[ok], c]
+                    cs = ((v1 * v2).sum(-1)
+                          / (np.linalg.norm(v1, axis=-1)
+                             * np.linalg.norm(v2, axis=-1)))
+                    tri[(ja, c, jb)] = float(
+                        np.degrees(np.arccos(np.clip(cs, -1, 1))).mean())
+        an[aa] = tri
+    return {aa: dict(bonds=bl.get(aa, {}), angles=an.get(aa, {}))
+            for aa in bl}
+
+
+def geometry_violation(ref: dict, coords, mask, resname_i: str, i: int,
+                       bond_tol: float = 0.10,
+                       angle_tol: float = 10.0) -> tuple[float, float]:
+    """(worst bond deviation in A, worst angle deviation in deg) for residue i.
+
+    NaN where the reference has nothing to say, so a missing reference reads
+    as unknown rather than as clean.
+    """
+    r = ref.get(resname_i)
+    if r is None:
+        return np.nan, np.nan
+    wb = wa = 0.0
+    seen = False
+    for (ja, jb), m in r["bonds"].items():
+        if mask[i, ja] and mask[i, jb]:
+            seen = True
+            wb = max(wb, abs(float(np.linalg.norm(coords[i, ja]
+                                                  - coords[i, jb])) - m))
+    for (ja, c, jb), m in r["angles"].items():
+        if mask[i, ja] and mask[i, c] and mask[i, jb]:
+            seen = True
+            v1, v2 = coords[i, ja] - coords[i, c], coords[i, jb] - coords[i, c]
+            n1, n2 = np.linalg.norm(v1), np.linalg.norm(v2)
+            if n1 > 0 and n2 > 0:
+                ang = np.degrees(np.arccos(
+                    np.clip(float(v1 @ v2) / (n1 * n2), -1, 1)))
+                wa = max(wa, abs(ang - m))
+    return (wb, wa) if seen else (np.nan, np.nan)
+
+
+def conditional_hit(new_state, target, src_state) -> tuple[int, int]:
+    """(reached the intended bin, left the source bin) counts.
+
+    The matched-random null mostly measures "a random direction does not move
+    chi1 at all", which flatters the direction arm: most of its margin is
+    movement, not aim. Conditioning on having left the source bin puts chance
+    at 0.50 between the two remaining bins and asks the sharper question --
+    given that chi1 moved, did it move to the bin we ASKED for? Measured, the
+    direction arm answers yes 0.993 of the time against 0.369 for a random
+    direction, which is a far stronger claim than the unconditional rates.
+    """
+    ns = np.asarray(new_state, dtype=object)
+    tg = np.asarray(target, dtype=object)
+    ss = np.asarray(src_state, dtype=object)
+    moved = (ns != ss) & (ns != "")
+    return int((moved & (ns == tg)).sum()), int(moved.sum())

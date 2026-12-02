@@ -78,11 +78,63 @@ def atom37_mask(aatype: np.ndarray) -> np.ndarray:
     return rc.restype_atom37_mask[np.clip(aatype, 0, 20)].astype(bool)
 
 
-def measure(dec, k, i, resname, aa_i, base_coords) -> dict:
-    """All the damage metrics for one decoded variant at one dose."""
+def load_or_build_geometry(path: Path, structures: Path, n_proteins: int):
+    """Mean side-chain bond lengths and angles from real structures.
+
+    Cached, because it is pure geometry over a few hundred PDBs and does not
+    change between runs. Built from real structures rather than from a
+    hard-coded ideal-geometry table so that the comparison is "no worse than
+    the structures the model was trained on", which is the standard the edit
+    actually has to meet.
+    """
+    if path.exists():
+        ref = np.load(path, allow_pickle=True).item()
+        print(f"side-chain geometry reference: {len(ref)} types (cached)")
+        return ref
+    paths = sorted(structures.glob("*.pdb"))[:n_proteins]
+    if not paths:
+        print("  no structures for a geometry reference; "
+              "strict metrics will be NaN")
+        return None
+    C, M, R = [], [], []
+    for q in paths:
+        try:
+            st = load_atom37(q)
+        except Exception:
+            continue
+        C.append(st["coords"])
+        M.append(st["mask"])
+        R.append(st["resname"])
+    if not C:
+        return None
+    coords = np.concatenate(C)
+    mask = np.concatenate(M)
+    resn = np.concatenate(R)
+    ref = knob.sidechain_geometry_reference(coords, mask, resn)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    np.save(path, ref, allow_pickle=True)
+    nb = sum(len(v["bonds"]) for v in ref.values())
+    na = sum(len(v["angles"]) for v in ref.values())
+    print(f"side-chain geometry reference: {len(ref)} types, {nb} bonds, "
+          f"{na} angles, from {len(resn):,} real residues -> {path}")
+    return ref
+
+
+def measure(dec, k, i, resname, aa_i, base_coords, geom=None) -> dict:
+    """All the damage metrics for one decoded variant at one dose.
+
+    CA-CB length and the 1.0-2.1 A bond window are both BLIND to the damage
+    this edit actually does: CA-CB stays at 1.525-1.530 A at every dose and
+    the loose window catches under 5% of the real deviations, while 39% of
+    successful edits move a side-chain bond more than 0.10 A off its real mean
+    -- 0.10 A being the decoder's own 99th percentile on unedited output. So
+    the worst per-residue bond and angle deviation against a reference learned
+    from real structures is measured here too, and it is the quantity the
+    strict hit rate is built on.
+    """
     c, am = dec["coords_ang"][k], dec["atom_mask"][k]
     bad, tot = knob.sidechain_bond_outliers(c, am, resname, i)
-    return dict(
+    out = dict(
         identity_ok=bool(dec["aatype"][k][i] == aa_i),
         clashes=clash_count(c, am, i),
         adj_clashes=knob.adjacent_clashes(c, am, i),
@@ -91,10 +143,14 @@ def measure(dec, k, i, resname, aa_i, base_coords) -> dict:
         min_nb=knob.min_neighbour_dist(c, am, i),
         bb_shift=backbone_shift(base_coords, c, i),
     )
+    wb, wa = (knob.geometry_violation(geom, c, am, resname, i)
+              if geom else (np.nan, np.nan))
+    out.update(worst_bond=wb, worst_angle=wa)
+    return out
 
 
 def run_residue(kb, rows, meta, z0, ca_nm, i, resname, aa_i, rot_src, dirs,
-                rng, ca_ang, doses=DOSES) -> None:
+                rng, ca_ang, doses=DOSES, geom=None) -> None:
     """Every available transition for residue i, direction and random arms."""
     targets = [k for k in dirs if k[0] == resname and k[1] == rot_src]
     if not targets:
@@ -109,13 +165,20 @@ def run_residue(kb, rows, meta, z0, ca_nm, i, resname, aa_i, rot_src, dirs,
             for k, dose in enumerate(doses):
                 c, am = dec["coords_ang"][k], dec["atom_mask"][k]
                 chi_new = chi_angles(c, am, resnames)[i, 0]
-                m = measure(dec, k, i, resname, aa_i, base)
+                m = measure(dec, k, i, resname, aa_i, base, geom)
                 rows.append(dict(
                     **meta["tags"], resi=int(i), aa3=resname,
                     transition=f"{key[1]}->{key[2]}", target=key[2],
                     arm=arm, dose=float(dose),
                     chi1_new=float(chi_new),
                     new_state=rotamer_state(np.array([chi_new]))[0],
+                    # source state travels with the row so the CONDITIONAL
+                    # rate -- did it reach the intended bin GIVEN that it left
+                    # the source bin -- can be computed downstream. That is
+                    # the sharper statistic: the unconditional null mostly
+                    # measures "a random direction does not move chi1 at all".
+                    src_state=rot_src,
+                    well_dist=knob.rotamer_well_distance(float(chi_new)),
                     crowd=meta["crowd"][i], **m))
 
 
@@ -147,10 +210,17 @@ def main() -> None:
                          "halves separately, then report with "
                          "scripts/knob_report.py")
     ap.add_argument("--out", type=Path, default=Path("results"))
+    ap.add_argument("--geom-ref", type=Path,
+                    default=Path("results/sidechain_geometry.npy"),
+                    help="covalent reference learned from real structures; "
+                         "built and cached on first use")
+    ap.add_argument("--geom-proteins", type=int, default=300)
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
 
     train = pd.read_parquet(args.train)
+    geom = load_or_build_geometry(args.geom_ref, args.structures,
+                                  args.geom_proteins)
     dirs_can = knob.fit_chi1_directions(train, knob.CAN)
     dirs_raw = knob.fit_chi1_directions(train, knob.RAW)
     print(f"directions fitted on {train.pid.nunique()} proteins "
@@ -199,14 +269,15 @@ def main() -> None:
                     m = dict(meta_raw)
                     m["tags"] = dict(m["tags"], frame="raw", latent=lat)
                     run_residue(kb, rows, m, z0, ca_nm, i, resnames[i],
-                                int(aa[i]), rot0[i], dirs_raw, rng, ca_ang)
+                                int(aa[i]), rot0[i], dirs_raw, rng, ca_ang,
+                                geom=geom)
             if "canon" in args.frames:
                 zc, cac, Xr = kb.canonical_view(X, M, aa, i)
                 m = dict(tags=dict(population="gen", sample=s["tag"], L=L,
                                    frame="canon", latent="ae"),
                          crowd=crowd, resnames=resnames)
                 run_residue(kb, rows, m, zc, cac, i, resnames[i], int(aa[i]),
-                            rot0[i], dirs_can, rng, Xr[:, 1, :])
+                            rot0[i], dirs_can, rng, Xr[:, 1, :], geom=geom)
         if n % 5 == 0:
             print(f"  {n}/{len(bank)} samples, {len(rows):,} measurements, "
                   f"{time.time() - t0:.0f}s", flush=True)
@@ -251,14 +322,15 @@ def main() -> None:
                                    frame="raw", latent="ae"),
                          crowd=crowd, resnames=resnames)
                 run_residue(kb, rows, m, z_raw, ca_nm, i, resnames[i],
-                            int(aa[i]), rot0[i], dirs_raw, rng, ca_ang)
+                            int(aa[i]), rot0[i], dirs_raw, rng, ca_ang,
+                                geom=geom)
             if "canon" in args.frames:
                 zc, cac, Xr = kb.canonical_view(X, M, aa, i, st["resseq"])
                 m = dict(tags=dict(population="real", sample=path.stem, L=L,
                                    frame="canon", latent="ae"),
                          crowd=crowd, resnames=resnames)
                 run_residue(kb, rows, m, zc, cac, i, resnames[i], int(aa[i]),
-                            rot0[i], dirs_can, rng, Xr[:, 1, :])
+                            rot0[i], dirs_can, rng, Xr[:, 1, :], geom=geom)
         if used % 20 == 0:
             print(f"  {used}/{args.real_proteins} proteins, {len(rows):,} "
                   f"measurements, {time.time() - t0:.0f}s", flush=True)

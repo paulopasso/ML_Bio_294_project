@@ -39,6 +39,9 @@ os.environ.setdefault("MKL_NUM_THREADS", "2")
 import numpy as np
 import pandas as pd
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 from laprot import knob
 from laprot.constants import AA3, AA_INDEX, ATOM37_INDEX
 from laprot.encoder import Autoencoder
@@ -154,12 +157,21 @@ def steer_many(kb, fm, train, dirs_can, rng, doses, z_raw, ca_nm, X, mask,
             aan = dec["aatype"][k]
             base = rot0[others]
             moved = (st[others] != base) & (base != "") & (st[others] != "")
+            # The honest number requires BOTH: reaching the intended rotamer
+            # while STILL BEING THE SAME RESIDUE. At large doses the edit
+            # pushes a residue clean out of its own type island, and a
+            # "rotamer hit" on a residue that is no longer that type is not a
+            # rotamer hit at all. Reported alongside the bare rate, because
+            # the gap between them IS the dose ceiling.
+            ok_id = [aan[i] == int(aa[i]) for i, _, _ in edits]
+            reach = [st[i] == targets[i] for i, _, _ in edits]
             rows.append(dict(
                 **tags, arm="frameJT_multi", sarm=sub, dose=float(dose),
                 n_edit=len(edits),
-                hit=float(np.mean([st[i] == targets[i] for i, _, _ in edits])),
-                identity_edited=float(np.mean(
-                    [aan[i] == int(aa[i]) for i, _, _ in edits])),
+                hit=float(np.mean(reach)),
+                hit_and_identity=float(np.mean(
+                    [r and q for r, q in zip(reach, ok_id)])),
+                identity_edited=float(np.mean(ok_id)),
                 collateral_rotamer=float(moved.mean()) if len(others) else 0.0,
                 collateral_identity=float(
                     np.mean(aan[others] != aa[others])) if len(others) else 0.0,
@@ -274,6 +286,7 @@ def main() -> None:
               f"LD1's own raw latent ===")
         print(dm.groupby(["sarm", "dose"]).agg(
             n=("hit", "size"), n_edit=("n_edit", "mean"), hit=("hit", "mean"),
+            joint=("hit_and_identity", "mean"),
             ident=("identity_edited", "mean"),
             coll_rot=("collateral_rotamer", "mean"),
             coll_id=("collateral_identity", "mean"),
