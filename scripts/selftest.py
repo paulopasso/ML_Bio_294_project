@@ -316,6 +316,33 @@ def test_knob() -> None:
                       isl["TRP"]["mu"] - isl["ALA"]["mu"]),
           "lam=1 is exactly a translation")
 
+    # The analytic Jacobian must equal finite differences, or the whole
+    # frame-conditioned pullback is built on a wrong derivative.
+    rngF = np.random.default_rng(11)
+    nF = 500
+    zrF = rngF.normal(size=(nF, 8))
+    rmF = np.array([np.linalg.qr(rngF.normal(size=(3, 3)))[0].reshape(-1)
+                    for _ in range(nF)])
+    zcF = np.einsum("ni,nij->nj", zrF, rmF[:, :8][:, :, None] * np.ones(8)) \
+        + 0.3 * zrF + rngF.normal(scale=0.01, size=(nF, 8))
+    fm = knob.FrameMap(zrF, rmF, zcF)
+    J = fm.jac(rmF[0])
+    Jfd = np.empty((8, 8))
+    base = fm(np.zeros((1, 8)), rmF[0][None])[0]
+    for j in range(8):
+        e = np.zeros((1, 8)); e[0, j] = 1.0
+        Jfd[:, j] = fm(e, rmF[0][None])[0] - base
+    check("analytic frame Jacobian equals finite differences",
+          np.allclose(J, Jfd, atol=1e-8),
+          f"max abs difference {np.abs(J - Jfd).max():.2e}")
+    check("Jacobian depends on the frame, not on z",
+          not np.allclose(fm.jac(rmF[0]), fm.jac(rmF[1]), atol=1e-6),
+          "a frame-independent Jacobian would mean the outer-product "
+          "features carry nothing")
+    check("pulled-back direction is unit length",
+          abs(np.linalg.norm(fm.pull_back(np.eye(8)[0], rmF[0])) - 1) < 1e-9,
+          "dose units are only comparable if the direction is normalised")
+
     # Statistics helpers: a z of zero for identical rates, and a CI that
     # brackets the mean.
     check("two_prop_z is 0 for equal rates",

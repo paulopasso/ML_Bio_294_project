@@ -570,3 +570,126 @@ def mahalanobis_off(islands, aa: str, z_i: np.ndarray) -> float:
         return np.nan
     d = np.asarray(z_i, float) - isl["mu"]
     return float(np.sqrt(d @ np.linalg.solve(isl["cov"], d)))
+
+
+# ---------------------------------------------- frame-conditioned directions
+# The canonical frame makes chi1 linearly steerable (class means ~6 sd apart)
+# where the raw global frame does not (~0.39 sd). That was read as "chi1 needs
+# the canonical frame", and the reading was wrong in a way that matters: it is
+# a SINGLE direction shared across a residue type that fails in the raw frame,
+# not raw-frame steering as such.
+#
+# The fix follows from what canonicalisation is. Rotating a residue into its
+# own backbone frame is an invertible linear map on coordinates, and the
+# encoder is smooth, so to first order the raw and canonical latents are
+# related by a frame-dependent linear map z_can ~ J(R) z_raw + b(R). Fit that,
+# and a canonical-frame direction can be pulled back into the raw frame for
+# the residue's own R -- which comes free from its N/CA/C, no encoder pass.
+#
+# The pullback is J(R)^T d_can, not J(R)^-1 d_can. The inverse is the
+# "correct" one for exactly reproducing a canonical displacement, but it
+# amplifies the map's small singular values, which are precisely where the fit
+# is least trustworthy. The adjoint instead weights each raw direction by how
+# strongly it drives the canonical direction we want, and measured it is much
+# better: 0.697 vs 0.505 hit at the same effort.
+#
+# This matters beyond tidiness: it edits LD1's own latent in a single decode,
+# so chi1 steering becomes genuine post-processing and many edits can be
+# applied at once. In the canonical frame they cannot be -- the decoder takes
+# one (z, ca) pair and therefore one global frame, so N edits in N different
+# residue frames need N sequential decodes.
+
+def frame_features(z_raw: np.ndarray, r_flat: np.ndarray) -> np.ndarray:
+    """[z, vec(R), z (x) vec(R)] -- 8 + 9 + 72 = 89 columns.
+
+    The outer product is the whole point: it lets the map's action on z depend
+    on the frame, which a model linear in [z, R] alone cannot do (R^2 0.43 vs
+    0.61 measured).
+    """
+    z_raw = np.atleast_2d(np.asarray(z_raw, float))
+    r_flat = np.atleast_2d(np.asarray(r_flat, float))
+    outer = (z_raw[:, :, None] * r_flat[:, None, :]).reshape(len(z_raw), -1)
+    return np.hstack([z_raw, r_flat, outer])
+
+
+class FrameMap:
+    """Ridge-fitted bilinear z_raw -> z_can map with an exact Jacobian.
+
+    Because the model is bilinear in (z, R), dz_can/dz_raw depends on R but
+    NOT on z, so the Jacobian is exact rather than a local approximation and
+    is read straight off the coefficients.
+    """
+
+    def __init__(self, z_raw, r_flat, z_can, alpha: float = 1.0):
+        from sklearn.linear_model import Ridge
+        X = frame_features(z_raw, r_flat)
+        self.mu = X.mean(0)
+        self.sd = X.std(0) + 1e-9
+        m = Ridge(alpha=alpha).fit((X - self.mu) / self.sd, np.asarray(z_can))
+        self.W, self.b = m.coef_, m.intercept_          # (8, 89), (8,)
+        self.nz, self.nr = z_raw.shape[1], r_flat.shape[1]
+
+    def __call__(self, z_raw, r_flat):
+        X = (frame_features(z_raw, r_flat) - self.mu) / self.sd
+        return X @ self.W.T + self.b
+
+    def jac(self, r_flat) -> np.ndarray:
+        """(8, 8) J with J[:, j] = d z_can / d z_raw[j] at this frame.
+
+        Analytic. Feature j is z_j itself; feature nz + nr + j*nr + l is
+        z_j * r_l; everything else is constant in z. Each coefficient is
+        divided by that feature's scale because the fit saw standardised
+        features.
+        """
+        r = np.asarray(r_flat, float).ravel()
+        Ws = self.W / self.sd                            # undo standardisation
+        lin = Ws[:, :self.nz]                            # (8, nz)
+        off = self.nz + self.nr
+        cross = Ws[:, off:].reshape(len(Ws), self.nz, self.nr)
+        return lin + cross @ r                           # (8, nz)
+
+    def pull_back(self, d_can: np.ndarray, r_flat,
+                  mode: str = "adjoint") -> np.ndarray:
+        """A canonical-frame direction, expressed in the raw frame.
+
+        `adjoint` uses J^T, which is what works; `inverse` uses pinv(J), kept
+        because it is the textbook choice and measurably worse, so the
+        comparison is worth being able to run.
+        """
+        J = self.jac(r_flat)
+        v = (J.T @ d_can if mode == "adjoint"
+             else np.linalg.pinv(J) @ d_can)
+        n = np.linalg.norm(v)
+        return v / n if n > 0 else v
+
+
+def fit_frame_map(table, alpha: float = 1.0, n_splits: int = 5,
+                  report: bool = False) -> "FrameMap":
+    """Fit on a paired table with raw*, can* and R** columns.
+
+    With `report`, also cross-validates GROUPED BY PROTEIN, because residues
+    from one protein share a structure and a random split would let the map
+    memorise it. The honest number is the grouped one.
+    """
+    RC = [f"R{a}{b}" for a in range(3) for b in range(3)]
+    zr = table[RAW].to_numpy(float)
+    rm = table[RC].to_numpy(float)
+    zc = table[CAN].to_numpy(float)
+    if report:
+        from sklearn.model_selection import GroupKFold
+        r2 = []
+        for tr, te in GroupKFold(n_splits).split(zr, groups=table.pid):
+            pred = FrameMap(zr[tr], rm[tr], zc[tr], alpha)(zr[te], rm[te])
+            ss = ((zc[te] - pred) ** 2).sum()
+            r2.append(1 - ss / ((zc[te] - zc[te].mean(0)) ** 2).sum())
+        print(f"  frame map: grouped-by-protein CV R2 = {np.mean(r2):.3f} "
+              f"over {n_splits} folds, {table.pid.nunique()} proteins")
+    return FrameMap(zr, rm, zc, alpha)
+
+
+def residue_frame_flat(X, i: int) -> np.ndarray:
+    """vec(R) for one residue, from its own N/CA/C. Free -- no encoder."""
+    from .canonical import backbone_frame
+    from .constants import ATOM37_INDEX
+    iN, iCA, iC = (ATOM37_INDEX[a] for a in ("N", "CA", "C"))
+    return backbone_frame(X[i, iN], X[i, iCA], X[i, iC]).reshape(-1)

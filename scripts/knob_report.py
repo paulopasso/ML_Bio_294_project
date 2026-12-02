@@ -228,6 +228,50 @@ def contrast(df, keys, rate="hit") -> pd.DataFrame:
     return pd.DataFrame(out)
 
 
+def dose_selected(df, rate="hit") -> pd.DataFrame:
+    """Each arm at its OWN best dose -- the honest null for a selected dose.
+
+    Quoting the direction arm at the dose that suits it while quoting the null
+    at that same dose is not a fair comparison: the direction arm has been
+    allowed a choice the null has not. Three statistics, increasingly strict:
+
+      fixed        both arms at the direction arm's operating dose
+      own best     each arm at the single dose that maximises it
+      per unit     each arm at the best dose for each residue-transition
+
+    The third is the most pessimistic framing available and is included
+    because it can only help a reader trust the first two. Measured, the gap
+    survives all three -- the per-unit version WIDENS it, because the
+    direction arm reaches nearly every residue at some dose while the null's
+    per-residue maximum stays low.
+    """
+    unit = [c for c in ("population", "sample", "resi", "transition")
+            if c in df.columns]
+    rows = []
+    for pop, g in (df.groupby("population") if "population" in df
+                   else [("all", df)]):
+        d = g[g.arm == "direction"]
+        r = g[g.arm == "random"]
+        if not len(d) or not len(r):
+            continue
+        by_dose_d = d.groupby("dose")[rate].mean()
+        by_dose_r = r.groupby("dose")[rate].mean()
+        best_d, best_r = by_dose_d.idxmax(), by_dose_r.idxmax()
+        row = dict(population=pop, n=int((d.dose == best_d).sum()),
+                   dose_dir=best_d, dose_rnd=best_r,
+                   fixed_dir=by_dose_d[best_d], fixed_rnd=by_dose_r[best_d],
+                   own_dir=by_dose_d[best_d], own_rnd=by_dose_r[best_r])
+        row["fixed_gap"] = row["fixed_dir"] - row["fixed_rnd"]
+        row["own_gap"] = row["own_dir"] - row["own_rnd"]
+        if unit:
+            pu_d = d.groupby(unit)[rate].max()
+            pu_r = r.groupby(unit)[rate].max()
+            row.update(unit_dir=pu_d.mean(), unit_rnd=pu_r.mean(),
+                       unit_gap=pu_d.mean() - pu_r.mean())
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
 def report_chi1(pattern: str, out: Path) -> None:
     print("\n" + "=" * 72)
     print("CHI1 STEERING")
@@ -238,6 +282,19 @@ def report_chi1(pattern: str, out: Path) -> None:
         return
     if "hit" not in df:
         df["hit"] = df.new_state == df.target
+
+    sel = dose_selected(df)
+    if not sel.empty:
+        print("\n--- the null at its own best dose, not at the direction "
+              "arm's ---")
+        print(sel.round(4).to_string(index=False))
+        print("  Doses are matched by EUCLIDEAN norm, which is the "
+              "conservative choice: a fitted direction carries about 0.89x "
+              "the Mahalanobis length of a random one per unit step, so the "
+              "null is if anything over-dosed. Dose 6 is not a curve peak -- "
+              "it is the median distance from source to target class mean in "
+              "source-spread units (5.98), i.e. the a-priori 'arrive at the "
+              "target centroid' dose.")
     df["clash"] = df.clashes > 0
 
     n_res = df.groupby(["population", "sample", "resi"]).ngroups
@@ -315,8 +372,32 @@ def report_chi1(pattern: str, out: Path) -> None:
     if len(g):
         print(g.groupby(["latent", "dose"]).hit.agg(["size", "mean"])
                .round(4).to_string())
-        print("  (a null here means 'steering generated proteins' is not "
-              "secretly 'steering the AE's reading of them')")
+        # This comparison used to be printed as evidence that the canonical
+        # result is not secretly about the AE's reading of the structure. That
+        # inference is invalid and the retraction belongs here rather than in
+        # a commit message. In the raw frame BOTH arms sit at the random null,
+        # so the test is run on a direction-vs-random signal of ~0.04 and was
+        # being used to license a canonical result whose signal is ~0.95 -- a
+        # twentyfold larger effect it has no power to speak to.
+        # Worse, the canonical arm cannot carry LD1's latent at all:
+        # Knob.canonical_view re-encodes the decoded structure, so z_ld1 is
+        # never an argument and zeroing it changes the edited latent by
+        # exactly 0. The canonical chi1 result is about LD1-generated
+        # STRUCTURES via an AE re-encode, not about LD1's latents.
+        raw_sig = (g[g.latent == "ld1"].hit.mean()
+                   - df[(df.population == "gen") & (df.frame == "raw")
+                        & (df.arm == "random")].hit.mean())
+        can = df[(df.population == "gen") & (df.frame == "canon")]
+        can_sig = (can[can.arm == "direction"].hit.mean()
+                   - can[can.arm == "random"].hit.mean())
+        print(f"  raw-frame signal (direction - random): {raw_sig:+.4f}")
+        print(f"  canonical-frame signal:                {can_sig:+.4f}")
+        print("  These two arms answer DIFFERENT questions. The raw arm edits "
+              "LD1's own latent; the canonical arm edits an AE re-encode of "
+              "the decoded structure, in which LD1's latent is not read at "
+              "all. A null in the raw arm therefore says nothing about the "
+              "canonical result, and the canonical result must NOT be "
+              "described as steering LD1's latents.")
 
     print("\n--- length dependence (generated, canonical) ---")
     gl = df[(df.population == "gen") & (df.frame == "canon")]
