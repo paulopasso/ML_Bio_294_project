@@ -6,6 +6,13 @@
 > χ1 edit be done in the coordinates the flow model itself uses, instead of in
 > the canonical frame that needs an encoder pass?*
 >
+> **It is not an intervention in flow matching.** `laprot/flow.py` runs LD1's
+> 400 integration steps as a black box and returns the finished latent; there
+> is no hook into the velocity field and nothing here bends a sampling
+> trajectory. Every edit below is applied to a latent the generator has already
+> finished producing, and is then decoded. "In the flow model's coordinates"
+> means exactly that and nothing more.
+>
 > It is kept because the code, the artifacts and — importantly — the ten
 > adversarial reviews that attacked it are all real and reproducible. It is
 > **not** promoted to a finding because the structural cost is unresolved (the
@@ -32,10 +39,10 @@ direction — spans a dead null result and a 0.958 hit rate depending only on *w
 coordinate system you do it in*. In the global frame, where the flow model's own
 latent lives, a per-type direction does nothing (0.167 vs a 0.094 null, z=+1.5).
 In the residue's own backbone frame it sets χ1 95.8% of the time, but reading that
-frame costs an encoder pass you do not have mid-generation. Learning the
-canonicalisation as a bilinear map and pulling the direction back through its
-Jacobian recovers 60.4% in the global frame for free, which is what makes 40
-simultaneous edits in a single decode possible.
+frame costs an AE encode. Learning the canonicalisation as a bilinear map and
+pulling the direction back through its Jacobian recovers 60.4% in the global
+frame without that encode, which is what makes 40 simultaneous edits in a
+single decode possible.
 
 | arm | where the edit lives | peak hit | shuffled-label null | reversed | encoder pass? |
 |---|---|---|---|---|---|
@@ -56,8 +63,12 @@ So a single difference-of-means direction per residue type — the obvious thing
 to try, and what the paper's perturbation experiment does — is **statistically
 dead in the raw frame** (0.167 vs 0.094, z=+1.5). Canonicalising first (README §3c)
 fixes it completely, but canonicalisation is a *read* operation: it needs an
-encoder pass, which you do not have when you are steering the flow model's own
-latent mid-generation.
+AE encode. What that buys is narrower than it sounds and worth stating
+exactly: the pullback needs the residue's backbone frame R, and LD1 emits only
+alpha-carbons plus latents, so N and C exist only after a decode. The sequence
+is therefore *generate -> decode -> read R -> edit -> decode*, against
+*generate -> decode -> encode -> edit -> decode* for the canonical arm. It
+saves an encode, not a round trip, and neither touches the sampling loop.
 
 The fix is to learn the canonicalisation as a map and differentiate it. Fit
 
