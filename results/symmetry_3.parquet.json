@@ -1,0 +1,62 @@
+{
+ "path": "results/symmetry_3.parquet",
+ "n_rows": 2760,
+ "columns": [
+  "pdb_id",
+  "chain",
+  "resi",
+  "resseq",
+  "native_aa",
+  "decoded_aa",
+  "condition",
+  "swap_kind",
+  "swap_pairs",
+  "direction_id",
+  "step",
+  "alpha",
+  "seed",
+  "frame",
+  "swap_displacement",
+  "swap_displacement_abs",
+  "swap_cosine",
+  "ordering_label",
+  "offtarget_resi",
+  "chi1_native",
+  "chi2_native",
+  "sasa_rel"
+ ],
+ "written_utc": "2026-12-02T19:49:05Z",
+ "git_sha": "e2425fdba33e349bc5d6a1cd3641ca4a16708087",
+ "git_dirty": true,
+ "python": "3.11.14",
+ "argv": [
+  "scripts/t12_symmetry.py",
+  "--shard",
+  "3",
+  "--n-shards",
+  "4",
+  "--per-type",
+  "60",
+  "--out",
+  "results/symmetry_3.parquet",
+  "--meta",
+  "results/symmetry_3_meta.json"
+ ],
+ "config": {
+  "seed": 0,
+  "ckpt": "checkpoints/AE1_ucond_512.ckpt",
+  "ckpt_sha256": "898da17022cdeaaaea7caace41c8b6fe7bfcb78be4876b0113127eb9bb1527e6",
+  "per_type": 60,
+  "n_chains": 50,
+  "shard": 3,
+  "n_shards": 4,
+  "symmetric": [
+   "PHE",
+   "TYR",
+   "ASP",
+   "GLU",
+   "ARG"
+  ],
+  "note": "T12; canonical frame headline, global frame as a control"
+ }
+}

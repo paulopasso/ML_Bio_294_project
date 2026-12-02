@@ -23,3 +23,6 @@ NOTES-local.md
 # T1 latent cache: ~47 MB of encoder output, regenerate with
 # scripts/t1_ceiling.py (it is the expensive step, so keep it locally)
 cache/
+
+# run logs; provenance lives in each table's JSON sidecar, not here
+logs/

@@ -62,6 +62,58 @@ CANONICAL = {
     "z_source",               # "mean" or "sample"
     "edited_resi",            # T5 off-target control: where the edit was applied
     "nearest_training_identity",   # T6 novelty check
+
+    # ------------------------------------------------------------------
+    # Part B (PLAN_T8_T13). The plan fixes twelve names and they are first
+    # here; the rest are the keys and controls those twelve need in order to
+    # be a row rather than a number, each tagged with the task that writes it.
+    # ------------------------------------------------------------------
+    "shadow_type",            # T8: residue type whose chi definition was used
+    "shadow_chi1", "shadow_chi2",
+    "shadow_bond_len",
+    "fiber_dim",              # T9
+    "between_rank",
+    "margin_native",          # T10
+    "margin_gradient",
+    "alpha_break_pred", "alpha_break_obs",
+    "swap_displacement",      # T12
+    "payload_r2",             # T11
+
+    # T8 support
+    "shadow_slot",            # the atom37 slot read; `shadow_type` may share it
+    "shadow_circ_sd",         # across-slot circular SD of chi1 at this residue
+    "shadow_circ_mean",
+    "shadow_agrees",          # circ SD below the pre-registered 15 deg line
+    "shadow_n_slots",
+    "gate_passed",
+    # T9 support
+    "n_chi",                  # chi angles the type possesses (not: classified)
+    "fiber_dim_95",
+    "total_variance",
+    "mi_identity", "mi_rotamer",   # per-dimension, bits
+    "latent_dim",
+    # T10 support
+    "margin_gradient_method",      # tangent@0 | tangent@operating | secant
+    "margin_competitor",
+    "alpha_reach_pred",
+    "predicted_steerable", "observed_steerable",
+    "ref_alpha",
+    "joint_rate_obs",
+    "prediction_recorded_before_measurement",
+    # T11 support
+    "ablation",               # class_mean | zero | prior_sample | dim<k>_zero | ...
+    "ablated_dim",
+    "dev_N", "dev_C", "dev_O",
+    "backbone_share",
+    "phi_err", "psi_err",
+    "ca_shift",
+    # T12 support
+    "swap_kind",              # symmetric | asymmetric_heteroatom | ... | noop
+    "swap_pairs",
+    "swap_displacement_abs",
+    "swap_cosine",
+    "ordering_label",
+    "offtarget_resi",         # T12 non-locality control: which residue was swapped
 }
 
 
