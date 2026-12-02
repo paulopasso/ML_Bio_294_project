@@ -1,0 +1,62 @@
+{
+ "path": "results/shadow.parquet",
+ "n_rows": 30445,
+ "columns": [
+  "pdb_id",
+  "chain",
+  "resi",
+  "resseq",
+  "native_aa",
+  "decoded_aa",
+  "condition",
+  "frame",
+  "direction_id",
+  "step",
+  "alpha",
+  "seed",
+  "shadow_slot",
+  "shadow_type",
+  "shadow_chi1",
+  "shadow_chi2",
+  "shadow_bond_len",
+  "shadow_circ_sd",
+  "shadow_circ_mean",
+  "shadow_agrees",
+  "shadow_n_slots",
+  "chi1_native",
+  "chi2_native",
+  "native_rotamer",
+  "gate_passed"
+ ],
+ "written_utc": "2026-12-02T19:09:14Z",
+ "git_sha": "e2425fdba33e349bc5d6a1cd3641ca4a16708087",
+ "git_dirty": true,
+ "python": "3.11.14",
+ "argv": [
+  "scripts/t8_shadow.py"
+ ],
+ "config": {
+  "seed": 0,
+  "ckpt": "checkpoints/AE1_ucond_512.ckpt",
+  "ckpt_sha256": "898da17022cdeaaaea7caace41c8b6fe7bfcb78be4876b0113127eb9bb1527e6",
+  "aa": "LEU",
+  "n_chains": 200,
+  "operating_alpha": 4.92,
+  "chi1_slots": [
+   "CG",
+   "CG1",
+   "OG",
+   "OG1",
+   "SG"
+  ],
+  "chi2_slots": [
+   "CG-CD1",
+   "CG-CD",
+   "CG-SD",
+   "CG-OD1",
+   "CG-ND1",
+   "CG1-CD1"
+  ],
+  "note": "shadow-atom readout; one row per (residue, slot, condition)"
+ }
+}

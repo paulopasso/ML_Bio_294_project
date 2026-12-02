@@ -1,0 +1,61 @@
+=== shards clear at 11:56:04; canon chains=200
+=== t12_merge
+pooled 4 shards -> results/symmetry.parquet: 11040 rows
+
+=== step 1: swap displacement, with every control
+  asymmetric_heteroatom  ASN  n= 240  median=0.9809 [0.8547, 1.1050]  cos=+0.762
+  asymmetric_heteroatom  GLN  n= 240  median=0.7862 [0.7597, 0.8281]  cos=+0.720
+  asymmetric_heteroatom  HIS  n= 240  median=0.5447 [0.5297, 0.5610]  cos=+0.890
+  asymmetric_prochiral   LEU  n= 240  median=0.9181 [0.8650, 0.9467]  cos=+0.656
+  asymmetric_prochiral   VAL  n= 240  median=0.8767 [0.8431, 0.9260]  cos=+0.558
+  noop                   ALA  n= 240  median=0.0000 [0.0000, 0.0000]  cos=+1.000
+  noop                   GLY  n= 240  median=0.0000 [0.0000, 0.0000]  cos=+1.000
+  symmetric              ARG  n= 240  median=0.4745 [0.4566, 0.4971]  cos=+0.905
+  symmetric              ASP  n= 240  median=0.9401 [0.8559, 1.0129]  cos=+0.695
+  symmetric              GLU  n= 240  median=0.8153 [0.7690, 0.8596]  cos=+0.663
+  symmetric              PHE  n= 240  median=0.7648 [0.7567, 0.7789]  cos=+0.704
+  symmetric              TYR  n= 240  median=0.7127 [0.6963, 0.7340]  cos=+0.768
+
+  pooled by kind:
+    asymmetric_heteroatom  n=  720  median=0.7189 [0.6842, 0.7598]
+    asymmetric_prochiral   n=  480  median=0.8967 [0.8742, 0.9197]
+    noop                   n=  480  median=0.0000 [0.0000, 0.0000]
+    symmetric              n= 1200  median=0.7428 [0.7326, 0.7538]
+  swap_offtarget_CONTROL: asymmetric_heteroatom=0.00003  asymmetric_prochiral=0.00005  symmetric=0.00000
+  swap_global_CONTROL: asymmetric_heteroatom=0.63306  asymmetric_prochiral=1.05854  noop=0.00000  symmetric=0.69679
+
+=== step 2: can a probe read the arbitrary ordering label?
+  PHE: n= 240  bal_acc=0.875  majority=0.500  shuffled=0.502
+  TYR: n= 240  bal_acc=0.775  majority=0.500  shuffled=0.487
+  ASP: n= 240  bal_acc=0.769  majority=0.500  shuffled=0.491
+  GLU: n= 240  bal_acc=0.486  majority=0.500  shuffled=0.499
+
+=== step 3: does the decoder reproduce the input ordering?
+  ASP: n= 240  reproduces input=0.958  flips when input flips=0.867  (input balance 0.67, most common output 0.69)
+  GLU: n= 240  reproduces input=0.904  flips when input flips=0.908  (input balance 0.58, most common output 0.53)
+  PHE: n= 240  reproduces input=0.996  flips when input flips=0.992  (input balance 0.57, most common output 0.57)
+  TYR: n= 240  reproduces input=1.000  flips when input flips=0.996  (input balance 0.53, most common output 0.53)
+
+=== step 4: what does the ordering cost?
+Traceback (most recent call last):
+  File "/Users/abdullah/Desktop/Class Folders/cs294/ML_Bio_294_project/scripts/t12_merge.py", line 248, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/Users/abdullah/Desktop/Class Folders/cs294/ML_Bio_294_project/scripts/t12_merge.py", line 189, in main
+    cost[aa] = dict(
+               ^^^^^
+TypeError: dict() got multiple values for keyword argument 'n'
+=== t10_law
+Traceback (most recent call last):
+  File "/Users/abdullah/Desktop/Class Folders/cs294/ML_Bio_294_project/scripts/t10_law.py", line 505, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/Users/abdullah/Desktop/Class Folders/cs294/ML_Bio_294_project/scripts/t10_law.py", line 109, in main
+    ae = Model(a.ckpt)
+         ^^^^^^^^^^^^^
+  File "/Users/abdullah/Desktop/Class Folders/cs294/ML_Bio_294_project/laprot/encoder.py", line 88, in __init__
+    from proteinfoundation.partial_autoencoder.autoencoder import AutoEncoder
+  File "/Users/abdullah/Desktop/Class Folders/cs294/ML_Bio_294_project/vendor/la-proteina/proteinfoundation/partial_autoencoder/autoencoder.py", line 4, in <module>
+    import lightning as L
+ModuleNotFoundError: No module named 'lightning'
+=== CHAIN_C_DONE

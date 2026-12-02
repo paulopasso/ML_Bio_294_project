@@ -1,0 +1,36 @@
+2026-12-02 11:03:16.098 -08:00 | INFO     | proteinfoundation.nn.feature_factory:__init__:1745 - No features requested
+2026-12-02 11:03:16.571 -08:00 | INFO     | proteinfoundation.nn.feature_factory:__init__:1745 - No features requested
+=== T8 step 1: the gate
+{
+ "coord_shape": [
+  209,
+  37,
+  3
+ ],
+ "full_tensor": true,
+ "n_absent_slots": 6025,
+ "absent_slots_all_nonzero": true,
+ "native_match_max_abs_diff": 0.0,
+ "native_match": true,
+ "forced_seq_max_abs_diff": 0.0,
+ "identity_free": true,
+ "passed": true
+}
+gate passed
+
+=== steps 2-4: unedited shadow readout (steer direction d_raw_mean:tp->mt)
+  20/200 chains, 4555 rows, 150 steered, 253s
+  40/200 chains, 7245 rows, 150 steered, 264s
+  60/200 chains, 10080 rows, 150 steered, 275s
+  80/200 chains, 12880 rows, 150 steered, 286s
+  100/200 chains, 16065 rows, 150 steered, 297s
+  120/200 chains, 19235 rows, 150 steered, 309s
+  140/200 chains, 21925 rows, 150 steered, 319s
+  160/200 chains, 24825 rows, 150 steered, 330s
+  180/200 chains, 27425 rows, 150 steered, 341s
+  200/200 chains, 30445 rows, 150 steered, 353s
+
+wrote results/shadow.parquet: 30445 rows (5789 residue-instances)
+wrote results/shadow_meta.json
+
+headline: median across-slot circular SD of shadow chi1 = 14.9 deg (type-agnostic, line = 15 deg)

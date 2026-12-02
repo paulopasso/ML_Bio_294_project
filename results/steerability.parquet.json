@@ -1,0 +1,57 @@
+{
+ "path": "results/steerability.parquet",
+ "n_rows": 847,
+ "columns": [
+  "pdb_id",
+  "chain",
+  "resi",
+  "resseq",
+  "native_aa",
+  "condition",
+  "direction_id",
+  "frame",
+  "step",
+  "alpha",
+  "seed",
+  "margin_native",
+  "margin_gradient",
+  "margin_gradient_method",
+  "margin_competitor",
+  "alpha_break_pred",
+  "alpha_reach_pred",
+  "ref_alpha",
+  "source_rotamer",
+  "target_rotamer",
+  "alpha_break_obs",
+  "predicted_steerable",
+  "observed_steerable",
+  "joint_rate_obs",
+  "prediction_recorded_before_measurement"
+ ],
+ "written_utc": "2026-12-02T20:41:48Z",
+ "git_sha": "e2425fdba33e349bc5d6a1cd3641ca4a16708087",
+ "git_dirty": true,
+ "python": "3.11.14",
+ "argv": [
+  "scripts/t10_law.py",
+  "--reuse-sweep"
+ ],
+ "config": {
+  "seed": 0,
+  "ckpt": "checkpoints/AE1_ucond_512.ckpt",
+  "ckpt_sha256": "898da17022cdeaaaea7caace41c8b6fe7bfcb78be4876b0113127eb9bb1527e6",
+  "ref_alpha": 4.92,
+  "alpha_hi": 8.0,
+  "n_alpha": 13,
+  "grad_residues": 40,
+  "sweep_residues": 60,
+  "calibration_type": "LEU",
+  "new_types": [
+   "SER",
+   "ILE",
+   "GLN",
+   "LYS"
+  ],
+  "note": "T10; predictions written before measurement"
+ }
+}

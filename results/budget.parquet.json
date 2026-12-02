@@ -1,0 +1,43 @@
+{
+ "path": "results/budget.parquet",
+ "n_rows": 68,
+ "columns": [
+  "pdb_id",
+  "chain",
+  "resi",
+  "condition",
+  "direction_id",
+  "step",
+  "alpha",
+  "seed",
+  "frame",
+  "latent_dim",
+  "mi_identity",
+  "mi_rotamer",
+  "native_aa",
+  "fiber_dim",
+  "fiber_dim_95",
+  "total_variance",
+  "n_chi",
+  "between_rank",
+  "payload_r2"
+ ],
+ "written_utc": "2026-12-02T19:40:52Z",
+ "git_sha": "e2425fdba33e349bc5d6a1cd3641ca4a16708087",
+ "git_dirty": true,
+ "python": "3.11.14",
+ "argv": [
+  "scripts/t9_budget.py"
+ ],
+ "config": {
+  "seed": 0,
+  "cache": "cache/canon",
+  "frame": "canonical",
+  "n": 35842,
+  "n_chains": 200,
+  "min_n": 30,
+  "n_perm": 10000,
+  "n_bins": 12,
+  "note": "T9 budget; canonical frame unless a key says global"
+ }
+}

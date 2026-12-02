@@ -1,0 +1,41 @@
+{
+ "path": "results/symmetry.parquet",
+ "n_rows": 11040,
+ "columns": [
+  "pdb_id",
+  "chain",
+  "resi",
+  "resseq",
+  "native_aa",
+  "decoded_aa",
+  "condition",
+  "swap_kind",
+  "swap_pairs",
+  "direction_id",
+  "step",
+  "alpha",
+  "seed",
+  "frame",
+  "swap_displacement",
+  "swap_displacement_abs",
+  "swap_cosine",
+  "ordering_label",
+  "offtarget_resi",
+  "chi1_native",
+  "chi2_native",
+  "sasa_rel"
+ ],
+ "written_utc": "2026-12-02T19:59:16Z",
+ "git_sha": "e2425fdba33e349bc5d6a1cd3641ca4a16708087",
+ "git_dirty": true,
+ "python": "3.11.14",
+ "argv": [
+  "scripts/t12_merge.py"
+ ],
+ "config": {
+  "seed": 0,
+  "n_shards": 4,
+  "n_rows": 11040,
+  "note": "T12 pooled; canonical frame headline"
+ }
+}

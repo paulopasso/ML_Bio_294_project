@@ -1,0 +1,14 @@
+checkpoint sha256 = 898da17022cdeaaaea7caace41c8b6fe7bfcb78be4876b0113127eb9bb1527e6
+   pdb   L n_sc_missing seq_recovery seq_recovery_all all_atom_rmsd chi1_mae n_leu leu_rotamer_match ca_max_err_nmforced_seq_coord_delta
+  1UBQ  76            0            1                1        0.1868    8.056     9                 1      1.76e-07                     0
+  2IGD  61            0            1                1        0.1448    2.803     2                 1       1.7e-07                     0
+  1CSP  67            4            1           0.9403        0.2576    7.511     2                 1     8.958e-08                     0
+  1PGA  56            0            1                1        0.1938    6.999     3            0.6667     1.788e-07                     0
+  5PTI  58            0            1                1        0.2264     5.08     2                 1     1.237e-07                     0
+
+  [PASS] latent dim is 8
+  [PASS] sequence recovery == 1.0 where the side chain is present
+  [PASS] all-atom RMSD < 0.3 A
+  [PASS] chi1 MAE < 10 deg
+  [PASS] Ca copied exactly (< 1e-5 nm)
+  [PASS] forced sequence leaves coords identical

@@ -1,0 +1,238 @@
+{
+ "ref_alpha": 4.92,
+ "calibration_type": "LEU",
+ "note": "alpha_break_pred is the median over residues of margin_native / |slope|; alpha_reach is the half-gap between class means along the direction, in dose units",
+ "per_type": {
+  "LEU": {
+   "src": "mt",
+   "dst": "tp",
+   "alpha_reach": 2.2862144900624886,
+   "n_residues": 37,
+   "secant": {
+    "median_margin": 16.460780143737793,
+    "median_gradient": -0.14566018329403263,
+    "median_alpha_break": 113.00809714422591,
+    "median_of_ratios": 24.19869562526921,
+    "frac_never_breaks": 0.4,
+    "frac_gradient_positive": 0.4,
+    "predicted_steerable": true
+   },
+   "tangent@0": {
+    "median_margin": 16.460780143737793,
+    "median_gradient": 0.1397460252046585,
+    "median_alpha_break": Infinity,
+    "median_of_ratios": 643.8719289713431,
+    "frac_never_breaks": 0.8,
+    "frac_gradient_positive": 0.8,
+    "predicted_steerable": true
+   },
+   "tangent@operating": {
+    "median_margin": 16.460780143737793,
+    "median_gradient": -0.8201242387294769,
+    "median_alpha_break": 20.0710811440454,
+    "median_of_ratios": 5.026954087249785,
+    "frac_never_breaks": 0.25,
+    "frac_gradient_positive": 0.25,
+    "predicted_steerable": true
+   }
+  },
+  "VAL": {
+   "src": "m",
+   "dst": "t",
+   "alpha_reach": 1.3224681289201212,
+   "n_residues": 36,
+   "secant": {
+    "median_margin": 15.732374668121338,
+    "median_gradient": 0.1301406844844663,
+    "median_alpha_break": Infinity,
+    "median_of_ratios": 4588.937613452865,
+    "frac_never_breaks": 0.975,
+    "frac_gradient_positive": 0.975,
+    "predicted_steerable": true
+   },
+   "tangent@0": {
+    "median_margin": 15.732374668121338,
+    "median_gradient": -1.0880492329597473,
+    "median_alpha_break": 14.459248893844274,
+    "median_of_ratios": 14.443323438754177,
+    "frac_never_breaks": 0.0,
+    "frac_gradient_positive": 0.0,
+    "predicted_steerable": true
+   },
+   "tangent@operating": {
+    "median_margin": 15.732374668121338,
+    "median_gradient": 0.06396528705954552,
+    "median_alpha_break": Infinity,
+    "median_of_ratios": 3286.6157714170245,
+    "frac_never_breaks": 0.95,
+    "frac_gradient_positive": 0.95,
+    "predicted_steerable": true
+   }
+  },
+  "MET": {
+   "src": "mm",
+   "dst": "mt",
+   "alpha_reach": 1.4330335612423408,
+   "n_residues": 35,
+   "secant": {
+    "median_margin": 14.943822860717773,
+    "median_gradient": -0.08650388174909887,
+    "median_alpha_break": 172.7532055042541,
+    "median_of_ratios": 64.79784056625886,
+    "frac_never_breaks": 0.35,
+    "frac_gradient_positive": 0.35,
+    "predicted_steerable": true
+   },
+   "tangent@0": {
+    "median_margin": 14.943822860717773,
+    "median_gradient": 0.20649759471416473,
+    "median_alpha_break": Infinity,
+    "median_of_ratios": 52.172868905172606,
+    "frac_never_breaks": 0.8,
+    "frac_gradient_positive": 0.8,
+    "predicted_steerable": true
+   },
+   "tangent@operating": {
+    "median_margin": 14.943822860717773,
+    "median_gradient": -2.8959789276123047,
+    "median_alpha_break": 5.16019737513724,
+    "median_of_ratios": 5.305792800027327,
+    "frac_never_breaks": 0.025,
+    "frac_gradient_positive": 0.025,
+    "predicted_steerable": true
+   }
+  },
+  "SER": {
+   "src": "m",
+   "dst": "p",
+   "alpha_reach": 1.6322192857058557,
+   "n_residues": 37,
+   "secant": {
+    "median_margin": 17.148399353027344,
+    "median_gradient": -1.020539097669648,
+    "median_alpha_break": 16.803275241668732,
+    "median_of_ratios": 16.686746609217366,
+    "frac_never_breaks": 0.0,
+    "frac_gradient_positive": 0.0,
+    "predicted_steerable": true
+   },
+   "tangent@0": {
+    "median_margin": 17.148399353027344,
+    "median_gradient": 0.04942081682384014,
+    "median_alpha_break": Infinity,
+    "median_of_ratios": 613.9035143289472,
+    "frac_never_breaks": 0.775,
+    "frac_gradient_positive": 0.775,
+    "predicted_steerable": true
+   },
+   "tangent@operating": {
+    "median_margin": 17.148399353027344,
+    "median_gradient": -4.092597484588623,
+    "median_alpha_break": 4.190101620695067,
+    "median_of_ratios": 4.181217382932612,
+    "frac_never_breaks": 0.025,
+    "frac_gradient_positive": 0.025,
+    "predicted_steerable": true
+   }
+  },
+  "ILE": {
+   "src": "mm",
+   "dst": "mt",
+   "alpha_reach": 1.2251114839106472,
+   "n_residues": 36,
+   "secant": {
+    "median_margin": 15.67614459991455,
+    "median_gradient": 0.10344012966000937,
+    "median_alpha_break": Infinity,
+    "median_of_ratios": 709.3917793944534,
+    "frac_never_breaks": 0.95,
+    "frac_gradient_positive": 0.95,
+    "predicted_steerable": true
+   },
+   "tangent@0": {
+    "median_margin": 15.67614459991455,
+    "median_gradient": 0.3321065604686737,
+    "median_alpha_break": Infinity,
+    "median_of_ratios": 592.53279907363,
+    "frac_never_breaks": 0.9,
+    "frac_gradient_positive": 0.9,
+    "predicted_steerable": true
+   },
+   "tangent@operating": {
+    "median_margin": 15.67614459991455,
+    "median_gradient": 0.10860008373856544,
+    "median_alpha_break": Infinity,
+    "median_of_ratios": 8038.651605929701,
+    "frac_never_breaks": 0.975,
+    "frac_gradient_positive": 0.975,
+    "predicted_steerable": true
+   }
+  },
+  "GLN": {
+   "src": "mt",
+   "dst": "tt",
+   "alpha_reach": 1.1352594351700713,
+   "n_residues": 39,
+   "secant": {
+    "median_margin": 15.427263259887695,
+    "median_gradient": -0.8682884821077672,
+    "median_alpha_break": 17.767439713628434,
+    "median_of_ratios": 17.028826614239108,
+    "frac_never_breaks": 0.0,
+    "frac_gradient_positive": 0.0,
+    "predicted_steerable": true
+   },
+   "tangent@0": {
+    "median_margin": 15.427263259887695,
+    "median_gradient": 0.8869950175285339,
+    "median_alpha_break": Infinity,
+    "median_of_ratios": 19.481254698437873,
+    "frac_never_breaks": 0.95,
+    "frac_gradient_positive": 0.95,
+    "predicted_steerable": true
+   },
+   "tangent@operating": {
+    "median_margin": 15.427263259887695,
+    "median_gradient": -4.009762406349182,
+    "median_alpha_break": 3.847425781502587,
+    "median_of_ratios": 3.832926493037701,
+    "frac_never_breaks": 0.0,
+    "frac_gradient_positive": 0.0,
+    "predicted_steerable": true
+   }
+  },
+  "LYS": {
+   "src": "mt",
+   "dst": "tt",
+   "alpha_reach": 1.068777718939945,
+   "n_residues": 36,
+   "secant": {
+    "median_margin": 16.811532020568848,
+    "median_gradient": -1.271558777103579,
+    "median_alpha_break": 13.221199305362044,
+    "median_of_ratios": 12.859622371768342,
+    "frac_never_breaks": 0.05,
+    "frac_gradient_positive": 0.05,
+    "predicted_steerable": true
+   },
+   "tangent@0": {
+    "median_margin": 16.811532020568848,
+    "median_gradient": -0.06610845401883125,
+    "median_alpha_break": 254.3023017264935,
+    "median_of_ratios": 82.85275165366743,
+    "frac_never_breaks": 0.35,
+    "frac_gradient_positive": 0.35,
+    "predicted_steerable": true
+   },
+   "tangent@operating": {
+    "median_margin": 16.811532020568848,
+    "median_gradient": -4.2316060066223145,
+    "median_alpha_break": 3.972849077692817,
+    "median_of_ratios": 3.865825806344825,
+    "frac_never_breaks": 0.0,
+    "frac_gradient_positive": 0.0,
+    "predicted_steerable": true
+   }
+  }
+ }
+}
