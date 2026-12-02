@@ -71,6 +71,17 @@ def atom37_mask(aatype: np.ndarray) -> np.ndarray:
     return rc.restype_atom37_mask[np.clip(aatype, 0, 20)].astype(bool)
 
 
+def _unit(disp):
+    """Split a displacement into (unit direction, magnitude).
+
+    The decode path applies `dose * unit * direction`, so an edit computed as a
+    whole vector has to be expressed that way to reuse it. At dose 1 the two
+    are identical.
+    """
+    n = float(np.linalg.norm(disp))
+    return (disp / n if n > 0 else disp), n
+
+
 def focus_plan(aa, nat_vec, mu, eligible, rng, per_type: int = 2):
     """A small plan aimed at the worst-depleted types.
 
@@ -145,6 +156,11 @@ def main() -> None:
 
     res = pd.read_parquet(args.residues, columns=["aa3"] + knob.Z)
     mu, _ = knob.fit_identity(res, knob.Z)
+    # Island shapes, not just their centres: a plain translation carries the
+    # residue's offset from its own island into the target island unchanged,
+    # which lands it in the target's far tail whenever the two islands have
+    # different shapes. The transport map reshapes the offset instead.
+    islands = knob.fit_islands(res, knob.Z)
     nat = res.aa3.value_counts(normalize=True)
     nat_vec = np.array([nat.get(a, 0.0) for a in AA3])
     print(f"natural composition from {len(res):,} real residues", flush=True)
@@ -218,6 +234,15 @@ def main() -> None:
             shuf.append((i, d / np.linalg.norm(d), deltas[i][1]))
         arms["shuffled"] = (shuf, deltas)
 
+        # Same plan, same residues, same target types -- so the composition
+        # and its TVD are identical by construction. Only the shape of each
+        # displacement differs, which isolates the on-manifold question.
+        ot_edits = [(i, *_unit(knob.ot_edit(islands, AA3[a], AA3[b], z[i])))
+                    for i, a, b in plan
+                    if AA3[a] in islands and AA3[b] in islands]
+        if len(ot_edits) == len(plan):
+            arms["transport_ot"] = (ot_edits, deltas)
+
         if plan_aware:
             da = {}
             for i, a, b in plan_aware:
@@ -225,6 +250,15 @@ def main() -> None:
                 da[i] = (d / np.linalg.norm(d), float(np.linalg.norm(d)), a, b)
             arms["transport_aware"] = (
                 [(i, da[i][0], da[i][1]) for i, _, _ in plan_aware], da)
+            # The two fixes are orthogonal -- the transport map decides the
+            # SHAPE of each displacement, position-aware placement decides
+            # WHICH residue is moved -- so the combination is the one to ship
+            # if both hold up.
+            both = [(i, *_unit(knob.ot_edit(islands, AA3[a], AA3[b], z[i])))
+                    for i, a, b in plan_aware
+                    if AA3[a] in islands and AA3[b] in islands]
+            if len(both) == len(plan_aware):
+                arms["transport_ot_aware"] = (both, da)
 
         fp = focus_plan(aa, nat_vec, mu, eligible, rng)
         if fp:
@@ -243,7 +277,9 @@ def main() -> None:
             if not edits:
                 continue
             plan_a = (fp if arm.startswith("focus")
-                      else plan_aware if arm == "transport_aware" else plan)
+                      else plan_aware
+                      if arm in ("transport_aware", "transport_ot_aware")
+                      else plan)
             dec, Zb = kb.decode_multi(z, ca_nm, edits, TS)
             edited = np.array([i for i, _, _ in plan_a], dtype=int)
             nonedit = np.setdiff1d(np.arange(L), edited)
@@ -251,7 +287,7 @@ def main() -> None:
                 aan = dec["aatype"][k].astype(int)
                 c, am = dec["coords_ang"][k], dec["atom_mask"][k]
                 hit = (float(np.mean([aan[i] == dmap[i][3] for i, _, _ in plan_a]))
-                       if arm in ("transport", "transport_aware", "focus")
+                       if arm.startswith("transport") or arm == "focus"
                        else np.nan)
                 z_re = kb.encode(c, am, aan)
                 rows.append(dict(
@@ -271,7 +307,7 @@ def main() -> None:
                     **{f"n_{a.lower()}": int((aan == AA_INDEX[a]).sum())
                        for a in AA3},
                 ))
-                if arm in ("transport", "transport_aware", "focus"):
+                if arm.startswith("transport") or arm == "focus":
                     for i, a, b in plan_a:
                         perres.append(dict(
                             sample=s["tag"], arm=arm, t=float(t), resi=int(i),
@@ -298,7 +334,13 @@ def main() -> None:
                             # real structures contain no sub-1.5 A contacts at
                             # all, so the severity needs its own columns
                             worst_nb=knob.min_neighbour_dist(c, am, int(i)),
-                            cacb=knob.cacb_length(c, am, int(i))))
+                            cacb=knob.cacb_length(c, am, int(i)),
+                            # how far outside the TARGET island this edit
+                            # landed, in island sd: an edit that puts a
+                            # residue where no real residue of that type has
+                            # ever been is not a mutation, whatever the label
+                            off_sd=knob.mahalanobis_off(
+                                islands, AA3[b], Zb[k][int(i)])))
 
     df = pd.DataFrame(rows)
     args.out.mkdir(parents=True, exist_ok=True)

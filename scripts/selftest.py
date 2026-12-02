@@ -295,6 +295,27 @@ def test_knob() -> None:
     check("pick=random differs from pick=first",
           [i for i, _, _ in p_first] != idx)
 
+    # The transport map must land a transported residue INSIDE the target
+    # island, which a plain translation does not when the islands differ in
+    # shape -- and that is the common case, not the exception.
+    rng2 = np.random.default_rng(7)
+    A = rng2.normal(size=(600, 8)) * np.array([3, 3, 3, .2, .2, .2, .2, .2])
+    B = rng2.normal(size=(600, 8)) * np.array([.2, .2, .2, 3, 3, 3, .2, .2]) + 5
+    tr = pd.DataFrame(np.vstack([A, B]), columns=knob.Z)
+    tr["aa3"] = ["ALA"] * 600 + ["TRP"] * 600
+    isl = knob.fit_islands(tr, knob.Z)
+    zs = A[:200]
+    d_tr = np.median([knob.mahalanobis_off(isl, "TRP", z + (isl["TRP"]["mu"] - isl["ALA"]["mu"])) for z in zs])
+    d_ot = np.median([knob.mahalanobis_off(isl, "TRP", z + knob.ot_edit(isl, "ALA", "TRP", z)) for z in zs])
+    d_re = np.median([knob.mahalanobis_off(isl, "TRP", z) for z in B[:200]])
+    check("transport map lands inside the target island",
+          d_ot < 0.5 * d_tr and d_ot < 2.5 * d_re,
+          f"translate {d_tr:.1f} sd, transport {d_ot:.2f}, real {d_re:.2f}")
+    check("shrink keeps the fraction of offset it says",
+          np.allclose(knob.shrink_edit(isl, "ALA", "TRP", zs[0], 1.0),
+                      isl["TRP"]["mu"] - isl["ALA"]["mu"]),
+          "lam=1 is exactly a translation")
+
     # Statistics helpers: a z of zero for identical rates, and a CI that
     # brackets the mean.
     check("two_prop_z is 0 for equal rates",

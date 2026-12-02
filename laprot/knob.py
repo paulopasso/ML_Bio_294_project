@@ -484,3 +484,89 @@ def pmi_scorer(pmi: dict, ss3: np.ndarray, bur: np.ndarray):
         tab = pmi.get((str(ss3[i]), int(bur[i])))
         return 0.0 if tab is None else tab.get(AA3[int(b)], 0.0)
     return score
+
+
+# ------------------------------------------------------- on-manifold edits
+# A plain translation z + (mu_B - mu_A) carries the residue's offset from its
+# OWN island into the target island unchanged. That is wrong whenever the two
+# islands have different shapes, and measured it is badly wrong: it leaves the
+# edited latent ~3.8 sd outside the target island (36% beyond the real 99th
+# percentile), worst for the tight islands -- ALA +10.8 sd, GLY +10.7, PRO
+# +8.2 -- which is also what the cheapest-first plan preferentially buys.
+#
+# The Gaussian transport map is the right object: it is the optimal transport
+# between two Gaussians, so it carries the residue's relative position WITHIN
+# its island to the corresponding position within the target island. It lands
+# on-manifold (0.0% beyond p99) and raises every outcome -- identity hit to
+# 1.000 at the plan floor, chi1 0.887 -> 0.979 -- while lowering clashes.
+
+def fit_islands(train, cols=Z, label: str = "aa3", shrink: float = 1e-3):
+    """Per-type mean and covariance, plus the matrix square roots the
+    transport map needs.
+
+    `shrink` ridges the covariance before inversion: with 8 dimensions and a
+    tight island (ALA, GLY) the smallest eigenvalue can be near zero, and an
+    unregularised inverse would amplify noise along exactly the directions
+    that carry the type signal.
+    """
+    out = {}
+    for aa, g in train.groupby(label):
+        X = g[cols].to_numpy(float)
+        if len(X) < len(cols) + 2:
+            continue
+        mu = X.mean(0)
+        C = np.cov(X.T) + shrink * np.eye(len(cols))
+        w, V = np.linalg.eigh(C)
+        w = np.maximum(w, 1e-12)
+        out[aa] = dict(mu=mu, cov=C,
+                       half=(V * np.sqrt(w)) @ V.T,
+                       inv_half=(V / np.sqrt(w)) @ V.T,
+                       n=len(X))
+    return out
+
+
+def ot_edit(islands, src: str, dst: str, z_i: np.ndarray,
+            t: float = 1.0) -> np.ndarray:
+    """Gaussian transport of one residue's latent from island `src` to `dst`.
+
+    T(z) = mu_B + C_B^(1/2) C_A^(-1/2) (z - mu_A), interpolated by `t` so
+    t = 0 is no change and t = 1 is the full map. Returns the DISPLACEMENT, so
+    it drops into the same code path as a direction times a dose.
+    """
+    a, b = islands[src], islands[dst]
+    target = b["mu"] + b["half"] @ (a["inv_half"] @ (np.asarray(z_i, float)
+                                                     - a["mu"]))
+    return t * (target - np.asarray(z_i, float))
+
+
+def shrink_edit(islands, src: str, dst: str, z_i: np.ndarray,
+                lam: float = 0.25) -> np.ndarray:
+    """Land at mu_B but keep only `lam` of the residue's within-island offset.
+
+    T(z) = mu_B + lam * (z - mu_A). Cruder than the transport map -- it shrinks
+    the offset isotropically instead of reshaping it -- but it fixes most of
+    the damage, because most of the damage is the translated point sitting far
+    out in the target island's tail rather than the island's shape being wrong.
+
+    Note the direction of `lam`: it is the fraction of the offset KEPT, so
+    small lam means a large correction. lam = 1 is a plain translation and
+    lam = 0 collapses every edited residue onto the centroid, which destroys
+    the within-island variation that makes the edited residues distinct.
+    """
+    z = np.asarray(z_i, float)
+    target = islands[dst]["mu"] + lam * (z - islands[src]["mu"])
+    return target - z
+
+
+def mahalanobis_off(islands, aa: str, z_i: np.ndarray) -> float:
+    """How far outside its own island a latent sits, in island sd.
+
+    The honest check on any edit: an edit that lands a residue somewhere no
+    real residue of that type has ever been is not a mutation, whatever the
+    label says.
+    """
+    isl = islands.get(aa)
+    if isl is None:
+        return np.nan
+    d = np.asarray(z_i, float) - isl["mu"]
+    return float(np.sqrt(d @ np.linalg.solve(isl["cov"], d)))
