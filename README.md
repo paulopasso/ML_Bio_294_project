@@ -10,6 +10,58 @@ asks what else is in there, and — more importantly — *how it is arranged*.
 - Paper: [arXiv:2507.09466](https://arxiv.org/abs/2507.09466) (Geffner et al., NVIDIA)
 - Code: [NVIDIA-BioNeMo/la-proteina](https://github.com/NVIDIA-BioNeMo/la-proteina) (Apache 2.0; weights under NVIDIA Open Model License)
 
+
+## What we found
+
+**Part A — the code is frame-entangled, and that is the whole story.** `z` does
+not store a residue's side chain in a canonical orientation; it stores it
+relative to the global frame. A large share of the 8-d code is spent on pose, a
+direction fitted at one orientation is meaningless at another, and the latent
+does *not* cluster by biophysical property. Canonicalise the frame and the code
+becomes linearly readable.
+
+**Part B — because of that, χ1 is a steerable direction, but only in the right
+coordinates.** The naive per-type edit in the global frame is statistically dead
+(0.167 vs a 0.094 null, z=+1.5). In the residue's own backbone frame the same
+arithmetic sets χ1 **95.8%** of the time (z=+11.5). And a bilinear pullback
+recovers **60.4%** (z=+7.6) back in the global frame — where the flow model's own
+latent lives, with no encoder pass — which makes **40 simultaneous edits in one
+decode** possible, with collateral damage of exactly **0.000**.
+
+**The evidence we trust most is the sign flip.** Negate the fitted direction and
+it reaches the target rotamer 0 times in 672 decodes. Nothing about edit
+magnitude, latent anisotropy or decoder priors predicts an exact zero.
+
+**What we got wrong, and corrected.** Our original χ1 metric auto-failed 21–33%
+of null rows and 0% of fitted rows, flattering every contrast; and our original
+floor (a matched-norm random direction) is the weakest of four — simply
+resampling from P(rotamer | type) scores 0.443, beating it 4×. Both are fixed,
+every Part B number is post-fix, and §B4 is the full account.
+
+**The honest limitation:** χ1 lands in the right well but the side chain's other
+bonds compress. The edit needs a repack to be physically usable. Not done.
+
+### Contents
+
+| § | Question |
+|---|---|
+| [Framing](#the-framing-that-matters) | Why "a probe can read X" is not a finding here |
+| [Method notes](#method-notes-that-are-easy-to-get-wrong) | Units, frames, circular stats, rotamer bins — the things that silently break |
+| [A1](#1-the-latent-is-frame-entangled--this-explains-everything-else) | Is `z` written in a canonical frame? (**no** — and this explains the rest) |
+| [A1b](#1b-what-the-entanglement-costs-a-large-share-of-the-code-and-nothing-else) | What does the entanglement cost, in bits and in degrees? |
+| [A2](#2-what-z-contains-everything-to-2-degrees) | What does `z` contain? (everything, to ~2°) |
+| [A3](#3-the-accessibility-ladder) | How *accessible* is it — linear, per-type, boosted, vs the Cα baseline? |
+| [A3b](#3b-does-the-space-cluster-by-biophysical-property-mostly-no) | Does the space cluster by biophysical property? (**mostly no**) |
+| [A3c](#3c-canonicalise-the-frame-and-the-code-becomes-linear) | Does canonicalising fix it? (**yes** — and this is what Part B runs on) |
+| [A4](#4-what-each-latent-direction-physically-does) | What does each latent direction physically do? |
+| [A5](#5-the-code-is-conditional-on-residue-identity) | One shared χ1 direction, or 20 conditional ones? |
+| [A7](#7-does-the-flow-model-pay-for-the-entanglement) | Does the flow model pay for the entanglement? |
+| [**B1**](#b1-why-the-naive-edit-fails-and-what-fixes-it) | **Why the naive edit fails, and the frame-conditioned pullback that fixes it** |
+| [**B2**](#b2-forty-simultaneous-edits-one-decode-the-flow-models-own-latent) | **40 edits, one decode, on the flow model's own latent** |
+| [B3](#b3-where-it-works-and-where-it-does-not) | Which residues steer, and which resist (β-branched) |
+| [**B4**](#b4-what-we-tried-to-break) | **Every attack we ran on this result, including the one that worked** |
+| [B5](#b5-what-this-costs-and-what-is-still-broken) | What it costs and what is still broken |
+
 ## The framing that matters
 
 The autoencoder reconstructs all-atom structure at **~0.1 Å with perfect
@@ -1466,103 +1518,268 @@ varies with length, or separate "pose is hard" from "this code is hard" in
 general. A proper version would sample the paper's full 500-structure protocol
 and compare canonicalised against raw latents, which needs a GPU.
 
-## Part B results: steering the rotamer works
+## Part B: steering χ1 in the latent
 
-The proposal's Part B asks whether we can change a residue's chi1 rotamer by
-editing its latent, without changing the residue's identity or its backbone.
-We can, reliably.
+**The question.** Can we set a residue's χ1 rotamer by editing its 8-d latent,
+leaving its identity and its backbone alone?
 
-**Setup.** Directions are the difference of class means between two rotamer
-clouds, fitted per residue type on the **375 proteins** of §3c and applied to
-**480 residues in 80 disjoint held-out proteins** — so this is a transfer test,
-as the proposal requires. A residue with two reachable targets is steered
-toward each, giving 509 residue-transition cases per dose and arm. The edit is made in the residue's own backbone frame
-(§3c); the Ca trace is held fixed, which is exact because the decoder passes
-Ca through unchanged (verified to 1.2e-6 A). Dose is measured in standard
-deviations of the source cloud along the direction. Every dose is run twice:
-once along the fitted direction, once along a **random direction of the same
-norm**.
+**The answer.** Yes — and *where you do the edit* decides whether it works at
+all. The same arithmetic, in three different coordinate systems, spans a dead
+null result and a 0.958 hit rate.
+
+| arm | where the edit lives | peak hit | shuffled-label null | reversed | encoder pass? |
+|---|---|---|---|---|---|
+| `raw` | global frame, one direction per residue type | 0.167 | 0.094 (z=+1.5) | 0.156 | no |
+| `frameJp` | global frame, frame-conditioned via J⁺ | 0.438 | 0.094 (z=+5.4) | 0.000 | no |
+| **`frameJT`** | **global frame, frame-conditioned via Jᵀ** | **0.604** | 0.083 (**z=+7.6**) | 0.010 | **no** |
+| **`canon`** | **the residue's own backbone frame** | **0.958** | 0.135 (**z=+11.5**) | **0.000** | yes |
+
+![steering every arm against every null](figures/frame_steering.png)
+
+`results/knob_frame_contrast.csv` · `scripts/knob_frame.py` · 10,752 decodes
+over 4 arms × 4 directions × 7 doses, 96 residue-transition cases per cell.
+
+### B1. Why the naive edit fails, and what fixes it
+
+The latent is frame-entangled (§1): the same geometric displacement means
+different things depending on how the residue is oriented in the global frame.
+So a single difference-of-means direction per residue type — the obvious thing
+to try, and what the paper's perturbation experiment does — is **statistically
+dead in the raw frame** (0.167 vs 0.094, z=+1.5). Canonicalising first (§3c)
+fixes it completely, but canonicalisation is a *read* operation: it needs an
+encoder pass, which you do not have when you are steering the flow model's own
+latent mid-generation.
+
+The fix is to learn the canonicalisation as a map and differentiate it. Fit
+
+```
+z_can  ≈  (A₀ + Σₖ Rₖ Aₖ) z_raw  +  b(R)
+```
+
+by ridge regression on `[z, vec(R), z ⊗ vec(R)]` (8 + 9 + 72 = 89 features),
+grouped-CV by protein. **R² = 0.656**, against 0.497 for the same model with
+the frame features removed — the frame carries real, non-redundant information
+about how to read the code.
+
+The payoff is that this map is **bilinear in (z, R)**, so its Jacobian
+`∂z_can/∂z_raw = A₀ + Σₖ Rₖ Aₖ` depends on the residue's frame but **not on its
+latent**. That makes the pullback exact and readable straight off the ridge
+coefficients — no finite differences, no local linearisation. `scripts/selftest.py`
+checks the analytic Jacobian against finite differences (agreement 4.4e-16) and
+confirms it varies with R and not with z.
+
+**Pull back with the adjoint, not the pseudo-inverse.** Given a direction
+`d_can` that works in the canonical frame, the raw-frame direction is `Jᵀ d_can`,
+not `J⁺ d_can`. The pseudo-inverse amplifies exactly the small singular values
+where the fitted map is least trustworthy; the adjoint does not. This is visible
+in both the geometry and the outcome:
+
+| direction, measured as class separation | separation (σ) |
+|---|---|
+| raw, type-wide difference of means | 0.388 |
+| raw, pulled back with J⁺ | 1.160 |
+| **raw, pulled back with Jᵀ** | **2.298** |
+| canonical (the ceiling, but needs the encoder) | 5.978 |
+
+and the hit rates follow the same order (0.167 / 0.438 / 0.604 / 0.958). The
+adjoint recovers **39%** of the gap between the dead raw direction and the
+canonical ceiling, for free, in the coordinates the flow model actually uses.
+
+### B2. Forty simultaneous edits, one decode, the flow model's own latent
+
+The canonical arm cannot run this experiment: re-canonicalising 40 residues
+means 40 reads of a latent that is being edited underneath you. The
+frame-conditioned arm can, because the pullback is a closed-form function of
+each residue's frame. So: take one LD1 sample, edit **40 residues at once**,
+decode **once**, and ask what happened to all ~82.
+
+| dose | edited residues reaching target | …and keeping identity | identity kept | **collateral χ1** | **collateral identity** | clash |
+|---|---|---|---|---|---|---|
+| 1 | 0.213 | 0.213 | 0.999 | **0.000** | **0.000** | 0.002 |
+| 2 | 0.594 | 0.542 | 0.916 | **0.000** | **0.000** | 0.010 |
+| **3** | **0.632** | 0.534 | 0.763 | **0.000** | **0.000** | 0.027 |
+| 4 | 0.566 | 0.413 | 0.572 | **0.000** | **0.000** | 0.048 |
+| 6 | 0.389 | 0.199 | 0.267 | **0.000** | **0.000** | 0.082 |
+| 8 | 0.301 | 0.111 | 0.152 | **0.000** | **0.000** | 0.115 |
+
+![40 simultaneous edits](figures/multi_edit.png)
+
+`results/knob_frame_multi.csv` · 32 samples × 2 arms × 7 doses.
+
+Two things to take from this. First, **the edits do not interfere**: 40
+simultaneous latent edits leave the χ1 of every un-edited residue unchanged, at
+every dose, in both the fitted and the random arm — collateral is 0.000, not
+"small". The per-residue latent is genuinely local with respect to side-chain
+conformation, which is consistent with the decoder reach measured in §4b.
+Second, **identity is the binding constraint, not accuracy**: the hit rate peaks
+at dose 3 but identity has already fallen to 0.763 there, so the honest
+operating point is dose 2 (0.594 hit, 0.916 identity, 0.542 for both at once).
+
+### B3. Where it works and where it does not
+
+At the canonical operating point (dose 6), 10 of 13 residue types reach 1.000.
+**The cell sizes make that number softer than it looks**: GLN, TYR carry n=1,
+ASP and SER n=2, and the median cell is 4. The pooled rate over all 96 cases
+per dose is the number that carries weight; the per-type split is a breakdown,
+not 13 independent results.
+
+The split that *does* replicate, because two independent attacks found it, is
+**β-branched and short side chains**:
+
+| residue | `frameJT` @ dose 2 | `canon` @ dose 6 |
+|---|---|---|
+| LYS | 0.882 | 1.000 |
+| GLU | 0.815 | 1.000 |
+| ARG | 0.778 | 1.000 |
+| LEU | 0.231 | 1.000 |
+| ILE | 0.125 | 0.750 |
+| **VAL** | **0.000** | 1.000 |
+| **THR** | **0.000** | 0.750 |
+
+`results/knob_frame_bytype.csv`, `results/knob_frame_bytype_raw.csv`.
+
+Long, flexible, solvent-exposed side chains (K/E/R) steer well in the raw frame;
+β-branched and short ones (V/T/I, and LEU) need the full canonical treatment.
+The natural reading is that for β-branched residues χ1 is *more* frame-entangled
+— the side chain's first atom shell is packed tight against the backbone, so its
+latent encoding leans harder on orientation — and a single global bilinear map
+is not enough to undo that. This is the sharpest open question the project
+leaves: it predicts that a per-type frame map should rescue V/T/I in the raw
+frame, which is one experiment we have not run.
+
+### B4. What we tried to break
+
+A steering rate means nothing without the right floor, and our first floor was
+wrong in both directions. Ten adversarial reviews of this result produced two
+corrections that matter more than any of the rates above.
+
+**The measurement was biased in our favour.** `knob_chi1.py` originally computed
+χ1 using the residue's *original* amino-acid type. When an edit changes the
+decoded type — which large random edits do constantly and the fitted direction
+almost never does — the old type's χ1 atoms are not in the structure, `chi_angles`
+returns NaN, and the row scores as a miss **by construction**. That auto-failed
+21% of the isotropic null's rows and 33% of the shuffled null's, and 0% of the
+fitted arm's. Fixed in `laprot.knob.score_chi1`, which now reports χ1 under both
+the original and the decoded identity and leads with the conjunction
+(`hit_strict` = reached the target rotamer **and** is still the same residue).
+At the three headline operating points the strict reading is *identical* to the
+plain one (0.958 / 0.604 / 0.167) — the fitted direction essentially never buys
+its hit by changing the residue. Every number in Part B is post-fix; the
+measurement jobs were killed and re-run.
+
+**The null was too weak.** A random direction of matched norm is the *easiest*
+possible control, because large random latent edits mostly destroy the side chain
+rather than reassign it — **69%** of them leave χ1 in its source well, against
+41% for the fitted direction. The real
+ladder, all measured on the same decode batch:
+
+| floor | what it controls for | canon @ dose 6 |
+|---|---|---|
+| direction reversed | magnitude, anisotropy, decoder priors — everything but sign | **0.000** |
+| isotropic matched norm | edit magnitude only | 0.052 |
+| within-type shuffled labels | magnitude **and** the type's pooled covariance | 0.135 |
+| resample from P(rotamer \| type) | the natural rotamer prior | 0.443 |
+| **fitted direction** | | **0.958** |
+
+The prior-resample floor is the one that embarrasses the original write-up:
+simply redrawing a rotamer from the residue type's own distribution beats a
+random-direction edit by **4×**. Against the honest floors the effect is smaller
+than we first reported, and still large.
+
+**Sign reversal is the result that survives everything.** Negating the fitted
+direction — identical magnitude, identical covariance, identical decoder, only
+the sign flipped — reaches the target rotamer **0.000** of the time at **every
+dose** in the canonical arm: 672 decodes, zero hits, while identity survives.
+(Across all four arms the reversed direction hits 49 times in 2,688 — 1.8%,
+carried entirely by the arms that do not work.) No account in terms of edit
+size, latent anisotropy, or the decoder's own rotamer preferences predicts an
+exact zero under sign flip; only a genuinely signed, directional encoding
+does.
+
+**Nestedness.** Where the fitted direction misses (n=1,953), the nulls land in
+the target bin 5.0% (shuffled), 2.8% (random) and 2.5% (reversed) of the time —
+so no null meaningfully succeeds where the direction fails. The nulls are not
+finding a different route to the same place.
+
+**The conditional rate** — did it go where it was *aimed*, given that it moved
+at all — separates the arms the same way: `canon` 0.987 vs 0.885 shuffled
+(z=+4.2), `frameJT` 0.898 vs 0.632 (z=+7.4), and `raw` 0.659 vs 0.626 (z=+0.6),
+dead again. `results/knob_frame_conditional.csv`.
+
+### B5. What this costs, and what is still broken
+
+- **The side chain is not clean.** χ1 lands in the right well, but bond lengths
+  elsewhere in the side chain compress — the decoder optimises local geometry,
+  not packing. Three independent reviews converged on the same prescription: the
+  edit needs a side-chain repack to be physically usable. **Not done. This is
+  the honest headline limitation.**
+- **Clashes rise with dose** (0.082 at dose 6 in the multi-edit run), and the
+  bulky aromatics are worst, because they are the ones genuinely relocating mass.
+- **Dose is selected, not predicted.** Reporting the best dose per arm inflates
+  the rate; the doses above are the peak of a 7-point sweep, and a held-out dose
+  would be lower. The reversal and nestedness results do not depend on dose.
+- **Small cells.** Per-type rates rest on 1–27 cases each.
+- **One review never reported.** Of ten adversarial reviews, the leakage probe
+  did not return; leakage rests instead on the protein-grouped split
+  (R² = 0.656 grouped-CV here, 0.9998 for the identity probe elsewhere).
+
+### B6. The Part A mechanism is what made Part B work
+
+The naive edit fails (z=+1.5) and the frame-aware edit works (z=+7.6 to +11.5).
+That gap *is* §1: a direction fitted in one orientation is meaningless in
+another, and you only know to canonicalise if you have measured the
+entanglement first. The analysis earned the intervention.
+
+### B7. The first canonical-frame run, and the steric cost
+
+Before the frame-conditioned method existed, the same edit was run in the
+canonical frame on a larger residue set: directions fitted on the **375
+proteins** of §3c, applied to **480 residues in 80 disjoint held-out proteins**
+(509 residue-transition cases per dose), against a matched-norm random control.
+`scripts/part_b.py`, `figures/steering_dose_response.png`.
 
 | dose | reached target | identity kept | clash | | random: reached | random: identity |
 |---|---|---|---|---|---|---|
-| 0 | 0.000 | 1.000 | 0.012 | | 0.000 | 1.000 |
-| 1 | 0.000 | 1.000 | 0.059 | | 0.000 | 1.000 |
 | 2 | 0.102 | 1.000 | 0.116 | | 0.008 | 0.969 |
 | 3 | 0.373 | 0.996 | 0.173 | | 0.024 | 0.892 |
-| **4** | **0.684** | **0.992** | 0.253 | | 0.035 | 0.764 |
+| 4 | 0.684 | 0.992 | 0.253 | | 0.035 | 0.764 |
 | **6** | **0.927** | **0.965** | 0.340 | | 0.077 | 0.528 |
 | 8 | 0.906 | 0.868 | 0.379 | | 0.098 | 0.397 |
 
-![steering dose-response](figures/steering_dose_response.png)
+This **replicates** the canonical arm above (0.927 here, 0.958 in the four-arm
+run) on 5× the cases — but note that its only control is the matched-norm random
+direction, which §B4 shows is the weakest of the four floors. Read the 0.077
+random column as "a random edit does not move χ1", not as the effect size.
 
-**The control is what makes this a result.** At dose 6 the fitted direction
-reaches the target rotamer **92.7%** of the time while keeping identity
-**96.5%** of the time. A random direction of identical magnitude reaches it
-7.7% of the time — and *destroys* identity, down to 52.8%, falling to 39.7% at
-dose 8. So the latent is not simply fragile under perturbation: there is a
-specific direction that moves conformation while leaving identity intact, and
-almost every other direction does the opposite. Backbone displacement stays at
-0.12 A from dose 3 through dose 6 (0.18 A at dose 8), so these really are
-side-chain-only edits.
+**The honest cost is sterics, and it is residue-dependent.** At dose 6 the
+fitted direction clashes *more* than random (0.340 vs 0.224), which is what you
+expect from the one edit that genuinely relocates a side chain. The bulky
+aromatics are worst (PHE t→m and TRP m→t clash in 100% of cases) while several
+small residues are clash-free (ASN t→m, GLN t→m, VAL m→t all 0.000). Backbone
+displacement stays at 0.12 Å from dose 3 through dose 6 (0.18 Å at dose 8), so
+these really are side-chain-only edits.
 
-21 of the 36 fitted transitions reach **100%** success at dose 6 with 100%
-identity retention, including both directions of ARG, ASP, HIS, SER and TRP.
-**That count needs its sample sizes to be read honestly:** 14 of the 36 cells
-carry fewer than 10 cases (ASN t->m has 2, TRP m->t has 3), together only 72 of
-the 509 cases, and the median cell is 13. Six of the 21 perfect cells are
-cells with n &lt; 10, where 100% is one or two residues going the right way.
-Tightening the criterion to success *and* identity *and* no clash leaves **2 of
-36**. The pooled 92.7% over 509 cases is the number that carries weight; the
-per-cell table is a breakdown, not 36 independent results.
-
-**The honest cost is sterics.** Clashes rise with dose, and at dose 6 the
-fitted direction actually clashes *more* than random (0.340 vs 0.224) — which
-makes sense, because it is the one genuinely relocating a side chain into a
-new rotamer well, while random edits mostly produce small displacements. The
-cost is strongly residue-dependent: the bulky aromatics are worst (PHE t->m
-and TRP m->t both clash in **100%** of cases) while several small residues are
-clash-free at dose 6 (ASN t->m, GLN t->m and VAL m->t all at 0.000). The
-decoder optimises local geometry, not packing against the rest of the
-structure, and it shows.
-
-**Operating point:** dose 4–6. Dose 4 gives 68% success at 25% clash; dose 6
-gives 93% at 34%. At dose 8 identity starts to break (0.868) and pooled success
-*falls* to 0.906.
-
-**That fall is one cell, not an overshoot of the latent.** We previously read
-the dose-8 drop as doses carrying the edit past the target well. The per-cell
-data does not support that. Removing ILE m->p alone, pooled success *rises*
-from 0.945 to 0.962 between dose 6 and dose 8; ILE m->p itself collapses from
-0.718 to 0.231. Splitting by residue class:
+**A single global dose is a real limitation**, because residue classes want
+different ones:
 
 | class | success @6 | success @8 | clash @6 |
 |---|---|---|---|
 | aromatic (F/Y/W/H) | 0.857 | **1.000** | 0.714 |
-| beta-branched (V/I/T) | 0.823 | **0.685** | 0.185 |
+| β-branched (V/I/T) | 0.823 | **0.685** | 0.185 |
 | all others | 0.981 | 0.972 | 0.326 |
 
-The two classes move in opposite directions, so **a single global dose is the
-real limitation**. TYR t->m is *under*-dosed at 6 (0.286) and perfect at 8.
-What the aromatics need is not a smaller dose but a packing term: they already
-succeed, and clash in 71% of cases.
+The two classes move in opposite directions with dose, so the pooled dose-8 dip
+(0.906) is composition, not overshoot: removing ILE m→p alone, pooled success
+*rises* from 0.945 to 0.962 between dose 6 and 8. What the aromatics need is not
+a smaller dose but a packing term — they already succeed, and clash in 71% of
+cases.
 
-**The resistant cases are the ones steered against the rotamer prior.** On the
-pLDDT>=80 probe population VAL is 82.2% *t* and ILE is 83.8% *m*; steering with
-the prior succeeds perfectly (VAL m->t 1.000, ILE p->m 1.000) and against it
-does not (VAL t->m 0.743, ILE m->p 0.718). THR, whose two populated wells are
-near-balanced (m 50.0%, p 44.8%), shows no deficit in either direction
-(0.900/1.000). This is a hypothesis with an obvious test we have not run:
-refit the directions from class-balanced means and re-decode the same 509
-cases. If prior alignment is the cause, the beta-branched deficit should
-shrink; if it is sterics, it should not move. Note that chi2 coupling is
-already excluded as the driver, because VAL has no chi2 and still resists.
-
-**Why this worked, and why it nearly didn't.** The direction is fitted and
-applied in the residue's local backbone frame. Doing the same thing in the
-global frame would have produced a confident null result, because a direction
-fitted in one orientation is meaningless in another (§1, §3c). The Part A
-mechanism is what made Part B work — which is the cleanest justification we
-have for the analysis being worth doing.
+**Untested hypothesis:** the resistant cells are the ones steered *against* the
+rotamer prior (VAL is 82.2% *t*, ILE 83.8% *m* on the pLDDT≥80 population;
+steering with the prior succeeds perfectly, against it does not; THR, whose
+wells are near-balanced, shows no deficit either way). The test is to refit from
+class-balanced means and re-decode the same 509 cases. χ2 coupling is already
+excluded, because VAL has no χ2 and still resists.
 
 ## Layout
 
@@ -1578,6 +1795,9 @@ laprot/
   probes.py      grouped-CV probes (linear / conditional / quadratic / boosted)
   geometry.py    latent capacity, variance decomposition, direction transfer
   steering.py    Part B: rotamer directions, clash and backbone-shift metrics
+  knob.py        Part B: frame-conditioned directions (the bilinear pullback and its
+                 analytic Jacobian), on-manifold transport edits, honest chi1 scoring,
+                 geometry-violation reference, the nulls (shuffled / reversed / prior)
   jacobian.py    decoder Jacobian: what each latent direction does, and how far it reaches
   flow.py        LD1 latent flow sampler (CPU; bypasses the CUDA-only entry point)
   rcsb.py        fetch and clean experimental structures from the PDB
@@ -1600,7 +1820,16 @@ scripts/
   irreps.py         is z an SO(3) representation? (no) and does it have a vector block? (no)
   audit.py          baselines (incl. the MAE-optimal constant), basis dependence,
                     rate vs capacity, the SAE sparsity threshold, the orthogonality null
-  selftest.py       validates constants vs openfold, torsions vs mdtraj, AE fidelity
+  knob_sample.py    draw a bank of LD1 samples to steer (the flow model's own latents)
+  knob_frame.py     Part B headline: 4 arms x 4 nulls x 7 doses, plus N simultaneous edits
+  knob_chi1.py      chi1 steering on held-out real structures, with geometry violations
+  knob_identity.py  the same machinery applied to residue identity
+  knob_composition.py  transport a sample's amino-acid composition (optimal-transport edit)
+  knob_tables.py    aggregate the knob runs into the exact CSVs this README quotes
+  knob_figures.py   render figures/frame_steering.png and figures/multi_edit.png
+  knob_report.py    pooled reporting across the knob runs
+  selftest.py       validates constants vs openfold, torsions vs mdtraj, AE fidelity,
+                    the analytic frame Jacobian vs finite differences, transport edits
 vendor/
   la-proteina/   upstream repo (shallow clone)
   shims/         pure-torch stand-in for the torch_scatter extension
@@ -1659,6 +1888,14 @@ The checkpoint is a fat Lightning file carrying optimiser and EMA state; only
 .venv/bin/python scripts/irreps.py --proteins 4 --per-protein 2 --rotations 48
 .venv/bin/python scripts/canonicalise.py --pids results/canonicalised.parquet
 .venv/bin/python scripts/part_b.py --test-proteins 140 --per-protein 6
+
+# Part B, frame-conditioned (needs canonicalise.py first for results/canon_frames.parquet)
+.venv/bin/python scripts/knob_sample.py --lengths 64 100 --nsamples 80
+.venv/bin/python scripts/knob_frame.py --n-trans 110 --per-sample 3 --multi 40 \
+    --arms raw frameJT frameJp canon --lengths 64 100 --out results
+.venv/bin/python scripts/knob_chi1.py --only real --real-proteins 140 --per-real 8
+.venv/bin/python scripts/knob_tables.py    # the CSVs every Part B number cites
+.venv/bin/python scripts/knob_figures.py
 ```
 
 Ordering constraints, all of them load-bearing:
@@ -1710,18 +1947,16 @@ fidelity. Run it after any change to `constants.py` or `features.py`.
   statement about autoencoder generalisation.
 - Linear decodability is not causal influence — probing work on structure
   models has found directions with high held-out F1 and no measurable effect
-  when added to activations. That is why Part B carries its own controls
-  (held-out proteins, matched-norm random directions, a dose sweep, clash and
-  identity checks) rather than resting on the probe. Here the intervention did
-  work, but the controls are what licence the claim, not the probe accuracy.
-- **Steering is validated for chi1 only, on 16 residue types and 4 transition
-  types (36 type-transition pairs).**
-  Nothing here shows that chi2+, secondary structure or burial are steerable,
-  and the small/polar vs bulky/aromatic split in clash rate suggests the
-  aromatics would need a packing-aware objective rather than a bigger dose.
+  when added to activations. That is why Part B rests on intervention against
+  four separate floors (§B4) rather than on probe accuracy.
+- **Steering is validated for chi1 only**, on 13–16 residue types and 4
+  transition types. Nothing here shows that chi2+, secondary structure or
+  burial are steerable.
 - Clashes are counted against the *decoded* structure with a flat 2.5 A
   heavy-atom cutoff. That is a crude proxy for a real packing check; a proper
-  evaluation would relax the structure or score it with a force field.
+  evaluation would relax the structure or score it with a force field. The
+  deeper structural cost — compressed side-chain bonds, and the repack that
+  would fix them — is in §B5.
 - Per-dimension claims (§4) are limited by latent rotation-invariance, as
   measured there. Treat the sigma and KL numbers as solid and the per-dimension
   property attribution as indicative.

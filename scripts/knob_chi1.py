@@ -187,7 +187,7 @@ def run_residue(kb, rows, meta, z0, ca_nm, i, resname, aa_i, rot_src, dirs,
                     # the sharper statistic: the unconditional null mostly
                     # measures "a random direction does not move chi1 at all".
                     src_state=rot_src,
-                    well_dist=knob.rotamer_well_distance(float(chi_new)),
+                    well_dist=knob.rotamer_well_distance(float(sc["chi1_dec"])),
                     crowd=meta["crowd"][i], **m))
 
 
