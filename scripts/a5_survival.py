@@ -50,6 +50,7 @@ import a5_b4 as B4                                           # noqa: E402
 import a5_sap as SAP                                         # noqa: E402
 from laprot.constants import AA_INDEX, THREE_TO_ONE          # noqa: E402
 from laprot.encoder import _add_paths                        # noqa: E402
+from a5_io import safe_parquet                             # noqa: E402
 
 _add_paths()
 from openfold.np import residue_constants as rc             # noqa: E402
@@ -253,10 +254,10 @@ def main():
                 if f"{t}|plddt" in d else np.nan))
 
     df = pd.DataFrame(rows)
-    df.to_parquet(RES / "a5_survival.parquet", index=False)
+    safe_parquet(df, RES / "a5_survival.parquet")
     pos = pd.DataFrame(pos_rows)
     if len(pos):
-        pos.to_parquet(RES / "a5_survival_positions.parquet", index=False)
+        safe_parquet(pos, RES / "a5_survival_positions.parquet")
     print(f"\nwrote a5_survival.parquet ({len(df)} rows), "
           f"a5_survival_positions.parquet ({len(pos)} rows); "
           f"{len(skipped)} skipped")

@@ -67,6 +67,7 @@ from laprot import knob                                       # noqa: E402
 from diag_hydrophobic_patches import rsa_of                    # noqa: E402
 from laprot.constants import AA3, AA_INDEX, ATOM37_INDEX, THREE_TO_ONE  # noqa: E402,E501
 from laprot.encoder import _add_paths                         # noqa: E402
+from a5_io import safe_parquet                             # noqa: E402
 
 _add_paths()
 from openfold.np import residue_constants as rc              # noqa: E402
@@ -429,7 +430,7 @@ def build(nbr_cut, out_path):
     part = df.protein.str.rsplit("_s", n=1).str[1].str.split("_")
     df["parent_seed"] = part.str[0].astype(int)
     df["parent_index"] = part.str[1].astype(int)
-    df.to_parquet(out_path, index=False)
+    safe_parquet(df, out_path)
     print(f"\nwrote {out_path}: {len(df)} rows")
     return df
 

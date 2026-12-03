@@ -65,6 +65,7 @@ import a5_sap as SAP                                         # noqa: E402
 import a5_survival as SV                                     # noqa: E402
 from laprot.constants import AA_INDEX, THREE_TO_ONE          # noqa: E402
 from laprot.encoder import _add_paths                        # noqa: E402
+from a5_io import safe_parquet                             # noqa: E402
 
 _add_paths()
 from openfold.np import residue_constants as rc             # noqa: E402
@@ -149,7 +150,7 @@ def score():
         old = pd.read_parquet(OUT)
         df = pd.concat([old, df], ignore_index=True)
         df = df.drop_duplicates(["arm", "tag", "side", "run"], keep="last")
-    df.to_parquet(OUT, index=False)
+    safe_parquet(df, OUT)
     print(f"\nmerged -> {OUT}: {len(df)} rows; {len(skipped)} skipped")
     for s in skipped[:12]:
         print("   skip:", s)

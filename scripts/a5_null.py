@@ -44,6 +44,7 @@ import a5_b4 as B4                                           # noqa: E402
 import a5_sap as SAP                                         # noqa: E402
 from laprot.constants import AA3, AA_INDEX, THREE_TO_ONE     # noqa: E402
 from laprot.encoder import _add_paths                        # noqa: E402
+from a5_io import safe_parquet                             # noqa: E402
 
 _add_paths()
 from openfold.np import residue_constants as rc             # noqa: E402
@@ -112,7 +113,7 @@ def run(n_rep, cut, out):
 
     df = pd.DataFrame(rows)
     df["armn"] = df.arm + "/" + df.refiner
-    df.to_parquet(out, index=False)
+    safe_parquet(df, out)
     print(f"\nwrote {out}: {len(df)} rows ({fails} FASPR failures)")
     return df
 
