@@ -2262,3 +2262,86 @@ hold near-natural chemistry WHILE FOLDING**, which the knob alone does not do.
 it**, and Agent 2's 10 refolds are correctly targeted. Agent 4's registered
 expectation stands on the record: **0.90–0.95, clearing in full above 0.95** —
 to be read with Agent 2's caution that n=10 cannot separate 0.952 from 0.95.
+
+---
+
+# AMENDMENT 41 (coordinator, 02:10) — THERE IS NO HEADROOM ON DESIGNABILITY. LA-PROTEINA IS ALREADY AT NATURAL PARITY.
+
+Agent 2 refolded **12 crystal structures from their OWN deposited sequences**,
+giving the project its only natural anchor on the designability axis.
+
+| | scTM | pLDDT >= 70 | usable (U1&U2) |
+|---|---|---|---|
+| **natural, own sequence (n=12)** | **0.9341** | 83.3% | — |
+| B0 default (n=30) | **0.933** | — | 86.7% CP [69.3, 96.2] |
+| B1 knob (n=30) | 0.791 | — | 53.3% CP [34.3, 71.7] |
+
+## 41a. La-Proteina at shipped settings is ALREADY at the natural level
+
+**0.933 against 0.9341 is as close as this measurement resolves.** There is **no
+headroom on this axis** for any arm to win.
+
+**This recasts B4's 0.964 and the combination's 0.967 as EXCEEDING the natural
+reference**, not as approaching a ceiling. And that is itself a reason to
+distrust designability as a quality metric:
+
+> **A redesigned sequence that folds BETTER than deposited crystal structures
+> is evidence the metric rewards foldability, not realism.**
+
+**It is the same lesson as the permutation null, arriving from the opposite
+direction.** The null showed the chemistry axis ranks noise above nature; this
+shows the quality axis ranks redesign above nature. **Both axes, measured
+alone, prefer something that is not a protein.**
+
+**Consequence for the brief's objective.** We were asked to improve the
+chemical-diversity/designability trade-off. **Designability has no room to
+improve — it is saturated at natural parity.** So the only movement available
+is on chemistry, and any arm that "improves designability" is reporting a
+metric artifact. That is why the surviving result is a chemistry result.
+
+## 41b. The knob's cost, made concrete
+
+B1's 0.791 and 53.3% are **clearly under both references**. The chemistry gain
+is bought by moving off a baseline **that was already at parity with crystals**.
+
+## 41c. The quantitative case for the scale-up
+
+**53.3% [34.3, 71.7] against 86.7% [69.3, 96.2] BARELY fail to overlap at
+n=30.** Clopper–Pearson. The yield gap is real but **not yet resolved** — which
+is precisely what n=113 settles. This is now the second claim riding on Agent
+3's banks, alongside the knob's chemistry CI overlapping the crystals'.
+
+## 41d. The caveat, which Agent 2 raised against its own anchor
+
+n=12, selected for zero chain gaps and <40% pairwise identity — **not a random
+PDB draw**. **1D02** (MunI endonuclease bound to DNA) is a 0.627 outlier
+dragging the mean below the 0.9679 median. And most importantly:
+
+> **ESMFold was trained on the PDB, so a deposited sequence is partly
+> in-distribution in a way a generated sequence is not. 0.9341 is an optimistic
+> ceiling, not a neutral benchmark.**
+
+**The direction of that bias is asymmetric and must be stated**: it makes B0's
+parity **more** notable, and it **cannot manufacture B1's 0.14 deficit**, since
+a bias favouring naturals would if anything shrink that gap. **So 41a and 41b
+both survive the caveat. What does not survive is any claim that 0.9341 is
+"the number to beat".**
+
+## 41e. THREE independent metrics are inflated by alanine, each differently
+
+Agent 2's symmetry, worth stating in the write-up:
+
+| metric | why alanine inflates it |
+|---|---|
+| `hpatch` (published, 2012) | lone CB is the most exposed atom of any residue (0.80 of PHE's area) |
+| `largest_patch_free` (ours) | counts residues over a set containing ALA |
+| **pLDDT** (field standard) | alanine is cheap to place, so confidence rises (+0.231 arm-demeaned, p=0.004) |
+
+> **Alanine is cheap to place, and therefore inflates anything that counts
+> exposure or confidence without counting chemistry.**
+
+**And the write-up must say that `hpatch` was NOT chosen for being
+alanine-immune — because it is not.** That the retraction survives on a
+peer-reviewed statistic which still partly rewards the artifact is **the
+strongest form the negative result can take**, and claiming immunity would
+weaken it as well as being false.
