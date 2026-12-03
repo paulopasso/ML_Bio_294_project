@@ -1029,7 +1029,13 @@ separates them.
 
 The same bit-identity test was run for **`baseline`** (eta_z = 0.1, i.e.
 `DEFAULTS`), since a verification that covers only the treatment arm is not
-much of a verification. `scripts/a3_parents.py` recomputes both on every run
+much of a verification. **It passes identically:**
+
+```
+eta_z=1.0: n=10 matched batch, max|bank-new| = 0, aatype identical -> BIT-EXACT, SAFE TO POOL
+eta_z=0.1: n=10 matched batch, max|bank-new| = 0, aatype identical -> BIT-EXACT, SAFE TO POOL
+```
+ `scripts/a3_parents.py` recomputes both on every run
 and prints them, and stamps the measured difference into a
 `max_abs_diff_vs_canonical` column, so the number travels with the data.
 
