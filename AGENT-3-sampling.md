@@ -1061,3 +1061,43 @@ measured, not assumed**, as the amendment requires.
 So poolability rests on three independent legs: identical configuration (by
 field), identical realisation at matched batch and threads (by hash), and
 indistinguishable geometry at new seeds (by measurement).
+
+### 22.4 Equal n is enforced in the manifest, not left to the reader
+
+The two headline arms must be compared at **equal n** — an unequal split
+reintroduces exactly the count confound this work removed. The queue therefore
+generates **interleaved by seed** (eta_z=1.0 seed s, then baseline seed s), so
+the arms are equal at every pair boundary and never drift more than one seed
+apart, and `a3_parents.py` prints the number to use:
+
+```
+MATCHED PAIRED n (use this, = min of the two arms): 40  [eta_z=0.1: 40, eta_z=1.0: 40]
+```
+
+When the arms are unequal it also says what to do — truncate the longer arm to
+`min(n)`, dropping the highest seeds — so a lopsided comparison cannot happen
+by omission.
+
+**Scaled samples cannot contaminate the original banks.** Every new key carries
+a `_SCALED` or `_EQ8` suffix and lives in `results/a3_samples.npz`;
+`results/correction_samples.npz` is a *different file*, untouched since
+Dec 2 21:02, still 20 keys, with **no** scaled or equivalence key present.
+Checked against the file itself rather than against the generation log, since
+the one failure mode a log cannot reveal is a save path that was never called.
+`a3_bankstatus.py` likewise counts `shape[0]` from the npz, never from a log
+line.
+
+### 22.5 Measured throughput, per run, from the recorded timings
+
+| run | sec/sample |
+|---|---|
+| `bb0.1_lat1_SCALED` | 42.55 |
+| `bb0.1_lat1_EQ8` | 40.64 |
+| `bb0.1_lat0.1_SCALED` | 40.55 |
+| `bb0.1_lat0.1_EQ8` | 43.74 |
+
+Mean **41.9 s/sample** at 8 threads with ESMFold resident on slot `a`. The
+146 remaining samples are therefore **~102 minutes of generation** plus ~8
+minutes of inter-seed lock waiting, landing the full banks near **03:25**
+against the 06:40 drop-dead. The coordinator's independent 45 s/sample
+estimate was slightly conservative and its 03:30–04:00 window holds.

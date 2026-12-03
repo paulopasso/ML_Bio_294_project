@@ -238,6 +238,17 @@ def main() -> None:
     for eta, n in pc.items():
         flag = "" if n >= 113 else f"  ({113 - n} short of 113)"
         print(f"  eta_z={eta}: n={n}{flag}")
+    # The two headline arms must be compared at EQUAL n: an unequal split
+    # reintroduces the count confound the night was spent removing. Whatever
+    # the banks hold when we stop, the usable paired analysis is the smaller
+    # of the two, so publish that number rather than leave it to be inferred.
+    pair = [pc.get(0.1, 0), pc.get(1.0, 0)]
+    print(f"\n  MATCHED PAIRED n (use this, = min of the two arms): "
+          f"{min(pair)}  [eta_z=0.1: {pair[0]}, eta_z=1.0: {pair[1]}]")
+    if pair[0] != pair[1]:
+        print(f"  -> arms are UNEQUAL by {abs(pair[0]-pair[1])}; truncate the "
+              f"longer arm to {min(pair)} per arm, dropping the highest seeds, "
+              f"rather than comparing {pair[0]} against {pair[1]}.")
 
     print("\n=== VERIFICATION against results/a2_designability.parquet ===")
     print("\n".join(report))
