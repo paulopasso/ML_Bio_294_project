@@ -351,6 +351,48 @@ The real arms contain no near-duplicates at any threshold; the padding arms
 collapse at every threshold. The rule is not threshold-sensitive **on this
 data**, which is a weaker claim than threshold-insensitivity in general.
 
+### 6.1 The length confound, and why it does not rescue the one real weakness
+
+Agent 1 warned that the length confound would hit the terms in opposite
+directions. Measured over the natural reference (L = 56–309, against arms all
+at L = 128):
+
+| quantity | rho with L | p |
+|---|---|---|
+| `largest_patch_free` (**the frozen `t_D` statistic**) | −0.120 | 0.36 |
+| `sap_max` (`t_A`) | −0.043 | 0.74 |
+| `surf_ratio_free` (the alternative statistic) | **−0.434** | 5e-4 |
+| `hb_per_res` (`t_P`) | **+0.552** | 5e-6 |
+| `clash30` (in `t_V`) | **+0.343** | 0.007 |
+| `rg` (in `t_V`, and the adjustment) | **−0.311** | 0.016 |
+
+**Good news for the frozen choices:** `t_D`'s statistic and `t_A`'s are *not*
+length-confounded, and the enrichment ratio — which I had considered as a
+replacement — *is*. That is a second, independent reason not to have switched.
+
+**A real calibration defect:** `t_P`'s window floor is inflated by short
+natural proteins. Length-matching the reference to L ∈ [100, 160] (n = 16)
+moves the H-bond window from `[0.151, 0.603]` to `[0.293, 0.657]`, and
+`proj_at_late` sits at 0.234 — *inside* the frozen window, *below* the
+length-matched floor. So the frozen `t_P` assigns the project's primary real
+artifact a perfect 1.000 when it should not.
+
+**But fixing it does not fix the weakness.** Under the length-matched window
+`proj_at_late`'s `t_P` falls 1.000 → 0.620 and `proj_at`'s collapses to 0.007
+(correctly flagging its −92% H-bonds). Yet the separation from B0 gets *worse*,
+not better: |proj_at_late − B0| goes from 0.061 to **0.010**, because B0's score
+falls too.
+
+The reason is not a calibration bug and it is worth stating plainly. **B0 and
+`proj_at_late` are different kinds of bad** — B0 has a chemistry deficit at
+good physics, `proj_at_late` has a physics deficit at good chemistry — and any
+single scalar that weights the two axes comparably will place them in the same
+region. **That is an intrinsic limit of scalarisation, not of this
+scalarisation**, and it is the strongest version of the published
+counter-position's case (§7.1). It is also exactly why the composite is
+reported only alongside the full frontier and every individual term: the
+composite says "both of these are poor", and only the term breakdown says *how*.
+
 ---
 
 ## 7. Novelty assessment — deliberately narrow
@@ -508,9 +550,7 @@ science rests on — is the clause that protects against nothing.*
   remaining 6 replicates and the three other sequence adversaries, whose
   quality stays recorded as `UNMEASURED` rather than inherited.
 - **Full physical scoring of the helix adversary** (FASPR refuses the backbone).
-- **Length stratification.** Everything here is L = 128. Agent 1's warning that
-  the length confound hits `t_D` and `t_Q` in opposite directions is
-  unaddressed.
+- **Length stratification — now partly measured, §6.1 below.**
 - **An alphabet-invariant `t_D`.** Agent 5's `wexp_mass` is the right shape but
   is *also* beaten by the permutation null (§4.1), so it is not a drop-in fix.
   This is the main open problem the framework leaves.
