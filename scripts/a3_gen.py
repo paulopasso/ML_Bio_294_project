@@ -25,6 +25,7 @@ import argparse
 import json
 import os
 import sys
+import tempfile
 import time
 import warnings
 from pathlib import Path
@@ -106,6 +107,44 @@ def apply_spec(fs, over: dict) -> dict:
     return real
 
 
+def merge_save(path: Path, updates: dict) -> int:
+    """Merge `updates` into the npz at `path`, atomically.
+
+    Two hazards this exists to close, both of which cost another agent data
+    tonight:
+
+    1. `np.savez_compressed(path, ...)` writes STRAIGHT INTO the live file. A
+       kill, crash or full disk during that write leaves a truncated archive
+       and destroys EVERY key in it -- not just the seed being written. The
+       bank is now megabytes, so that window is real. Here the archive is
+       built in a temporary file in the same directory and moved into place
+       with `os.replace`, which is atomic on POSIX: at every instant the path
+       holds either the complete old file or the complete new one.
+
+    2. Re-saving a dict captured at start-up silently DROPS any key another
+       process added in the meantime (lost update). So the file is re-read
+       here, immediately before writing, rather than trusting a stale copy.
+
+    Note the `finally` below only ever removes a temporary file. It never
+    writes to `path`. A cleanup path that can write the real file is exactly
+    the shape of bug that destroyed 30 folded structures tonight.
+    """
+    cur = dict(np.load(path, allow_pickle=True)) if path.exists() else {}
+    before = len(cur)
+    cur.update(updates)
+    fd, tmp = tempfile.mkstemp(dir=str(path.parent), suffix=".tmp.npz")
+    os.close(fd)
+    tmp = Path(tmp)
+    try:
+        np.savez_compressed(tmp, **cur)   # name ends .npz, so numpy appends nothing
+        os.replace(tmp, path)             # atomic
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+    assert len(cur) >= before, "merge_save lost keys"
+    return len(cur)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--spec", required=True,
@@ -152,19 +191,23 @@ def main() -> None:
         dt = time.time() - t0
         timing.append(dt / a.n)
         key = f"{arm}|L{a.L}|s{s}"
-        cache[f"{key}|X"] = out["coords_ang"].astype(np.float32)
-        cache[f"{key}|aa"] = out["aatype"].astype(np.int16)
-        cache[f"{key}|z"] = out["z"].astype(np.float32)
-        cache[f"{key}|ca"] = out["ca_nm"].astype(np.float32)
-        cache[f"{key}|m"] = out["mask"]
-        np.savez_compressed(NPZ, **cache)
-        print(f"  seed {s}: {dt:.0f}s total, {dt / a.n:.1f}s/sample", flush=True)
+        upd = {f"{key}|X": out["coords_ang"].astype(np.float32),
+               f"{key}|aa": out["aatype"].astype(np.int16),
+               f"{key}|z": out["z"].astype(np.float32),
+               f"{key}|ca": out["ca_nm"].astype(np.float32),
+               f"{key}|m": out["mask"]}
+        cache.update(upd)
+        nk = merge_save(NPZ, upd)
+        print(f"  seed {s}: {dt:.0f}s total, {dt / a.n:.1f}s/sample "
+              f"({nk} keys in bank)", flush=True)
 
     allcfg[f"{arm}|L{a.L}"] = dict(spec=a.spec, arm=arm, L=a.L, n=a.n,
                                    nsteps=a.nsteps, seeds=seeds,
                                    sec_per_sample=float(np.mean(timing)),
                                    realised=real)
-    CFGJSON.write_text(json.dumps(allcfg, indent=1, default=str))
+    tmpc = CFGJSON.with_suffix(".json.tmp")
+    tmpc.write_text(json.dumps(allcfg, indent=1, default=str))
+    os.replace(tmpc, CFGJSON)
     print(f"  mean {np.mean(timing):.1f}s/sample -> {NPZ}")
 
 
