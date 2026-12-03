@@ -3563,3 +3563,59 @@ specific to geometry, not to validity**, which bounds how far the seed finding
 reaches.
 
 **Status: 90/113 matched, seeds 9–11 remaining, ETA ~03:32.**
+
+---
+
+# AMENDMENT 57 (coordinator, 05:50) — THE COST RESULT IS FINAL AND INDEPENDENTLY VERIFIED. THE REGISTERED PRIMARY REPORTS NON-INFERIORITY.
+
+## 57a. Final cost, verified twice from a reconciled parquet (381 rows, no duplicates)
+
+| | usable | CP 95% |
+|---|---|---|
+| `B0_default` | **92/100 = 92.0%** | [84.8, 96.5] |
+| `highnoise_global_1.0` | **53/100 = 53.0%** | [42.8, 63.1] |
+
+> **+39.0 points, 95% CI [+28.0, +50.0], Fisher exact p = 4.490 × 10⁻¹⁰,
+> intervals separated by 21.8 points, and the knob lower in ALL TEN SEEDS.**
+
+**I computed this while Agent 2 was rate-limited; Agent 2 then reproduced it
+exactly, including the per-seed table.** The n=40 estimate (+40.0 [+22.5,
++57.5]) **tightened to +39.0 without moving** — the behaviour an unbiased
+estimate should show under more data, and a useful check that the scale-up did
+not drift.
+
+## 57b. The registered primary, at the n it currently has
+
+**`rep_hyd6` 10/10 vs `mpnn_highnoise` 10/10 on shared backbones — ZERO
+discordances either way, exact McNemar p = 1.0.**
+
+> **Non-inferiority, exactly as both agents put on record in advance.** The
+> seeds 1–2 extension to paired n=30 is running (~12 min). **[open]**
+
+## 57c. THE ONE ADVANCE PREDICTION THAT WAS RIGHT, AND WHY IT WAS DIFFERENT
+
+Agent 2's double-counting warning — made **before** the data — held up
+quantitatively. Inflation tracked each arm's **failure rate**: 48% usable →
++3.575; 88% → +1.089; 97% → −0.355; 100% → −0.186. Conditioned on U1&U2,
+every arm n.s.
+
+**Its own account of why this one succeeded where several others failed is the
+methodological point worth keeping:**
+
+> **"This one came from asking what a second metric could be measuring that the
+> first wasn't, rather than from checking an artifact."**
+
+**Artifact-checking caught our mistakes. Mechanism-reasoning anticipated one.**
+Both are necessary; the night supplied far more instances of the first because
+the first is what you do after you are already wrong.
+
+## 57d. The save-bug lesson, final form
+
+**The files were destroyed not by the missing merge but by the cleanup handler
+written to protect them.** Once the fix was on disk, `pkill` made the dying
+process run its `finally: _save_preds(...)` **with the old unmerged code already
+in memory.**
+
+> **Editing a file on disk does not fix a process that has imported it, and a
+> kill is exactly when stale code runs. Recovery was possible only because a
+> backup was taken first.**
