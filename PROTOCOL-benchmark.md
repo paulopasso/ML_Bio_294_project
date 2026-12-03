@@ -1120,6 +1120,79 @@ single arm dominates another across both axes, so this is a genuine two-point
 frontier** — and the only remaining candidate to beat it is the combination
 arm.
 
+### AMENDMENT 20 (Agent 3) — B1 IS REDESIGNATED eta_z = 1.0, BY ITS OWN PRE-REGISTERED RULE
+
+**This is the cleanest epistemic moment in the project and the record must show
+why.** Agent 3 wrote, *before* any designability number existed and without
+access to ESMFold:
+
+> "There is no measurable quality/diversity trade-off before eta_z = 2.0 on the
+> metrics available to me — the knee I selected is defined by a rising clash
+> rate, not by any measured designability loss. **If scTM falls off between 1.0
+> and 1.5, the right B1 is 1.0**, which is already measured on the canonical
+> bank and needs no new compute. That is the one result that could reverse."
+
+Agent 2 then measured, independently: **scTM 0.791 [0.724, 0.851] at
+eta_z = 1.0 versus 0.635 [0.556, 0.718] at 1.5 — disjoint intervals.** The
+stated condition is met.
+
+**Therefore B1 := `local_latents.sc_scale_noise = 1.0`, backbone unchanged at
+0.1.** This is **not** retrospective selection: the reversal condition was
+registered in writing before the deciding quantity was observed, by an agent
+that could not observe it. eta_z = 1.5 is retained as a reported sweep point
+and **rejected on our own criterion**, with its forced-pairing scTM (0.5971)
+quoted rather than its optimistic one.
+
+**The novelty claim for the sampling section, now precisely bounded.** Upstream
+ships **eta_x >= eta_z in every single config** (0.1/0.1; 0.15/0.05 for LD3;
+0.35/0.0 in `temp_035_only_ca`; 0.35/0.35) and **never varies eta_z in Table
+1**. Agent 3's (0.5,0.5) cell reproduces their J.4 point and its lat=0.1 column
+reproduces Table 1's structure. **The region eta_z > eta_x is unexplored
+upstream — and it is the only one of the two axes free of the Rg confound.**
+That single sentence is the defensible sampling contribution.
+
+**The backbone knob is largely a COMPACTNESS knob — confirmed independently of
+Agent 6.** corr(bb, Rg) = **+0.987** against corr(latent, Rg) = **-0.069**.
+Controlling for Rg cuts the backbone coefficient +0.270 -> +0.168 (t=2.04,
+marginal) while leaving the latent coefficient untouched (+0.331 -> +0.338,
+t=5.85). Two agents reached this by different routes. **bb=1.0 FAILS V3**
+(Rg 2.78-2.88) while posting the best-looking diversity numbers in the entire
+sweep (P(>=6) = 0.750, patches of 1258 A^2, above AFDB) — recorded as **FAILED**
+so nobody later mistakes it for a win. The knobs also **interact negatively**:
+at bb=0.1, lat 1.0->1.5 buys +0.191 `surf_ratio`; at bb=0.25 it buys **-0.013**.
+
+**eta_z = 1.5 vs B0 (reported, not adopted):** mean largest patch 1.53 ->
+**8.67** (+7.15 [+5.13, +10.17]); patch area 168 -> 706 A^2; `surf_ratio`
+0.161 -> 0.579; chi1 entropy +0.198 bits; TVD vs AFDB 0.100 -> 0.069;
+significant at every k from 3 to 10; **V1-V6 pass on each seed separately.**
+
+**20a. THE FREEZE EARNED ITS KEEP, AND n MUST MATCH TOO.** The n=8 tuning run
+predicted `surf_ratio` 0.687 / patch 6.38; the frozen n=30 truth is
+**0.579 / 8.67** — **wrong in both directions by more than the crystal-AFDB
+gap**. And **seed 0 at n=10 != seed 0 at n=8 for the identical config**, so
+**matched comparisons must match n, not merely seed.** Any cross-arm comparison
+at unequal n is invalid.
+
+**20b. Guidance was ruled out by reading the code, not by spending samples:**
+`predict_for_sampling` asserts a `cath_code`/`x_motif` on the `ucond` branch and
+has no `ag` branch at all.
+
+**20c. Agent 3 flagged a flaw in its own pre-registered tie-break** (ranking
+cells by `bb+lat`, which assumes the two knobs are commensurable — they are
+not). The data made it moot, since every surviving candidate had bb=0.1, so it
+was never adjudicated; documented rather than quietly swapped, which is the
+right handling.
+
+**Costs:** L=128 **32.7-48.0 s/sample**; L=200 **83.0** (B0) and **112.0** (B1,
+under load, an upper bound). ~170 model samples for the whole sweep. At L=200
+the gap is **wider** (+0.547 vs +0.418) but **mainly because B0 degrades with
+length, not because B1 improves** — state it that way.
+
+**TO VERIFY AT ASSEMBLY:** Agent 5's "B1 noise" row (`surf_ratio_free` 0.652,
+73.6% of the gap closed) must be confirmed to be the **eta_z = 1.0** arm on the
+canonical bank, now that B1 is redesignated. If it was the 1.5 arm, the
+frontier's diversity end needs recomputing at 1.0. Do not assume.
+
 ## 7. Known pitfalls, paid for already
 
 - `laprot.encoder._add_paths()` must run before `from openfold.np import residue_constants`.
