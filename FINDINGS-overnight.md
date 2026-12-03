@@ -269,34 +269,63 @@ Its real cost is aggregation: SAP_max +0.175 [+0.149, +0.200] — restoring the
 parent's surface hydrophobics restores the parent's aggregation propensity.
 Still inside the natural range.
 
-## 2c. The question we were asked to settle, and could not
+## 2c. The question we were asked to settle — answered, in its negative half
 
 We were asked to determine whether high-noise generation contributes anything
 that could not be obtained by constrained redesign of low-noise backbones.
 
-**We cannot tell, and we can say exactly why.** On the anchored alphabet-free
-statistic, the knob alone, the combination and selective repair are **mutually
-indistinguishable** — so we can show neither that constrained redesign recovers
-what the knob provides, nor that it fails to. What *does* separate: all three
-beat default La-Proteina (23.02) and redesign-of-a-low-noise-backbone (25.32),
-both of which sit outside and below the natural interval.
+**It does.** Against a **length-matched** natural anchor (28.01 [27.31, 28.71]
+Å²/res, derived by log-log regression over 269 crystals), bootstrapping arm and
+anchor *jointly*:
 
-**The reason is the anchor, not the arms.** A paired within-arm contrast and a
-distance-to-natural comparison have different error structures: the first is
-tight (protection vs unprotected redesign is +239.6 [+126.6, +350.5], clearly
-separated), the second inherits the natural reference's SE of 0.852 and is not.
-**So the fix is a larger, length-matched natural reference — not more generated
-samples.** The scale-up running tonight does not address it. That is a cheap,
-concrete follow-up.
+| arm | deviation from natural | |
+|---|---|---|
+| selective repair | +0.107 [−0.902, +1.105] | **indistinguishable from natural** |
+| **B1 knob alone** | **−0.806 [−1.944, +0.347]** | **indistinguishable from natural** |
+| combination | −1.402 [−2.287, −0.528] | below |
+| **B4 — redesign of a low-noise backbone** | **−2.687 [−3.582, −1.802]** | **below** |
+| B0 default | −4.990 | below |
 
-## 3. What we can defend
+> **Constrained redesign of a low-noise backbone is demonstrably below natural.
+> The knob alone reaches it. The gap is 1.88 Å²/res, and the interval excludes
+> zero.**
+
+**This is a bound, not a ranking, and the distinction is deliberate.** With
+every arm now at or below natural, "closest to natural" collapses into "highest
+area" — and §2 showed that a permuted null wins any such monotone reading. So
+we claim only the negative half: **low-noise redesign falls short.** We do *not*
+claim selective repair is the best arm; it is **indistinguishable from the knob**
+(+0.913 [−0.252, +2.073]), so protecting hydrophobic positions adds nothing
+detectable over simply turning the knob.
+
+**Two things made this answerable, and both were corrections rather than new
+data.** The previous anchor of 60 crystals turned out to be *the first 60 files
+in alphabetical order* — not a curated set — and 210 more were already on disk.
+And the dominant effect is **length, not sample size**: apolar area per residue
+correlates with chain length at rho = −0.693 (log-log slope −0.295 ± 0.019), so
+the full 269-crystal anchor, at mean length 202 against our 128, is **a
+precisely estimated irrelevance**. Only the length-matched anchor is usable.
+*(That correlation independently reproduces, to three decimals, a length
+confound the audit found on a different statistic and a different structure
+set.)*
+
+**The separation came from the bottom, not the top** — the lower arms fell away
+as the anchor tightened, rather than the anchor lifting clear of them.
+
+## 3. What we can defend## 3. What we can defend
 
 **The latent-noise axis is real and unexplored.** Every shipped La-Proteina
 config pins η_z = 0.1 and sweeps *backbone* noise instead. Raising it buys
-surface chemistry at **essentially flat radius of gyration**: B0 2.1220 → B1
-**2.1105**, a change of −0.011. *(An earlier draft quoted 2.090, which is the
-η_z = 1.5 arm, not B1.)* So this is genuine surface chemistry, not the protein
-expanding. The gain also **holds among proteins that actually fold**, so it is
+surface chemistry at **essentially flat radius of gyration**. Quote this as a
+**contrast, never as absolutes**: within the original seeds B1 − B0 = −0.0115
+[−0.0379, +0.0165]; within later seeds −0.0242 [−0.0551, +0.0069];
+**difference-in-differences −0.0128 [−0.0537, +0.0292], flat.** The high-noise
+arm stays *slightly more compact* than default in both. **The absolutes are
+stage-dependent and will shift**: the original 30 baseline samples were a
+significantly compact draw, so pooling to n=113 lifts *both* arms by ~+0.03
+together. Anyone comparing a pooled figure against the circulated 2.111/2.122
+will read that as the knob decompacting at scale. **It is not.** So this is
+genuine surface chemistry, not the protein expanding. The gain also **holds among proteins that actually fold**, so it is
 not an average dragged up by junk — though that conditioning check was run on
 `wexp_per_res`, which we have since eliminated, and has not been repeated on
 the surviving metric.
