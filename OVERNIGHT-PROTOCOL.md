@@ -3325,3 +3325,88 @@ and is **not** reconstructed here.
 **its central claim is contradicted by the folded-structure measurement** and
 it must be rebuilt or withdrawn. `FINDINGS-overnight.md` §1 and §2c require the
 same treatment.
+
+---
+
+# AMENDMENT 54 (coordinator) — AMENDMENT 53 IS MEASURED ON THE KNOB'S WORST SEED AGAINST EVERY OTHER ARM'S BEST. THIRD INSTANCE OF THE SAME ERROR.
+
+## 54a. What I found, checking provenance rather than taking n on trust
+
+B1 refolds by seed, from the reconciled parquet:
+
+| seed | usable | mean pLDDT | bank |
+|---|---|---|---|
+| 0 | 6/10 | **73.2** | canonical |
+| 1 | 5/10 | **69.9** | canonical |
+| 2 | 5/10 | **65.9** | canonical |
+| **3** | **3/10** | **62.5** | **scaled** |
+| 4 | 1/2 | 60.3 | scaled |
+
+**Agent 4's `ld1_high` row reports n=10 and pLDDT 62.5. That is seed 3 exactly,
+and seed 3 alone.** Meanwhile `mpnn_high` and `ld1_b0` are n=30 — **seeds 0–2**
+— and `rep_hyd6` is seed 0.
+
+> **So amendment 53 compares the knob's WORST available seed against every other
+> arm's canonical seeds.** The +4.870 inflation is real as a measurement **but
+> its magnitude is estimated on an unrepresentative draw**, and Agent 2 has
+> independently shown the scaled seeds are the **unfavourable** stage for B1
+> (3/10 against 16/30 canonical).
+
+## 54b. THIS IS THE THIRD INSTANCE OF ONE ERROR TONIGHT, AND IT HAS NOW RUN BOTH WAYS
+
+1. **Amendment 48**: `rep_hyd6` measured on the knob's **best** seed → a Pareto
+   claim that dissolved.
+2. **Amendment 50**: the repair arm's yield compared against the **wrong
+   generator** → a threshold plain MPNN already passed.
+3. **Amendment 54 (this one)**: the knob's fidelity failure measured on the
+   knob's **worst** seed → **an overstated case AGAINST the knob.**
+
+> **Agent 2 warned about exactly this an hour before it happened: reporting the
+> chemistry failure and the designability cost as independent evidence "would
+> overstate the case against the knob exactly as the retracted headline
+> overstated the case for it." It is the same discipline in the opposite
+> direction, and I recorded amendment 53 without checking the seed.**
+
+**The retraction in 53 stands — the direction is corroborated by Agent 5 on a
+different statistic and by the pLDDT gap. The MAGNITUDE does not.** No number
+from 53 may be quoted without its seed stated.
+
+## 54c. AND THE INPUT FILE NO LONGER HOLDS WHAT 53 WAS COMPUTED FROM
+
+`a2_pred_highnoise_global_1_0.npz` **now holds n=3, seed 4 only.** The seed-3
+structures amendment 53 was computed on **have already been overwritten** by
+Agent 2's in-flight recovery (the `_save_preds` overwrite bug it self-reported
+and fixed).
+
+> **Amendment 53 is therefore not currently reproducible from the artifact it
+> used.** It must be recomputed once the recovery lands B1's canonical 30 — on
+> seeds 0–2, matching every comparator — and until then its numbers are
+> **recorded but unverifiable**, which is weaker than provisional.
+
+Current prediction inventory: `rep_hyd6` 30 (seed 0), `mpnn_highnoise` 90
+(seeds 0–2), `B0_default` 6 (seed 4), `highnoise_global_1.0` 3 (seed 4).
+
+## 54d. Agent 2's caution against double-counting — ADOPTED
+
+> **B1's scTM 0.76 / 47.5% usable and B1's patch inflation are the SAME
+> observation from opposite ends.** Low scTM means the folded structure
+> disagrees with the designed one; patch inflation means the folded structure
+> has different chemistry from the designed one. **The low scTM is WHY the
+> patches do not survive.**
+
+**They must be reported as one mechanism measured twice, never as two
+independent lines of evidence.** This is the same error as the retracted "five
+independent statistics" (amendment 43), which was four and Spearman-correlated.
+
+## 54e. The overwrite bug, and the guard that did not catch it
+
+`_save_preds` used a plain `savez`, so each run deleted what earlier runs had
+folded. **B1's canonical 30 folded structures — exactly what the recomputation
+needs — were destroyed; B0's survived.** Agent 2 caught it **2 refolds into a
+run that was about to delete B0's 30 as well**, fixed it to load-and-merge, and
+verified with a model-free two-run smoke test.
+
+**Agent 2's own footnote, which belongs in the write-up beside the guard I
+praised:** *"I had verified that predictions were written, never that earlier
+ones survived."* **A guard that checks an action occurred is not a guard that
+checks the state is correct.**
