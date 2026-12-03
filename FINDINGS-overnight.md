@@ -10,12 +10,19 @@ Full decision log: `OVERNIGHT-PROTOCOL.md`, amendments 21–41.
 
 > **Raising La-Proteina's latent-noise knob — a parameter the published work
 > never varies — moves surface chemistry from far below natural to
-> indistinguishable from deposited crystals, at a cost in usable yield.
-> ProteinMPNN redesign recovers the yield and has real chemistry of its own,
-> but on a high-noise parent it *subtracts* more than it adds: the two are
-> sub-additive. On the area-family statistics no arm we built beats the knob
-> alone** — though selective repair (§2b) does exceed it on the strict-set
-> HYD6 count, which is the one route whose magnitude we disclaim.
+> statistically indistinguishable from deposited crystals, using the model's
+> own sequence and no redesign at all.**
+>
+> **And against a length-matched natural anchor, redesign of a low-noise
+> backbone is demonstrably BELOW natural (−2.69 [−3.58, −1.80]) while the knob
+> alone reaches it (−0.81, interval contains zero).** That is our answer to the
+> question we were asked to settle: **high-noise generation does contribute
+> something constrained redesign of low-noise backbones does not** — stated as
+> a bound, not a ranking (§2c).
+>
+> **The cost is yield**, and ProteinMPNN redesign recovers it but, applied to a
+> high-noise parent, *subtracts* more chemistry than it adds: the two are
+> sub-additive.
 
 **Four area-family statistics agree on the ordering** B0 < B4 < combination <
 B1, and each was computed on a different definition:

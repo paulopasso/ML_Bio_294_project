@@ -40,6 +40,14 @@ the yield and has real chemistry of its own, but on a high-noise parent it
 **subtracts** more than it adds — the two are sub-additive, and **no
 combination beats the knob alone.**
 
+**The question we were asked to settle now has a powered answer.** Against a
+length-matched natural anchor built from 269 crystals, **redesign of a
+low-noise backbone sits demonstrably below natural (−2.69 [−3.58, −1.80]) while
+the knob alone reaches it.** So high-noise generation does contribute something
+constrained redesign of low-noise backbones does not. We state it as a **bound,
+not a ranking** — with every arm at or below natural, "closest to natural"
+collapses into "most exposed hydrophobicity", which a random permutation wins.
+
 **Our original headline was wrong and is retracted.** It was alanine padding,
 killed four independent ways and then confirmed dead by reimplementing a
 peer-reviewed 2012 metric.
@@ -75,18 +83,25 @@ alone, prefer something that is not a protein.**
 
 ## If you only remember three things
 
-1. **The knob alone — no redesign — is not distinguishable from deposited
+1. **Redesign of a low-noise backbone falls demonstrably short of natural; the
+   knob alone reaches it.** That is the brief's central question, answered with
+   an interval that excludes zero — and it only became answerable because the
+   natural anchor had been built from the first 60 files in alphabetical order
+   while 210 more sat unused on disk, and because the dominant effect turned
+   out to be chain length rather than sample size.
+
+2. **The knob alone — no redesign — is not distinguishable from deposited
    crystals** on the alphabet-free statistic, and the default model is. That CI
    statement is the claim; the "88% gap closure" framing is retired, because a
    random permutation closes 197% of the same gap. The scale-up running now is
    what decides whether the equivalence survives n=113.
-2. **We retracted our own headline, four times over, and the final blow came
+3. **We retracted our own headline, four times over, and the final blow came
    from a published statistic we did not design and expected to favour us.**
-3. **The diversity clause our entire scientific claim rests on rejected none
+4. **The diversity clause our entire scientific claim rests on rejected none
    of the attacks it was built to catch** — chemistry, decompaction, and both
    real artifacts all pass it. *(It does reject duplicate collapse, which
    attacks the population rather than the protein.)*
 
-4. **An independent audit of these documents found the numbers right and the
+5. **An independent audit of these documents found the numbers right and the
    framing repeatedly wrong** — including one claim that was the opposite of
    its own printed numbers. Amendment 43 lists every correction.
