@@ -974,3 +974,53 @@ At 45 s/sample that is **132 minutes**; at a pessimistic 60 s/sample,
 3.3–4.3 hours of margin. **I am committing to the full n=113 per arm**, and
 seeds bank individually so any overrun still delivers whole seeds rather than
 a truncated one.
+
+### 22.2 THE TEST PASSED EXACTLY — `max|bank - new| = 0.0`
+
+Seed 0, n=10, batch 10, `--spec bb=0.1,lat=1.0`, OMP/MKL=8, against
+`correction_samples.npz["noise_global_1.0_X"]`:
+
+```
+np.abs(bank - new).max()        = 0.0
+per-protein max|d|              = [0.0] * 10
+aatype all-identical per protein= [True] * 10
+bit-identical (sha256)          = 10/10
+```
+
+**`a3_gen.py --spec bb=0.1,lat=1.0` reproduces `noise_global_1.0` bit for
+bit.** This is a stronger result than comparing config fields one by one,
+because bit-identity is *impossible* unless every one of them already agrees.
+It therefore simultaneously rules out a mismatch in all of the fields flagged
+as risks — and the realised config dumped from that run confirms them
+directly:
+
+| field | realised | matches `inference_base`? |
+|---|---|---|
+| `nsteps` | 400 | yes |
+| `self_cond` | True | yes |
+| `guidance_w` / `ag_ratio` | 1.0 / 0.0 | yes (guidance off) |
+| `sc_scale_score` (both branches) | 1.0 | yes |
+| `t_lim_ode` / `t_lim_ode_below` | 0.98 / 0.02 | yes |
+| `gt.clamp_val` (both) | `None` | yes |
+| `gt.p` (both) | 1.0 | yes |
+| `gt.mode` | `1/t` (bb_ca), `tan` (latents) | yes |
+| `schedule` | log p=2 (bb_ca), power p=2 (latents) | yes |
+| `sc_scale_noise` | **0.1 bb_ca / 1.0 local_latents** | the one intended change |
+| `center_every_step` | True (bb_ca), False (latents) | yes |
+
+**Pooling the new samples with the 30 already refolded is safe.** Larger
+batches and later seeds will not be bit-identical to anything — different RNG
+stream — but they are draws from a configuration now proven identical.
+
+This also retrospectively explains the 0/8 mismatch in section 22: that
+comparison used an **n=8 batch at 6 threads** against an n=10 bank at 8
+threads, so *both* nuisance factors were active. With batch size and thread
+count matched, the generator is exactly reproducible. The project's rule
+should therefore be stated as: **the quadruple (spec, seed, n, thread count)
+pins the sample; any one of them differing does not.**
+
+Agent 2 was right to flag `bb0.1_lat1` as not substitutable, and the reason is
+confirmed to be a **label collision across stages** (that arm name pools my
+n=8 exploratory cell with the canonical 30 inside
+`a3_noise_sweep.parquet`), not a parameterisation difference. `stage`
+separates them.
