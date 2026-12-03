@@ -2638,3 +2638,134 @@ comparison.** Resolving it needs a **larger and length-matched natural
 reference**, not more generated samples — so Agent 3's scale-up, which fixes
 the generated n, **does not fix this**. That is a concrete, cheap follow-up and
 it belongs in the write-up as such.
+
+---
+
+# AMENDMENT 45 (coordinator, 02:50) — THE CANONICAL 30 ARE NOT A REPRESENTATIVE DRAW ON Rg
+
+Agent 3 flagged a 0.04 Rg offset in the first scaled seed, declined to wave it
+through, and at n=40 it **resolves and is real**:
+
+| arm | canonical s0–2 | new s3–6 | within-arm difference |
+|---|---|---|---|
+| eta_z = 1.0 | 2.111 | 2.136 | +0.0254 [−0.0055, +0.0564] ns |
+| eta_z = 0.1 | 2.122 | 2.160 | **+0.0381 [+0.0119, +0.0639] SIG** |
+
+**In the baseline arm, seeds 0–2 land significantly more compact than seeds 3–6
+of the SAME bit-verified configuration.** Parameterisation is excluded by
+bit-identity, so this is seed-to-seed variation and **the original 30 happened
+to sit low.**
+
+**The claim survives, tested rather than asserted** — within-stage contrasts:
+
+| stage | eta_z=1.0 − eta_z=0.1 | |
+|---|---|---|
+| canonical s0–2 | −0.0115 [−0.0379, +0.0165] | ns |
+| new s3–6 | −0.0242 [−0.0551, +0.0069] | ns |
+| **difference-in-differences** | **−0.0128 [−0.0537, +0.0292]** | **ns** |
+
+Same sign, same magnitude, flat diff-in-diffs, and the higher-noise arm stays
+**slightly more compact** than default in both stages — the direction the
+flat-Rg claim needs.
+
+> **STANDING WARNING: pooling to n=113 will lift BOTH arms' mean `Rg/L^0.38` by
+> about +0.03, together.** Anyone comparing a pooled n=113 figure against the
+> circulated n=30 figures (2.111 / 2.122) will read it as the knob decompacting
+> at scale. **It is not. Quote within-stage or pooled CONTRASTS — never a
+> pooled absolute against an n=30 absolute.**
+
+**I had already walked into this**, quoting "B0 2.1220 → B1 2.1105" as absolutes
+in `FINDINGS-overnight.md`. Corrected to the contrast.
+
+**And this justifies the scale-up beyond its stated purpose: at n=30 we could
+not have known the baseline Rg estimate was a low draw.**
+
+---
+
+# AMENDMENT 46 (coordinator, 02:55) — THE ANCHOR EXPANSION ANSWERS THE BRIEF'S ESSENTIAL QUESTION, IN THE NEGATIVE HALF ONLY
+
+## 46a. The n=60 set was never quality-filtered — and the real problem is length
+
+`scripts/a4_crystal_area.py` contained `if len(rows) >= 60: break` over an
+**alphabetically sorted glob**, with only `L>=50` and no-`X` filters. **There
+was no quality criterion to reconcile.** The 60 are the chronologically
+earliest third (`10EI`–`1EU5`). Agent 4 flagged that as a bias it had
+introduced; **it did not materialise** (used vs unused p=0.163, new mean inside
+the old CI). Resolution and experiment type are **unverifiable** — stripped
+files, no `REMARK 2`/`EXPDTA` — so this is **matched-on-length,
+unverified-on-quality**. n=269 is a strict **superset**, so it supersedes the
+60 rather than becoming a disagreeing fourth reference.
+
+**SE tightened 2.41× (0.852 → 0.354)**, beating my 2.1× estimate.
+
+## 46b. THE LENGTH CONFOUND IS THE WHOLE STORY
+
+**rho = −0.693; log-log slope −0.295 ± 0.019** — which **excludes the −0.24
+that Agent 4's own surface-to-volume derivation predicted.** And it
+**reproduces the audit's AFDB `wsurf_ratio` r = −0.694 to three decimals, via a
+different statistic on a different structure set.**
+
+> **Consequence: the full n=269 anchor MUST NOT be used.** At mean L ≈ 202
+> against our L = 128 it is, in Agent 4's phrase, **"a precisely estimated
+> irrelevance."**
+
+**Agent 4 then caught its own registered prediction as an artifact:** the
+`L<=140` band has **mean L 111, not 128**, which with slope −0.295 biases it up
+~4% — so the 29.952 it had registered a band around was a **band-selection
+artifact**. The properly matched anchor is **28.006 [27.314, 28.714]** by
+log-log regression over all 269, corroborated by three model-free bands centred
+on 127–129 giving 27.5–27.9. **P3 refuted, not confirmed.**
+
+Prediction scoring, stated plainly: **P1 refuted, P2 refuted, P3 refuted, P4
+never met, P5 confirmed.**
+
+## 46c. IT CAUGHT THE SYMMETRIC ERROR I WARNED ABOUT — IN THE ACT, FAVOURING ITSELF
+
+Its first table compared **arm point estimates to the anchor's CI** and labelled
+four arms "BELOW" — **the exact 16c-i asymmetry, this time running in its own
+favour.** Bootstrapping arm and anchor **jointly**:
+
+| arm | deviation from matched natural | |
+|---|---|---|
+| `rep_hyd6` | **+0.107 [−0.902, +1.105]** | indistinguishable from natural |
+| `ld1_high` (knob alone) | **−0.806 [−1.944, +0.347]** | indistinguishable from natural |
+| `mpnn_high` (combination) | −1.402 [−2.287, −0.528] | **below** |
+| `rep_full` | −1.765 | below |
+| **`mpnn_b0` (B4, redesign of low-noise)** | **−2.687 [−3.582, −1.802]** | **below** |
+| `ld1_b0` (B0 default) | −4.990 | below |
+
+**This is genuine new separation.** Under the n=60 anchor all four top arms
+were indistinguishable; **now only two are.**
+
+## 46d. THE BRIEF'S ESSENTIAL QUESTION — answered, in its negative half
+
+> *"It is essential to determine whether high-noise generation contributes
+> anything that could not be obtained by constrained redesign of low-noise
+> backbones."*
+
+**ANSWER, powered and with the interval excluding zero: YES, in the following
+precise sense.**
+
+> **Constrained redesign of low-noise backbones (B4) is DEMONSTRABLY BELOW
+> natural — −2.687 [−3.582, −1.802] — while the knob alone REACHES natural
+> (−0.806, interval contains zero). The gap is 1.88 Å²/res.**
+
+This supersedes amendment 44d's "unresolved". **The separation arrived from the
+opposite end to the one I predicted: the lower arms fell away, rather than the
+anchor lifting clear.**
+
+## 46e. AND IT DOES NOT PROMOTE ITS OWN ARM
+
+**`rep_hyd6 − ld1_high` = +0.913 [−0.252, +2.073], containing zero.** Selective
+repair adds **nothing detectable** over simply turning the knob.
+
+**The pre-registered trap fired, exactly as designed:** all arms now sit at or
+below natural, so *closest-to-natural* collapses into *highest-area* — and
+amendment 37a already established the monotone version is gameable by a
+permuted null. **So Agent 4 claims only the NEGATIVE half: low-noise redesign
+falls short. That is a BOUND, not a ranking**, and it explicitly does **not**
+claim `rep_hyd6` is the best arm.
+
+**This is the correct and disciplined reading, and it is what makes the result
+usable.** A ranking here would have been the same error the night produced four
+times already.
