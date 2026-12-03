@@ -594,11 +594,41 @@ not depend on our intervention working, and it survives the retraction intact.
    MolProbity-as-used-by-La-Proteina and PoseBusters as the state of practice
    it departs from.
 
-**Caveat, stated plainly:** this is a negative from an aggressive but bounded
-search. Before it becomes the paper's headline, it is worth one targeted pass
-on the terms "conformal", "calibrated filter" and "false discovery" crossed
-with protein structure generation, since that is where a precedent would hide.
-I would not bet the paper on it without that pass.
+**I did the targeted pass I said was needed, and Claim A needs REWORDING, not
+retracting.** Searching "conformal", "calibrated filter" and "false discovery"
+against protein ML: the machinery **is** established in this field, but never
+for gating *generated structures*.
+
+- **"Functional protein mining with conformal guarantees"** (*Nature
+  Communications* 2025, 10.1038/s41467-024-55676-y) uses **conformal risk
+  control to learn a similarity threshold achieving a 1% false-negative rate**,
+  embedding SCOPe and clustered AFDB with Protein-Vec, and also reports
+  FDR-controlled thresholds at α = 0.1. **This is the strongest precedent for
+  the methodological move we are making** — but it is *retrieval* of existing
+  proteins, not filtering of generated designs.
+- **CPEC** (*PLOS Comput Biol*, 10.1371/journal.pcbi.1012135) applies
+  conformal prediction to enzyme-function annotation with a user-specified FDR
+  guarantee.
+- **TxConformal** (bioRxiv 2026) uses conformal selection to control FDR when
+  selecting top-ranked therapeutic candidates **under distributional shift**.
+
+**So do not write "nobody calibrates".** Write: *"Conformal and
+FDR-calibrated thresholds are established in protein machine learning for
+retrieval and function annotation, but to our knowledge have never been
+applied to physical-validity gating in generative structure evaluation, where
+thresholds remain fixed and hand-set."* That is narrower, it is true, and it
+is **more** respectable because it shows we know the statistical lineage
+rather than appearing to reinvent it.
+
+**And TxConformal hands us a real caveat on our own gate, which we should
+state before a reviewer does:** our calibration set is **natural structures**
+and our candidates are **generated** ones. That is textbook
+**distribution shift**, and the conformal guarantee is only valid when the
+calibration set is representative of the candidates. Our gate is therefore
+*calibrated*, not *guaranteed*: it controls the rejection rate on naturals by
+construction, and says nothing rigorous about its error rate on generated
+backbones. Saying so costs us nothing and pre-empts the sharpest available
+objection.
 
 ### Claim B: "random sequences beat every method on patch count", and the alanine artifact — THERE IS A CHEAP DECISIVE TEST
 
@@ -644,12 +674,35 @@ on existing backbones plus refolds — and it is the only experiment I can see
 that converts the retraction from a dead end into a finding. **It also
 subsumes B4-9**, which I proposed earlier for the opposite bias direction.
 
-One more thing worth recording while it is cheap: **"random sequences beat
-every method on patch count" needs a literature check I have not done** — a
-random-sequence control is not standard in this literature, and if it is
-genuinely absent, that is a second methodological finding of the same kind as
-the gate. It also makes the metric's weakness vivid in one line. Flagging it
-as the next literature question rather than claiming it.
+### C4. The random-sequence null: checked, and essentially unprecedented
+
+I checked this rather than leaving it flagged. **No paper runs a
+random- or shuffled-sequence negative control through a designability or
+surface-chemistry metric.** The one genuine precedent is structural, not
+sequence-level: **FoldingDiff** (*Nat. Commun.* 2024,
+10.1038/s41467-024-45051-2) includes a randomised control that *"shuffle[s]
+naturally occurring angles and use[s] these shuffled angles to reconstruct a
+structure"*. That is the closest published analogue and must be cited as
+prior art for the *idea* of a generative null.
+
+**So "random sequences beat every method on patch count" is a reportable
+finding**, and it is the sharpest possible one-line demonstration that the
+patch metric does not measure what we wanted it to. Combined with the alanine
+loading and the alphabet-sensitivity flip, we have three independent
+demonstrations of the same conclusion, which is a much stronger evaluation
+paper than one.
+
+**Two cautions on how to report it, both from the literature:**
+1. **Compare the null against *natural* designability, not against 100%.**
+   PDB and AFDB are themselves below 100% designable, so a perfect model
+   cannot score 100% and a null's score is only interpretable against the
+   natural reference. The same applies to our patch metric: the null must be
+   read against the crystal value, not against the arms alone.
+2. **A null check must be paired with a diversity or distributional measure**,
+   because a generator can reach 100% designability by emitting one designable
+   structure repeatedly. Our null beating every method on patch *count* is
+   exactly the patch-metric analogue of that failure, and should be presented
+   as such.
 
 ## 0c. PRIOR ART FOR THE FAILURE — the worked example is largely unclaimed
 
