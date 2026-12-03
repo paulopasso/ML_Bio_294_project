@@ -1723,6 +1723,149 @@ units, is not divided by anything that moves, and does not reverse.** Agent 6's
 quantity belongs in the write-up; mine should appear only in its weighted form,
 and labelled as enrichment rather than placement.
 
+### 3.19 The weighted natural reference, and why only ONE of the three amount metrics can carry a claim
+
+The coordinator asked for the weighted natural reference as the single blocking
+number. **It was never missing** — `crystal` and `afdb` read NaN only in a copy
+of `a5_b4.parquet` from before the rebuild at commit `443a3ff`. Recomputed:
+
+| metric | crystal | sd | AFDB | sd | **natural** | pooled sd | 95% CI of mean |
+|---|---|---|---|---|---|---|---|
+| `wexp_per_res` | 0.1270 | 0.0634 | 0.1857 | 0.0732 | **0.1564** | 0.0745 | [0.1387, 0.1764] |
+| `wsurf_ratio` | 0.6559 | 0.1304 | 0.7838 | 0.1273 | **0.7199** | 0.1438 | [0.6833, 0.7570] |
+| `wexp_mass` | 18.93 | 7.53 | 26.39 | 7.98 | **22.66** | 8.61 | [20.41, 24.77] |
+
+**The weighted natural `wsurf_ratio` is 0.7199, against 0.750 unweighted** — so
+the coordinator's "if the weighted natural value is similar" branch is the one
+that fires, and the predicted ordering holds:
+
+**B1 0.0956 < combination 0.1483 < B4 0.2386 < B0 0.3360** (distance from
+natural). B1 closest, the combination second, B4 third.
+
+#### But the null test eliminates two of the three metrics
+
+This is the part that changes the conclusion. Reading each metric as distance
+from natural and asking where the permuted sequence lands:
+
+| metric | natural | NULL | null dist | B4 dist | comb dist | verdict |
+|---|---|---|---|---|---|---|
+| `wexp_per_res` | 0.1564 | 0.1859 | **0.0295** | 0.0663 | 0.0497 | **FAILS** — null beats both arms |
+| `wsurf_ratio` | 0.7199 | 1.0034 | 0.2835 | 0.2386 | 0.1483 | **PASSES** — null overshoots |
+| `wexp_mass` | 22.66 | 23.79 | **1.13** | 11.13 | 9.01 | **FAILS** — null beats *everything*, crystals included |
+
+**`wexp_mass` ranks a randomly permuted sequence as the most natural-like
+object in the study.** `wexp_per_res` ranks it above both real arms. Only
+`wsurf_ratio` places it where it belongs — overshooting past natural to 1.0034,
+below even B4.
+
+The reason is structural, not incidental. `wexp_mass` and `wexp_per_res` measure
+**how much hydrophobic material sits on the surface**, which a random sequence
+maximises by having no core. `wsurf_ratio` is a **ratio**, so it measures
+*burial discrimination*, and its no-information point is a known constant
+(1.0) rather than an unbounded maximum. **A quantity whose maximum is attained
+by noise cannot be read as distance-from-natural at all**, because "natural" is
+then just a waypoint on the way to nonsense.
+
+**So of the coordinator's three significant results, only the `wsurf_ratio` one
+is admissible.** There the combination does beat B4: **+0.0903 [+0.0375,
++0.1405]**, and it is genuinely second-closest to natural. That claim stands.
+The `wexp_per_res` and `wexp_mass` rows should be dropped, not because the
+arithmetic is wrong but because the metrics cannot distinguish a protein from a
+shuffled one.
+
+**One caveat on the reference itself.** Crystal and AFDB disagree by **+46.2%**
+on `wexp_per_res`, **+39.4%** on `wexp_mass` and only **+19.5%** on
+`wsurf_ratio` — the ratio is also the most stable of the three, independently of
+the null argument. And the pooled natural sd is large relative to the
+differences being ranked: on `wsurf_ratio`, B1 and the combination differ by
+0.053, which is **0.37 of the natural sd of 0.1438**. The ordering is stable in
+point estimates; the gaps are small against natural variation and should not be
+over-read.
+
+### 3.20 Answers to the three questions the coordinator put to me
+
+**1. Is the unpaired bootstrap legitimate? Yes for the contrast, no for the
+retention percentages.**
+
+The comb-vs-B4 contrast is legitimately unpaired: the arms sit on different
+parents *by construction*, and "MPNN on high-noise parents vs MPNN on
+default-noise parents" is exactly what the arm definition contrasts. Nothing is
+inflated there.
+
+The **retention percentages are a different matter** — they treat B0's mean as
+fixed, and the numerator and denominator share that estimate. Resampling all
+three groups:
+
+| metric | i0 retention | 95% CI | i1 retention | 95% CI |
+|---|---|---|---|---|
+| `wexp_per_res` | 73.8% | **[49.9%, 100.8%]** | 63.8% | [38.7%, 89.0%] |
+| `wsurf_ratio` | 78.1% | **[62.6%, 94.1%]** | 68.5% | [53.8%, 84.3%] |
+| `wexp_mass` | 73.8% | [50.6%, 100.4%] | 63.8% | [40.0%, 90.8%] |
+
+**The intervals are 30 to 51 points wide**, and on `wexp_per_res` the interval
+includes **100%** — no loss at all — as well as ~50%. So "retains 74–78%" is
+not supportable as a precise figure. What is supportable: *retains a majority,
+with the upper bound not excluding full retention.* Note also that **i1 is
+consistently below i0** (63.8% vs 73.8%), the same across-draw instability
+already seen in the MWU p-values.
+
+**And there is one paired contrast available that should be used instead.** The
+combination and B1 share the same high-noise parents, so comb-vs-B1 can be
+paired, and paired it shows redesign **significantly reducing** `wsurf_ratio`:
+−0.0527 [−0.0924, −0.0116] at i0 and −0.0757 [−0.1140, −0.0356] at i1. The
+coordinator's "retains 78%" and my "B1 exceeds the combination" are the same
+fact in two framings: **redesign keeps most of the knob's gain and loses a
+significant minority of it.** Both should be stated together.
+
+**2. Does conditioning on folding change this comparison? No — confirmed, not
+assumed.**
+
+| metric | contrast | all | U1&U2 only | shift |
+|---|---|---|---|---|
+| `wexp_per_res` | i0 comb−B4 | +0.0166 | +0.0153 | −0.0013 |
+| `wsurf_ratio` | i0 comb−B4 | +0.0903 | +0.0857 | −0.0045 |
+| `wexp_mass` | i0 comb−B4 | +2.1195 | +1.9583 | −0.1612 |
+
+Pass rates are 29/30, 30/30, 29/30 and 29/30, so conditioning removes between
+zero and two proteins and the contrast cannot move materially. The rule binds
+on B1 (53.3% yield) and is inert here.
+
+**3. Does my inadmissibility rule extend to F22? NO — and my rule as written
+was too broad. I am narrowing it.**
+
+I wrote "no contiguity number in this project should be read as a result."
+That was over-broad, and it would destroy the project's measured mechanism for
+a reason that does not apply to it. The evidence:
+
+| measure | alanine in the set? | null test (shuffled − crystal) |
+|---|---|---|
+| HYD9 patch | **yes, at a full unit** | +5.317 [+1.17, +9.18] **FAILS** |
+| weighted patch | yes, at 0.232 | +4.149 [+1.46, +6.73] **FAILS** |
+| **HYD6 patch (strict)** | **no, excluded** | +0.967 [−1.47, +3.00] **no clear failure** |
+
+My two actual reasons were (a) alanine inflation and (b) Agent 2's observation
+that contiguity grows under outcome-based selection. **Neither applies to F22.**
+(a) HYD6 **excludes alanine by construction**, so the inflation that broke HYD9
+cannot touch it — and it is the only contiguity measure that does not clearly
+fail the null test. (b) Agent 2's point is about *conditioning-induced changes*;
+F22 is a **paired within-protein interaction**, not a conditioning effect.
+
+So the corrected rule, which is what belongs in the write-up:
+
+> Contiguity measured on a set **containing alanine** is inadmissible, because
+> alanine inflation is sufficient to produce the whole effect. **Weighted**
+> contiguity is admissible but uninformative here — its contrasts are n.s. and
+> its threshold is arbitrary (Agent 4's three-scale result). **Strict-set**
+> contiguity is admissible and is the only contiguity measure that survives the
+> random-null test, but its between-protein sd is **2.07**, large against any
+> effect in play, so it requires a **paired** design — which F22 has.
+
+**F22 stands.** One honest qualification: HYD6's null-test result is "no clear
+failure" rather than a clean pass — the interval is [−1.47, +3.00] and includes
++3.00, so it fails to clearly fail rather than clearly passing. That is a weaker
+endorsement than I would like for a load-bearing mechanism, and the paired
+design is doing real work in making it usable.
+
 ## 4. The verdict asked for
 
 **Q1 — does an established repacker keep the recovered diversity?** **Yes, for
