@@ -531,14 +531,60 @@ logged as a pre-registered follow-up instead.
 We think that refusal is worth more to this project than the result it declined
 to claim, and we are reporting it rather than quietly benefiting from it.
 
-## 7. Honest process note
+## 7. Honest process note — the retraction ledger
 
-The project reversed **four times** overnight, each time on measurement, and
-every reversal was forced by an agent auditing a result it would have preferred
-to keep — including three self-retractions by the auditor and two by me. The
-one recurring error was trusting a *report* over an *artifact*: a log line, a
-filename, a metric that moved. **"The script printed success" is not evidence
-the script did the thing** — and neither is "the metric went up".
+**The project's headline was retracted six times overnight, every time on
+measurement, and every time by an agent auditing a result it would have
+preferred to keep.** This section is not an apology; the pattern is the most
+transferable thing we produced, and the errors have a shape.
+
+| # | the claim | what killed it |
+|---|---|---|
+| 1 | 38.2% patch-gap closure | a **random permutation** closes 197% of the same gap |
+| 2 | the combination arm is Pareto-optimal | the gain **vanishes at all four grid points** of a published statistic (Rosetta `hpatch`) |
+| 3 | selective repair beats the knob (Pareto) | the arm ran **only on the knob's BEST seed**; paired, exact McNemar p = 0.25 |
+| 4 | the registered yield test | **plain MPNN with no protection clears the same bar, 11–0, p = 0.0010** |
+| 5 | the knob reaches natural | its patches **inflate under folding** — the chemistry was measured on a structure ESMFold does not reproduce |
+| 6 | *the retraction in 5* | measured on the knob's **WORST seed** against every comparator's best |
+
+**Six lessons, in increasing order of how much they cost us:**
+
+1. **Trusting a report over an artifact.** *"The script printed success"* is not
+   evidence the script did the thing — and neither is *"the metric went up"*.
+   Standing rule since: **no number enters a deliverable without the artifact
+   being re-read at the moment of writing.**
+2. **An unpaired test on shared backbones borrows evidence it does not have.**
+   Ours inflated significance **~40×** by treating 40 proteins as independent
+   evidence about 10.
+3. **Pre-registration protects against a selected sample. It does not protect
+   against a mis-specified comparator.** Our registered threshold was cleared
+   by a method with none of the mechanism it was meant to test. A vaguer
+   registration would have produced a clean-looking significant result against
+   the wrong baseline.
+4. **Seed selection runs both ways.** It inflated a claim *for* our method
+   (#3), then inflated a claim *against* it (#6). **The discipline of declining
+   to claim is only worth something if it also applies when the evidence runs
+   in your favour** — and the second time is harder to catch, because nobody
+   is motivated to.
+5. **A guard that checks an action occurred is not a guard that checks the
+   state is correct.** We verified that predictions were *written*; we never
+   verified that earlier ones *survived*.
+6. **The sharpest, and it is an engineering lesson with teeth:** 30 folded
+   structures were destroyed **by the `finally:` cleanup handler written to
+   protect them.** A `pkill` made the dying process run its save block **using
+   the old code already imported into memory**. **Editing a file on disk does
+   not fix a process that has already imported it, and a kill is precisely when
+   that stale code runs.**
+
+**Correlated evidence presented as independent** is the error we made twice and
+caught twice: "five independent statistics" was four, Spearman 0.70–0.88; and
+the knob's low scTM and its patch inflation are **one mechanism measured from
+opposite ends**, not two findings — the low scTM is *why* the patches do not
+survive.
+
+> **What survives six retractions is worth more than what we started with**,
+> and the surviving claims (§3) are the ones that were attacked hardest and did
+> not move.
 
 ## 8. Still running **[open]**
 
