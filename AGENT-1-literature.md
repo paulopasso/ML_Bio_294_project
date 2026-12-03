@@ -44,14 +44,30 @@ The explicit statements:
   and explicitly invites *"higher noise_scale to trade diversity for
   efficiency of passing design filters"*.
   <https://github.com/baker-laboratory/CA_RFDiffusion>
-- **Genie** (Lin & Alquraishi, ICML 2023) sweeps the sampling noise scale,
-  reports *"lower sampling noise leads to higher quality structures at a cost
-  of lower diversity"*, and **optimises an F1 of designability and diversity
-  over the noise scale**, finding 0.4 optimal for Genie against RFdiffusion's
-  default of 1. Its designability is ProteinMPNN → refold.
-  <https://proceedings.mlr.press/v202/lin23a/lin23a.pdf>
+- **Genie** (Lin & Alquraishi, ICML 2023) — **read in full from the PDF, all
+  quotes below verified verbatim**, <https://proceedings.mlr.press/v202/lin23a/lin23a.pdf>.
+  §3.2: *"we adjust the noise scale at sampling time by multiplying the
+  sampled noise vector with a constant factor η, analogous to low-temperature
+  sampling"* — **note they call it η, the same symbol La-Proteina uses.**
+  Appendix D.1: *"Generally, lower sampling noise leads to higher quality
+  structures at a cost of lower diversity. With a sampling noise scale of 0.4,
+  Genie achieves an optimal balance between sample quality and sample
+  diversity."* And §3.2: *"To better assess this tradeoff between
+  designability and diversity, we compute the F1 score as the harmonic mean of
+  designability (p_structures) and diversity (p_clusters)"*, with β = 1 "to
+  weigh both equally". Designability is **ProteinMPNN at sampling temperature
+  0.1, eight sequences per structure, refolded with OmegaFold (ESMFold also
+  tried, "similar trends"), scTM > 0.5**; diversity is clusters over total at
+  TM cutoff 0.6.
   **This is our arm's logic, published in 2023, with a scalar objective over
-  the noise knob.**
+  the noise knob and the same symbol for the knob.** Genie sweeps η, finds its
+  designability cost is absorbed by eight MPNN redesigns, and picks the
+  optimum. We cannot claim that as a method.
+  **Two things in its favour for us, both verified:** its F1 terms are *both
+  population-level fractions* (counts over total generated), so it is not a
+  per-protein joint score — Agent 7's framing survives; and the strings
+  "hydrophobic", "SASA", "solvent-accessible" and "surface" appear **zero
+  times in the entire paper**. It optimises η against *fold* diversity only.
 - **Proteina** (ICLR 2025 oral) sweeps γ and states noise reduction *"often
   improv[es] designability at the cost of diversity"*, while conceding it *"is
   not a principled way to reduce the temperature"*.
@@ -209,10 +225,15 @@ already been superseded on precisely this axis.
 
 1. **The diversity axis.** Every noise-vs-designability result above measures
    *structural* diversity — pairwise TM, cluster counts, fold coverage. I
-   verified earlier that SHAPES, Protein FID, Proteina's FPSD/fS/fJSD,
-   Scaffold-Lab and Genie **do not measure surface chemistry at all**
-   (Scaffold-Lab does not even contain the strings "hydrophobic", "surface" or
-   "SASA"). So "the noise knob buys *surface-chemistry* diversity, and a
+   verified that SHAPES, Protein FID, Proteina's FPSD/fS/fJSD, Scaffold-Lab,
+   Genie and Reidenbach **do not measure surface chemistry at all** —
+   Scaffold-Lab does not contain the strings "hydrophobic", "surface" or
+   "SASA", and Genie's full PDF has **zero** occurrences of any of them. The
+   closest precedent for "a distributional defect that designability does not
+   catch" is Protein FID, which reports generated proteins have *higher
+   redundancy of tertiary motifs* and differ from the PDB in *inter-residue
+   contact order* (<https://arxiv.org/abs/2505.08041>) — a structural analogue
+   of our chemical claim, and a useful citation for the *form* of our argument. So "the noise knob buys *surface-chemistry* diversity, and a
    fixed-backbone designer keeps it" is a claim about a quantity nobody in
    this literature has tracked. **This is our strongest remaining claim and it
    is a measurement claim.**
