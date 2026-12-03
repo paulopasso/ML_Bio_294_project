@@ -1448,3 +1448,76 @@ The coordinator's conservatism is **correct, and for the right reason**.
   significant at the pre-registered k=6**, reaches nominal 0.05 only at
   k >= 8, and **nothing survives Bonferroni across the eight k** (0.00625).
   The counts Agent 5 reports do reproduce; it is the separation that does not.
+
+### 11.7 Correction to 11.4, and where amendment 23 is right
+
+Amendment 23 (commit `bce4326`) anticipated this objection and declared it
+refuted. Having opened the patches and counted their residues
+(`scripts/a6_patch_composition.py`, `results/a6_patch_composition.parquet`),
+**part of amendment 23 is right and part of 11.4 was overstated.** Both
+corrections belong on the record.
+
+Residue content of the largest exposed HYD9 patch:
+
+| | patch size | % ALA | % strong (VLIMFW) | strong residues in patch |
+|---|---|---|---|---|
+| crystal | 10.03 | 22.8 | 58.9 | 6.22 |
+| AFDB | 15.39 | 15.5 | 70.6 | 10.87 |
+| LD1 default | 3.97 | 1.2 | 87.9 | 3.49 |
+| LD1 high-noise (parent) | 7.67 | 19.8 | 70.5 | **5.47** |
+| MPNN on default (B4) | 6.55 | 21.6 | 67.3 | **3.95** |
+| MPNN on high-noise (comb) | 9.65 | **32.9** | **52.0** | **4.27** |
+
+**Amendment 23 is right that** total exposed hydrophobic SASA is essentially
+unchanged by redesign (parent 1335.2 A^2 -> comb 1346.6 A^2) while the count
+rises and area per residue falls (83.8 -> 73.1). Its "extent versus
+intensity, total held constant" description of the mechanism is factually
+correct, and I confirm it independently.
+
+**Where 11.4 was overstated.** Two things:
+
+1. Crystals carry **22.8% ALA** in their own largest exposed patch, so
+   counting ALA is not illegitimate in itself, and comb's 32.9% is above
+   crystal only **marginally (MWU p = 0.0629)**. "The metric should not count
+   alanine" is not an argument I can make; HYD9 stands.
+2. comb's largest patch contains slightly **more** strong hydrophobics than
+   B4's (4.27 vs 3.95), so comb-versus-B4 is not a clean loss on strong
+   hydrophobic content. The HYD6 *patch-size* statistic (3.87 vs 4.03) and
+   the strong-residue *count* statistic (4.27 vs 3.95) point opposite ways,
+   and both differences are small. The honest reading is that comb and B4 are
+   **indistinguishable on strong hydrophobics**, not that comb is worse.
+
+**What survives, and it is still the finding.** A **+3.10** gain in the
+headline metric corresponds to at most **+0.32** strong hydrophobic residues.
+The other ~2.8 residues of the gain are alanine and other weak members of
+HYD9. So the metric moved; the physical quantity it stands in for did not.
+
+And on the one pair amendment 23 itself identifies as the site of the
+dissociation — the combination against **its own parent**, same backbones,
+paired — the direction is unambiguous and against the amendment's reading:
+
+- strong hydrophobics in the largest patch **5.47 -> 4.27**
+- ALA share of that patch **19.8% -> 32.9%**
+- strong share **70.5% -> 52.0%**
+- HYD6 patch **4.97 -> 3.87**
+- area per exposed hydrophobic residue **83.8 -> 73.1**, against crystal 79.3
+  and AFDB 89.7 — so the "broad mild" surface is *less* natural on this axis,
+  not more
+
+Amendment 23 calls that "the direction one wants". Measured against the
+naturals it is not: crystals hold **6.22** strong hydrophobics in the largest
+patch and comb's parent holds 5.47, so **redesign moves the parent away from
+crystal (5.47 -> 4.27), not toward it.** The amendment's own stated reason —
+that the hydrophobic fraction is higher — is circular, because the fraction is
+HYD9 and the suspected filler is in HYD9; replacing it with the strict set
+reverses the sign (0.334 -> 0.306).
+
+**Net verdict unchanged for the headline, with a narrower basis:** the
+combination arm's U4 advantage is a weak-residue effect, it does not survive
+the strict hydrophobic set (28.1% of the gap closed against B4's 36.8%), it
+does not survive U3 (9/30 against B4's 9/30), and no clustered test of the
+yield reaches p = 0.05. The division of labour amendment 23 describes — noise
+creates the surface, MPNN reorganises it and pays the designability bill — is
+real, but the reorganisation makes the surface *milder than its parent's and
+milder than natural*, and it is the reorganisation that the headline is
+crediting.
