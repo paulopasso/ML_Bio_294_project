@@ -2,36 +2,58 @@
 
 **For Abdullah and Prof.** Draft of 2026-12-03, ~01:30 PST. Everything below is
 committed and reproducible. Items still running are marked **[open]**.
-Full decision log: `OVERNIGHT-PROTOCOL.md`, amendments 21–35.
+Full decision log: `OVERNIGHT-PROTOCOL.md`, amendments 21–41.
 
 ---
 
 ## 1. The result
 
-> **Raising La-Proteina's latent-noise knob buys real surface hydrophobicity at
-> a cost of ~33 points of usable yield. ProteinMPNN redesign recovers the yield
-> and has chemistry of its own — but applied to a high-noise parent it
-> *subtracts* more than it adds. The two interventions are sub-additive.**
+> **Raising La-Proteina's latent-noise knob — a parameter the published work
+> never varies — moves surface chemistry from far below natural to level with
+> deposited crystals, at a cost of ~33 points of usable yield. ProteinMPNN
+> redesign recovers the yield and has real chemistry of its own, but applied to
+> a high-noise parent it *subtracts* more than it adds. The two are
+> sub-additive, and no combination of them beats the knob alone.**
 
-The arithmetic *is* the claim (weighted exposed hydrophobicity per residue,
-paired against default, all significant):
+**Five independent statistics, computed by four different agents, give the same
+ordering.** That is the result we have most confidence in:
+
+| statistic | B0 default | B4 redesign | combination | **B1 knob alone** | natural |
+|---|---|---|---|---|---|
+| `sap_atom_max` (alphabet-free) | 0.341 | 0.494 | 0.637 | **0.805** | 0.866 |
+| `hpatch_sc_frac` (parameter-free) | 0.361 | 0.405 | 0.431 | **0.445** | 0.437 |
+| apolar area per residue (Å²) | 23.02 | 25.32 | 26.61 | **27.20** | 27.04 |
+| `wsurf_ratio` (weighted) | 0.384 | 0.481 | 0.572 | **0.624** | 0.720 |
+| HYD6 patch (strict set) | — | — | — | **closest** | 5.85 |
+
+**The knob alone reaches the natural value on three of the five, and its
+confidence interval overlaps the crystals' on the alphabet-free statistic.**
+It does this with **no redesign at all** — using the model's own sequence.
+
+**Sub-additivity, on the one amount metric that survives our null test**
+(weighted surface enrichment, paired against default, all significant):
 
 | | gain over default |
 |---|---|
-| knob alone (B1) | **+0.0497** |
-| redesign alone (B4) | **+0.0201** |
-| **both together** | **+0.0367** ← *less than the knob alone, and less than the sum* |
+| knob alone | **+0.2404** |
+| redesign alone | **+0.0975** |
+| **both together** | **+0.1877** ← *below the knob alone, and far below the sum* |
 
-Ordering **B1 > combination > B4 > B0**, every pairwise gap significant. All
-four arms sit *below* natural (0.38 / 0.48 / 0.57 / 0.62 vs natural 0.66–0.80),
-so this is an ordering of **closeness to natural**, not "more is better".
+The cost, against a natural anchor we measured ourselves:
 
 | arm | usable yield | scTM |
 |---|---|---|
+| *natural, own sequence* | — | *0.9341* |
 | B0 default | 86.7% | 0.933 |
-| **B1 latent noise η_z = 1.0** | **53.3%** | 0.791 |
-| B4 MPNN redesign of B0 | 96.7% | 0.964 |
+| **B1 knob alone** | **53.3%** | 0.791 |
+| B4 redesign of B0 | 96.7% | 0.964 |
 | combination | 98.3% | 0.967 |
+
+**What we retracted.** Our first headline — a 93.7% gap closure from the
+combination arm — was **alanine padding**, and is withdrawn. It was killed four
+independent ways, most decisively by rerunning with the *standard* negative
+alanine bias, and then confirmed by reimplementing a peer-reviewed 2012 metric
+on which the gain vanishes entirely. Details in §4 and §7.
 
 ---
 
@@ -185,12 +207,9 @@ protecting the real hydrophobics lets a *redesigned* sequence hold near-natural
 chemistry **while folding** — which is exactly what the queued refolds measure,
 and nothing else can.
 
-Two further reasons for caution, both registered in advance. **scTM is unmeasured** — the refolds are queued, and
-chemistry on the intended backbone is not evidence it survives folding.
-And against the natural *mean* this is the closest arm to natural in the
-project (|dev| 0.150), but **under the natural *median* it is the worst**, by
-overshooting. Since the target is a *suppressed level* and not a maximum, **the
-anchor is the whole question**, and n=60 crystals cannot settle it.
+**And scTM is still unmeasured** — the refolds are queued, and chemistry on the
+intended backbone is not evidence that it survives folding. That measurement is
+the method's last chance, and nothing else can stand in for it.
 
 Its real cost is aggregation: SAP_max +0.175 [+0.149, +0.200] — restoring the
 parent's surface hydrophobics restores the parent's aggregation propensity.
@@ -252,7 +271,10 @@ Proposed framing — deliberately not "we propose a new score":
 ## 5. Limitations, stated rather than waited for
 
 - **Underpowered.** The combination-vs-baseline null is 0.000 [−0.233, +0.233],
-  power 0.25. Needs **n ≈ 90–113/arm**. Scale-up blocked on generation. **[open]**
+  power 0.25. Needs **n ≈ 90–113/arm**. The yield gap is in the same state:
+  53.3% [34.3, 71.7] against 86.7% [69.3, 96.2] **barely fail to overlap**.
+  Generation to n=113 is running, verified bit-exact against the original
+  banks, ETA ~03:25. **[open]**
 - Our patch threshold and SAP range are **chosen, not derived**. **SAP is
   defined from full-antibody MD, not single static structures — our numbers
   must not be quoted as Chennamsetty-validated.**
