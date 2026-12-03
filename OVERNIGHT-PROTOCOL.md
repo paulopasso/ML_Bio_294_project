@@ -336,3 +336,62 @@ directly, not Foldseek `alntmscore`.** If Foldseek is used for anything, record
 the exact version string. Issue #211 was filed by someone whose stated use case
 is verbatim ours — diversity and novelty of generated PDBs — and who got
 TM-scores "sometimes drastically different" from the TM-align server.
+
+
+## 21j. HOW OUR CRITERION RELATES TO LA-PROTEINA'S — AND A COMPARABILITY TRAP
+
+Read verbatim from arXiv:2507.09466 (ICLR 2026) Appendix D.1 by a literature
+sub-agent.
+
+**La-Proteina's co-designability is a SINGLE condition: all-atom RMSD < 2 A**
+between the generated structure and ESMFold's refold of its sequence. Their
+*designability* is a separate, backbone-only metric: ProteinMPNN at T=0.1
+generates M sequences, ESMFold folds all M, **Ca-RMSD < 2 A** for the best of
+M, reported at M=1 and M=8.
+
+They **explicitly declined** the conjunction we use. Verbatim: *"our
+co-designability filter does not use a predicted local distance difference
+(pLDDT) cutoff; we instead report pLDDT values of successfully refolded samples
+separately."* Diversity is a Foldseek/MMseqs2 **cluster count on the
+co-designable subset** — conditioned on quality but never multiplied or fused.
+Physical validity is a **separate** MolProbity analysis of population
+distributions (violin plots and medians), never ANDed per protein.
+
+**Consequence 1 — our criterion is strictly stronger than theirs**, which is
+defensible but means **our "usable" rate is NOT their "co-designability" and
+the two must never be compared numerically.** Do not put our 20/30 next to
+their published 90% / 68.4%.
+
+**Consequence 2 — A TRAP TO CHECK.** Their co-designability is **all-atom**
+RMSD; our `scRMSD` is **Ca**-based, which matches their *designability*
+definition instead. So our "co-designability 86.7% -> 48.3%" figures are
+**not** computed on La-Proteina's co-designability definition. Agent 2 must
+either compute all-atom RMSD < 2 A for a like-for-like row, or we state plainly
+that no cross-paper comparison is being made. **The second is acceptable; a
+silent mismatch is not.**
+
+**Consequence 3 — prior art bounds Agent 7's novelty claim.**
+- **MolProbity's MP score** is already a per-structure composite of *quality*
+  sub-scores (clash, Ramachandran, rotamer, log-weighted). Prior art for
+  per-protein quality composites — but it has **no diversity term** and is not
+  a generative-model metric.
+- **Protein FID** (arXiv:2505.08041) is the closest existing unified number:
+  Frechet distance between Gaussians fitted to ESM3 *structure-token*
+  embeddings (32 PCs). It is **population-level**, implicitly sensitive to both
+  axes, and validated to penalise mode-dropping. But it has **no per-protein
+  pass/fail, no yield interpretation, and no physical-validity or aggregation
+  term**, and its authors propose it to **supplement** designability and
+  diversity, not to fuse them.
+- **"Is Retrieval All You Need?"** (arXiv:2608.10598, Aug 2026) uses
+  **per-protein boolean then population average** — the *same architectural
+  shape* as our usable-design criterion. **So that pattern is not novel in
+  itself.**
+
+**Consequence 4 — THERE IS A PUBLISHED NORMATIVE ARGUMENT AGAINST WHAT WE ARE
+DOING, and we must rebut it rather than ignore it.** The same paper argues for
+*"reporting designability alongside novelty rather than mixing the two, so that
+non-designable structures neither inflate nor are silently excluded."* That is
+a direct counter-position to a joint metric. Agent 7 must engage it explicitly:
+our defence is that we report the **full frontier and every individual metric
+alongside** the composite, precisely so the composite cannot conceal a failure
+— but that defence has to be stated, not assumed.
