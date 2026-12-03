@@ -646,3 +646,53 @@ does show the advantage was never robust.
    tested three published scales at three thresholds and the sign is not
    stable. Weighting moves the arbitrary choice rather than removing it. What
    weighting *does* give is an honest null instead of a spurious direction.
+
+---
+
+## 8. Selective repair — a pre-registered method abandoned on evidence
+
+Recorded as a negative result, as the coordinator asked, with the mechanism.
+
+**What was proposed.** Full redesign was thought to destroy the unusual
+chemical environments responsible for a high-noise sample's diversity.
+Selective repair would identify positions poorly supported by the backbone via
+MPNN's conditional probabilities, redesign only those, and protect the
+surface-hydrophobic patches. Budgets 5/10/20/40%, matched random-position
+controls, iterative rounds.
+
+**Pre-registered** in commits `f882004` (predictions P0-P4, with the frozen
+configuration) and `5426998`. Spend on it: the feasibility work and controls
+below. **Refolds consumed: zero.**
+
+**Why it was abandoned — two independent reasons, both measured.**
+
+1. **There was nothing to protect** (Agent 5, commits `c5a73fe`, `2f54e4c`).
+   Full MPNN redesign on high-noise parents *improves* the chemistry rather
+   than destroying it. The premise was not merely unsupported, it was
+   backwards. My registered **P3c** ("C will not dominate A") was right, but
+   for a weaker reason than the truth: I expected repair to fight itself, not
+   that there was nothing worth repairing toward.
+2. **Even with something to protect, the selector could not have found it**
+   (my control 2, section 4). Per-position MPNN log-probability **does not
+   predict scTM** among comparable proteins: rho **-0.067** on B0, **-0.151**
+   on B4, +0.340 and +0.226 on the high-noise arms, **none significant**. The
+   only positive signal is a pooled between-arm artifact. Arm C's position
+   selector was therefore uninformative about folding, independently of
+   whether its premise held.
+
+**The mechanism, stated as a measured property.** On high-noise backbones
+LD1's own sequence is the **weak component**, not the asset. It is the worst
+supported of any arm (mean conditional log-prob **-1.727** vs B0's -1.044) and
+carries the largest exposed-versus-buried support penalty (**-0.616**, vs
+-0.34 after redesign). The residues LD1 gets *most* wrong at high latent noise
+are precisely the **exposed** ones — the residues selective repair was designed
+to preserve. Protecting them would, on this evidence, have made the structures
+worse.
+
+**What the registration bought.** P0b was registered as "the central tension
+of this method" before any of it ran, and it is the finding that explains the
+abandonment. The prediction was that the positions MPNN dislikes and the
+positions carrying the diversity are the same positions. That was **confirmed**
+— and once Agent 5 showed the diversity was not worth preserving, the same fact
+became the reason the method had no target rather than the reason it would be
+difficult.
