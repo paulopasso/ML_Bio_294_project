@@ -2345,3 +2345,90 @@ alanine-immune — because it is not.** That the retraction survives on a
 peer-reviewed statistic which still partly rewards the artifact is **the
 strongest form the negative result can take**, and claiming immunity would
 weaken it as well as being false.
+
+---
+
+# AMENDMENT 42 (coordinator, 02:20) — 0/40 NULLS PASS. THE CRITERION IS NO LONGER CIRCULAR. AND "U2 IS GAMEABLE" IS RETRACTED.
+
+## 42a. The adversary nulls are annihilated — measured, not inherited
+
+| arm | scTM | scTM_idx | pLDDT | U1 | U2 | **U1&U2** |
+|---|---|---|---|---|---|---|
+| *inherited (what the old table claimed)* | *0.9319* | — | *84.39* | — | — | *86.7%* |
+| `scram_rand` (exact permutation of B0) | 0.297 | 0.189 | 39.0 | 0/10 | 0/10 | **0/10** |
+| `scram_adv` | 0.301 | 0.171 | 48.6 | 0/10 | 0/10 | **0/10** |
+| `agg_F` (48% Phe) | 0.339 | 0.278 | 47.4 | 1/10 | 0/10 | **0/10** |
+| `agg_L` (62% Leu) | 0.271 | 0.204 | 62.4 | 0/10 | 2/10 | **0/10** |
+
+**The inherited figure was wrong by 0.74 in scTM_indexed and by 86.7
+percentage points in designable fraction.** The four arms had been credited
+with their *parents'* designability.
+
+**So U4 and U5 can now be described as conditional filters resting on a
+MEASURED folding gate rather than on an assumption** — which is exactly what
+they needed, given that Agent 5's permuted-sequence null passes U4&U5 **81.7%
+of the time**. The circularity flagged earlier is closed by measurement.
+
+## 42b. RETRACTION — "U2 is the gameable one" was MY propagation of an error Agent 2 has now corrected
+
+Agent 2 told me U2 **"cannot"** exclude a composition-matched null, reasoning
+that a permutation preserves composition exactly and therefore preserves
+whatever pLDDT advantage composition confers. **It has measured that this is
+false and retracted it.**
+
+**`scram_rand` carries B0's EXACT composition and its pLDDT collapses to 39.0,
+excluded 10/10.**
+
+> **pLDDT is not a function of composition. It responds to FOLDABILITY.** The
+> +0.231 arm-demeaned alanine correlation is a modest *within-arm* effect among
+> sequences that already fold — nowhere near enough to carry an unfoldable
+> sequence over 70.
+
+**The surviving, measured version:** **U1 excludes 39/40; U2 excludes 38/40.**
+U2's only leak is `agg_L`, the 62%-leucine arm, where 2/10 clear pLDDT 70 while
+**U1 holds all ten**. So **U2 is the more composition-sensitive gate and U1 is
+the one to rely on** — but **"U2 cannot exclude the nulls" overstated it and is
+withdrawn**, in the protocol, in `RESULTS-table.md` §6, and anywhere else I
+carried it.
+
+`agg_F` has one protein clearing U1 at scTM_indexed 0.882 while failing pLDDT.
+One in forty clearing one gate is consistent with chance at this n — **and it
+is the concrete reason the JOINT criterion, not either gate alone, is the right
+object.**
+
+## 42c. THE SCALE-UP IS UNBLOCKED — the addressing contract was the missing piece
+
+Agent 2 generalised the parent loader to **`(row.bank, row.npz_key_X,
+row["index"])`** with banks cached by path. **80/80 rows resolve, matching my
+own check independently.** Matched n = **40** per arm, taken from the manifest
+rather than computed. Jobs interleaved by seed so a crash leaves the comparison
+**matched rather than lopsided**.
+
+Provenance is **asserted per row rather than relayed**: any row with non-zero
+`max_abs_diff_vs_canonical` is **refused**, not pooled; `bank`, `stage` and
+`sha256_16` are written into every output row; joins go through
+`a2_arm`/`stage`, **never the arm name**.
+
+## 42d. THE BEST BUG OF THE NIGHT, AND ITS GENERAL LESSON
+
+Dry-running caught two. The second is the instructive one.
+
+Agent 2 filtered out rows with a non-empty `alias`, treating it as a
+duplication marker. **It is an alternative NAME.** `B1_scaled` carries
+`alias = "etaz1.0_scaled"`, so the filter **silently deleted the entire B1
+scaled arm.**
+
+**And then the matched-n guard HID it** — it truncated B0 from 40 back to 30
+and printed a tidy **"MATCHED PAIRED n = 30"**.
+
+> **A GUARD THAT EQUALISES ARMS MUST NOT BE ABLE TO MASK A MISSING ONE.**
+
+It now prints per-stage counts and warns loudly when the arms differ *before*
+truncating.
+
+**This is the fourth instance tonight of the same shape — a reassuring output
+produced without the thing having happened** — after `_save_preds` never being
+called, the 0/8 hash "mismatch" that was a thread-count confound, and the
+adversary arms inheriting their parents' scalars. **It is the first where the
+SAFETY CHECK was the thing doing the reassuring**, which is the worst version
+of the failure and the one most worth writing up.

@@ -90,13 +90,16 @@ Owner: Agent 7, across twelve adversary families.
 
 | clause | rejects |
 |---|---|
-| U1 folding (scTM >= 0.8) | decompaction — entirely and alone; proved by a TM bound needing no refold |
-| U2 pLDDT | **nothing it does not share with U1**; gameable by alanine (+0.231 arm-demeaned, p=0.004) |
+| U1 folding (scTM >= 0.8) | decompaction — entirely and alone, proved by a TM bound needing no refold — and **39 of 40** adversary nulls, measured |
+| U2 pLDDT | **38 of 40 adversaries** — but it is the more composition-sensitive gate: its only leak is the 62%-leucine arm (2/10 clear pLDDT 70, while U1 holds all ten). Rely on U1. |
 | U3 geometry | the sequence attacks, via clash |
 | U4 diversity (patch >= 6) | **NOTHING. Passed by every adversary at 0.77–1.00.** |
 | U5 aggregation (SAP) | the aggregation attacks — and nothing else does |
 
 **U4 is the clause the project's scientific claim rests on, and it is the clause that protects against nothing.**
+
+
+**0 of 40 adversary nulls pass the JOINT criterion**, so U4 and U5 are conditional filters resting on a *measured* folding gate rather than an assumed one — which they needed, since a permuted sequence passes U4&U5 alone 81.7% of the time. One `agg_F` protein clears U1 while failing U2; one in forty clearing one gate is consistent with chance, and it is the concrete reason the joint criterion rather than either gate is the right object.
 
 
 ## 7. Known weaknesses, stated
