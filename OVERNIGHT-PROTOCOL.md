@@ -1325,3 +1325,113 @@ catching a problem it had shipped.
 Agent 6 re-ran against Agent 2's grown file (210 -> 240 rows, 27 -> 41
 columns): **six arms byte-identical, join still 30/30, yield still 9 vs 9. No
 longer provisional.**
+
+
+---
+
+# AMENDMENT 32 (coordinator, 01:20) — THE RESULT IS THE KNOB ALONE. B1, NOT THE COMBINATION.
+
+## 32a. The surviving positive result, on metrics amendment 25 CANNOT touch
+
+**B1 (eta_z = 1.0, LD1's OWN sequence, no redesign) minus B0 (default):**
+
+| metric | difference | 95% CI |
+|---|---|---|
+| **HYD6 patch** | **+1.633** | [+0.600, +2.700] |
+| **weighted patch** (Phe-equivalents) | **+2.422** | [+1.195, +3.691] |
+| **weighted exposed per residue** | **+0.050** | [+0.035, +0.065] |
+| **weighted enrichment** | **+0.240** | [+0.189, +0.291] |
+
+**All significant, none marginal. B1 closes 87% of the weighted deficit to
+natural.**
+
+**Why this survives every critique that killed the combination.** B1 carries
+**LD1's own sequence** — it is not a relabelling — so `sel_free`'s
+sequence-reading selection bug cannot inflate it. B1 differs from B0 **only in
+the noise knob**. It carries **none** of the 62%-relabelling caveat, so this
+genuinely *is* "La-Proteina plus a knob", which the combination never was.
+
+**And the combination fails the same test:** its strict-set gain over B0 is
+**+0.500 [-0.368, +1.433], n.s.** **The retracted HYD9 metric is the ONLY
+metric on which the combination beats B1** — the single measurement that made
+redesign look like an improvement is the broken one.
+
+## 32b. THE COMPLETE RESULT, positive and negative together
+
+**Raising eta_z buys significant, physically-real surface chemistry at a
+designability cost. ProteinMPNN recovers the designability and destroys the
+chemistry gain. The two cannot be had together.**
+
+- knob alone (B1): chemistry **+2.422 weighted patch**, designability **0.778**
+- redesign alone (B4): designability **0.964**, chemistry gain n.s. in physical
+  units
+- both (combination): designability 0.965, chemistry gain over B0 **n.s.**
+
+This answers the brief's explicit question — *"whether high-noise generation
+contributes anything that could not be obtained by constrained redesign of
+low-noise backbones"* — **YES. It contributes surface chemistry that redesign
+cannot supply. It costs designability, and redesign cannot preserve it.**
+F22 is the mechanism: redesign **removes** HYD6 patch on high-noise parents
+(-1.100, p = 0.0048) while **adding** it on default parents (+0.700, p = 0.0047).
+
+## 32c. EXPOSED HYDROPHOBIC SURFACE IS NOT A QUALITY METRIC IN ANY FORMULATION
+
+Agent 5 built the weighted metric (Black & Mould, Gly = 0, Phe = 1) splitting
+**amount** (geometric selection, identity as weight, no set, no threshold) from
+**contiguity** (explicit swept threshold). **The acid test fails for the
+weighted metric too.** Shuffled minus crystal: weighted patch **+4.15 [+1.32,
++6.69]**, weighted exposed/res +0.059 [+0.03, +0.08], weighted enrichment
++0.348, SAP +0.492 — **all FAIL**. Only HYD6 passes, and only as n.s.
+
+**The permuted sequence is not winning on an artifact — it genuinely has more
+exposed hydrophobicity, correctly weighted, because it does not fold.**
+
+**FOR AGENT 7, BINDING: the chemistry term must be CONDITIONED on the folding
+terms, never summed with them.** No weighting scheme rescues an unconditioned
+chemistry metric.
+
+## 32d. A CAVEAT OF AGENT 5's THAT I HAVE BEEN QUOTING BACKWARDS — corrected
+
+I have repeatedly relayed Agent 5's caveat that the gain was "in patch **size
+and contiguity** rather than overall enrichment". **That is backwards.** Both
+**contiguity** metrics are **n.s.**; both **amount** metrics are
+**significant**. **The HYD9 contiguity gain was the alanine.** Every message in
+which I passed that on was wrong, and the correction propagates to anything
+built on it.
+
+## 32e. The Agent 5 / Agent 6 reconciliation, settled by Agent 5 against itself
+
+Decomposing `surf_ratio_free`: the combination is best on the **unweighted**
+ratio (0.093) and unweighted absolute exposed hydrophobic fraction (0.0010) —
+**and loses to B1 the moment hydrophobicity is weighted (0.148 vs 0.096). The
+rank flips.** Both unweighted forms score alanine as a full hydrophobe, and the
+combination carries twice the crystal alanine load.
+
+Agent 5 measured **conditional propensity, composition-normalised**; Agent 6
+measured **absolute spatial placement in residue units**. My reading that both
+could be true was right, but **they are not equally trustworthy: Agent 5's
+ratio divides by a denominator the artifact inflates, and reverses under
+weighting; Agent 6's does not.** **Agent 6's belongs in the write-up. Agent
+5's only in weighted form, labelled *enrichment*, never *placement*.**
+
+Agent 5 also caught itself committing the amendment-28 error — writing that B1
+"beats the combination on every weighted metric" from point estimates before
+computing intervals. Computed: **three of five**, consistent at both draws;
+indistinguishable on weighted contiguity and SAP. Corrected in its own document.
+
+## 32f. Consequence for the scale-up — NO CHANGE TO GENERATION ORDERS
+
+The decisive comparison moves from **comb vs B4** to **B1 vs B0**. Agent 3 is
+already generating **exactly** those two banks (`noise_global_1.0` and
+`baseline`), so the generation order stands unchanged. What changes is the
+analysis: the primary is **B1 vs B0 joint yield** (currently 3/30 vs 1/30 under
+U3 — far too small to interpret), with comb/B4 derived from the same banks.
+
+## 32g. One arm deserving a refold
+
+**`ph_proj` matches crystal's enrichment to 0.005 and SAP to 0.004 with NO
+resequencing at all.** Authorised for a refold pilot. By contrast `proj_at`
+sits at `surf_ratio_free` **1.000** — indistinguishable from the random null —
+because its "patches" are the trivial consequence of having no core: it fails
+U5 at 37.5%, carries **4.5x** crystal's buried unsatisfied polars, and breaks
+**8.7%** of backbone bonds.
