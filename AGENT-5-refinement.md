@@ -32,7 +32,15 @@ patch, on weighted exposed hydrophobicity and on SAP, because it genuinely HAS
 more exposed hydrophobicity. So exposed hydrophobic surface is not a quality
 metric in ANY formulation and must always be read CONDITIONAL ON FOLDING.
 (b) My "gain is in contiguity not enrichment" caveat was BACKWARDS -- both
-contiguity metrics are n.s., both amount metrics are significant. (c) **The
+contiguity metrics are n.s., both amount metrics are significant. (c) **SECTION 3.22 QUALIFIES WHAT FOLLOWS: the knob's chemistry does not
+survive folding.** B1 is the only arm whose chemistry changes significantly
+between the intended backbone and the ESMFold prediction -- largest_patch_h6
++4.30 SIG (4.60 to 8.90), SAP +0.238 SIG, hpatch fraction +0.027 SIG
+overshooting crystal, Rg +0.075 SIG -- all in the permuted-null direction,
+i.e. LOSS of suppression. rep_hyd6 and mpnn_highnoise are stable to within
+noise. So the knob's advantage below holds on the INPUT structure and is partly
+an artifact of scoring it; the redesigned arms' smaller advantage is real in
+the OUTPUT. Read (c) with that attached. **The
 noise knob ALONE exceeds the combination on three of five weighted metrics,
 significantly at both sequence draws** -- strict-set patch +1.13 and +1.07,
 weighted exposed/res +0.013 and +0.018, weighted enrichment +0.053 and +0.076;
@@ -2010,6 +2018,97 @@ an alphabet-free area statistic, of section 3.18's finding that the knob alone
 reaches natural and redesign moves away from it. All generated arms sit below
 AFDB, i.e. **over-suppressed rather than under-suppressed**, which is the
 direction the coordinator's framing predicts.
+
+### 3.22 PATCH SURVIVAL THROUGH FOLDING: `rep_hyd6` survives. The knob alone does not.
+
+`scripts/a5_survival.py`, `results/a5_survival.parquet`,
+`results/a5_survival_positions.parquet`.
+
+Protected set derived as `HYD6 & (nbr <= 17)` on the parent backbone, per
+`a4_repair.py`, and **validated against Agent 4's own `n_protected` column:
+30/30 exact at cut 17, 0/30 at 16, 4/30 at 18.** The derivation is pinned, not
+fitted. Agent 4's note that HYD6 retention on the *design* backbone is 100% by
+construction is respected — nothing below relies on it. Every question here is
+about the **predicted** structure, where nothing is guaranteed.
+
+#### `rep_hyd6`: the protected positions are still there, and still together
+
+n = 10 proteins, 136 protected positions, mean 13.6 each.
+
+| | mean | 95% CI |
+|---|---|---|
+| fraction still exposed after folding | **0.862** | [0.833, 0.891] |
+| mean nbr count, design backbone | 14.04 | [13.55, 14.50] |
+| mean nbr count, refold | **14.07** | [13.57, 14.56] |
+| correlation of protected-pair distances | **0.967** | [0.909, 0.998] |
+| median \|Δ\| of those distances | **0.38 Å** | [0.30, 0.49] |
+| fraction of near pairs still near | **0.944** | [0.833, 1.000] |
+| largest protected cluster, design | 4.60 | [3.00, 6.40] |
+| largest protected cluster, refold | **4.70** | [3.10, 6.40] |
+| Jaccard of that cluster's membership | **0.900** | [0.700, 1.000] |
+| pLDDT at protected positions | 84.3 | [82.5, 86.0] |
+
+**The claim is not falsified.** The protected hydrophobics are in the same
+burial state (14.04 → 14.07), the same spatial relationship to one another
+(distance correlation 0.967, median discrepancy 0.38 Å), and the same cluster
+(Jaccard 0.900) after folding. Whole-structure, nothing moves: `hpatch_sc_frac`
+0.446 → 0.447, `wexp_per_res` −0.007 n.s., `largest_patch_h6` −1.00 n.s. The
+one significant change is `wsurf_ratio` **−0.032 [−0.058, −0.004]**, a small
+*decrease* — which by section 3.21's rule is the correct direction, away from
+the permuted null rather than toward it.
+
+**One failure in ten, and it is detectable.** `s0_01_m0` has Jaccard **0.000**
+with a distance correlation of **0.705**, against ≥0.992 for the other nine.
+So the method fails completely about 10% of the time, and the failure is
+flagged by its own distance correlation without needing the answer — which is
+a usable screen, not a hidden risk.
+
+#### THE KNOB ALONE FAILS THIS TEST, and that is a result against my own surviving claim
+
+| paired refold − design | B1 noise alone | rep_hyd6 | mpnn_highnoise | B0 |
+|---|---|---|---|---|
+| `hpatch_sc_frac` | **+0.027 SIG** | +0.001 ns | +0.002 ns | +0.003 ns |
+| `wexp_per_res` | **+0.023 SIG** | −0.007 ns | −0.002 ns | +0.007 ns |
+| `largest_patch_h6` | **+4.300 [+1.6, +7.4] SIG** | −1.00 ns | −0.03 ns | +1.05 ns |
+| `sap_max` | **+0.238 [+0.061, +0.411] SIG** | +0.017 ns | −0.023 ns | +0.028 ns |
+| `rg` | **+0.075 SIG** | +0.006 ns | +0.001 ns | +0.011 SIG |
+| `hb_per_res` | −0.041 (borderline) | −0.005 ns | +0.003 ns | +0.006 ns |
+
+**B1's patches do not survive folding — they inflate.** `largest_patch_h6`
+nearly doubles (4.60 → 8.90), SAP rises 64% (0.373 → 0.610), the nonpolar
+fraction of exposed area overshoots crystal (0.470 against 0.437), and Rg
+expands. **By my own rule in 3.21 that is the permuted-null direction**: growth
+in exposed hydrophobic clustering is not success, it is loss of suppression.
+ESMFold is not reproducing B1's intended structure; it returns something more
+expanded with more exposed hydrophobic clustering than was designed.
+
+**This qualifies the claim I have been defending.** Sections 3.18 and 3.21
+concluded that the knob alone reaches natural chemistry and that redesign moves
+away from it. That remains true **on the intended backbone** — and the intended
+backbone is now the problem. B1's chemistry is measured on a structure that
+folding does not reproduce, and it is the only arm whose chemistry changes
+significantly through folding. Its 47.5% usable yield was already the warning;
+this is the mechanism behind it.
+
+**So the ordering on FIDELITY inverts the ordering on chemistry.** The
+redesigned arms have *less* exposed hydrophobic chemistry on the design
+backbone, and what they have is *real in the folded structure*. B1 has more,
+and a significant part of it is an artifact of scoring a structure that does
+not survive folding. **Redesign buys fidelity, which is the same thing its
+designability advantage was already saying (98.3% against 47.5%).**
+
+The honest combined statement, replacing the end of 3.18:
+
+> On the intended backbone the knob alone reaches natural exposed-hydrophobic
+> chemistry and redesign moves away from it. But the knob's structures are not
+> reproduced by folding — their patches and SAP inflate significantly, in the
+> direction of the permuted null — while the redesigned arms' chemistry is
+> stable through folding to within noise. **The knob's chemistry advantage is
+> partly an artifact of scoring the input; the redesigned arms' smaller
+> advantage is real in the output.**
+
+This is the one measurement tonight that breaks a claim before publication
+rather than after, and the claim it breaks is mine.
 
 ## 4. The verdict asked for
 
