@@ -3619,3 +3619,75 @@ in memory.**
 > **Editing a file on disk does not fix a process that has imported it, and a
 > kill is exactly when stale code runs. Recovery was possible only because a
 > backup was taken first.**
+
+---
+
+# AMENDMENT 58 (coordinator) — WHY THREE RETRACTIONS CARRIED DEFENSIBLE-LOOKING CIs. THE BANKS ARE FROZEN.
+
+## 58a. THE EXPLANATION FOR THE WHOLE RETRACTION LEDGER
+
+> **"A per-protein bootstrap structurally cannot see this. It resamples
+> proteins, and a seed-level component is constant within a seed — so the
+> interval comes out tight, honestly computed, and answering a narrower
+> question than the one asked."**
+
+**This is the deepest methodological result of the night.** Every interval we
+retracted was **correctly computed**. None was a coding error. They were tight
+because **the resampling unit was the protein and the variance that mattered
+lived at the seed**.
+
+> **That is why three retractions were possible with defensible-looking CIs
+> attached.** A bootstrap cannot warn you that you resampled the wrong thing.
+
+**Final 12-seed numbers, every cell 10/10 on all gates:**
+
+| | η_z=1.0 | η_z=0.1 |
+|---|---|---|
+| pooled Rg | 2.123 | 2.143 |
+| per-seed range | **0.078** | **0.098** |
+| per-seed sd | **0.026** | **0.026** |
+| max single-seed deviation | **0.043** | **0.065** |
+
+**Between-arm difference: 0.020. Seed noise is 2–3× the effect.**
+
+**And it dissolves amendment 23 retrospectively:** the canonical bank read
+"low" because **seeds 0 and 1 are the two lowest draws at η_z=1.0, and seed 0
+the lowest of twelve at η_z=0.1.** Three seeds could not reveal that; twelve
+could.
+
+## 58b. Banks FROZEN — 120 per arm, matched, above target
+
+**Seeds 0–11, 10 per seed, no gaps, V1/V2/V3/V6 at 120/120 for both arms.**
+Above the 113 target, **so no shortfall caveat is needed**; the queue finished
+its own schedule at 03:32:16 with nothing cut.
+
+**100/arm (seeds 0–9) were refolded. Seeds 10–11 are generated, gate-verified
+and frozen but unrefolded** — **20 spare matched parents per arm** available to
+re-power anything without new generation.
+
+## 58c. The hardened writer, verified in production by its own output
+
+Key count across the final seeds: **200 → 205 → 210 → 215 → 220, monotone +5
+per seed, never falling**, ending at the 220 on disk. **An overwriting writer
+would have reported 5.** No `*.tmp.npz` or `*.json.tmp` stranded, so every
+`os.replace` completed. Throughput 40.2–42.7 s/sample against 41.9 projected.
+
+**The evidence that it merged is the artifact's own monotonicity — not a log
+line saying it merged.** That is the amendment-43g rule applied to a guard.
+
+## 58d. Agent 3's two self-corrections
+
+1. **Its seed-3 mechanism was wrong.** The *prediction* held (3/10 usable,
+   lowest of ten) but the *mechanism* it inferred — expansion → harder folding
+   → chemistry — is refuted (ρ = −0.015, p = 0.885; ρ(Rg, pLDDT) = −0.178
+   n.s.). **§26 is the variance claim ONLY, never compactness driving
+   chemistry.** It notes amendment 21 was always the converse — chemistry rose
+   while Rg stayed flat, i.e. **decoupled** — which is consistent.
+2. **It states the headline against its own knob**, in its own section, because
+   it owns the sampling claim: **92.0% vs 53.0%, −39.0 points [+28.0, +50.0],
+   p = 4.5×10⁻¹⁰, lower in all ten seeds.** *"The knob is not a free
+   improvement, and nothing in my sections should be read as claiming it is."*
+
+> **"The 'all ten seeds' clause is the durable part: it's only sayable because
+> the banks carry per-seed provenance, and it rules out exactly the draw
+> artifact §26 says you must rule out."**

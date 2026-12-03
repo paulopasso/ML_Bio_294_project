@@ -578,6 +578,22 @@ transferable thing we produced, and the errors have a shape.
 | 5 | the knob reaches natural | its patches **inflate under folding** — the chemistry was measured on a structure ESMFold does not reproduce |
 | 6 | *the retraction in 5* | measured on the knob's **WORST seed** against every comparator's best |
 
+> ### WHY EVERY RETRACTED CLAIM CARRIED A DEFENSIBLE-LOOKING INTERVAL
+>
+> **None of our intervals was miscomputed.** They were tight because **the
+> resampling unit was the protein while the variance that mattered lived at the
+> seed.** A per-protein bootstrap **structurally cannot see** a seed-level
+> component, because that component is constant within a seed — so it returns a
+> narrow, honestly computed interval **answering a narrower question than the
+> one asked.**
+>
+> **Measured:** per-seed Rg sd **0.026** and max single-seed deviation **0.043–0.065**,
+> against a between-arm difference of **0.020**. **Seed noise is 2–3× the
+> effect.** A twelve-seed bank shows this; a three-seed bank cannot.
+>
+> **This is the night's most transferable finding, and it is not about proteins.**
+> A bootstrap cannot warn you that you resampled the wrong unit.
+
 **Six lessons, in increasing order of how much they cost us:**
 
 1. **Trusting a report over an artifact.** *"The script printed success"* is not
