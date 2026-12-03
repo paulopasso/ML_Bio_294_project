@@ -310,3 +310,112 @@ have, so **conditional functional design was not evaluated**. A deficit in
 unconditional samples does not by itself show inability to produce functional
 sites when properly conditioned -- which is how the model would actually be
 used for design. This is the single largest gap in the argument.
+
+---
+
+# Sections 3 & 5: the mechanism is intentional, and the fix is already shipped
+
+## The literature closes the question section 3 asked
+
+Section 3 asked whether the phenomenon "resembles mode dropping, excessive
+confidence, or an intentional consequence of the model's design objectives."
+A targeted search answers it: **intentional**.
+
+The noise-scale/diversity tradeoff is established practice in protein
+generative models, and La-Proteina's own family documents it.
+[Proteina](https://arxiv.org/html/2503.00710) reports that lowering the noise
+scale "often reduces the diversity of the generated results, oversampling the
+model's main modes", and ships gamma = 0.5 (0.35 for the long-chain model).
+[SPID](https://arxiv.org/html/2510.03095) notes a noise scale of 1 is standard
+for image models but gives "significantly lower designability for protein
+structures", with designability peaking near 0.45 and diversity near 0.8.
+[Ambient Protein Diffusion](https://www.biorxiv.org/content/biorxiv/early/2025/07/05/2025.07.03.663105.full.pdf)
+sweeps gamma explicitly for the same tradeoff, and
+[Inference-Time Compute Scaling for Flow Matching](https://arxiv.org/html/2510.17786v1)
+adds noise search on FoldFlow2.
+
+The checkpoint here ships `local_latents.sc_scale_noise = 0.1`. That is a
+deliberate low-temperature choice to maximise designability, taken in full
+knowledge that it costs diversity. **The suppression is a consequence of a
+design decision, not a bug and not unintended mode collapse.**
+
+So the correct framing of this project's contribution is narrower than hoped:
+the *knob* is known, and raising it is not a contribution. What was not
+previously characterised is the *specific structural consequence* of that
+setting -- which configurations it removes, and that they are the ones
+carrying annotated function.
+
+## Section 5: the sweep (`scripts/exp_correction_noise.py`, `exp_correction_power.py`)
+
+Arms at matched seeds, latents-only noise override, all four validity gates
+binding. `guidance_w` was **not** swept: this checkpoint is unconditional,
+`guidance_w = 1.0` means guidance off, and the config marks autoguidance "not
+supported for now".
+
+First pass at n = 10 per arm, every arm passing V1-V4:
+
+| arm | P(>=6) | patch>=3 | surf_ratio | ca_sd | clash |
+|---|---|---|---|---|---|
+| baseline (0.1) | 0.000 | 0.200 | 0.1630 | 0.023 | 0.037 |
+| noise_global 0.3 | 0.100 | 0.500 | 0.1867 | 0.023 | 0.028 |
+| noise_global 0.6 | 0.100 | 0.900 | 0.3431 | 0.026 | 0.048 |
+| noise_global 1.0 | 0.100 | 1.500 | 0.4568 | 0.030 | 0.023 |
+| **noise_window 0.6** | 0.000 | **0.000** | 0.1559 | 0.022 | 0.035 |
+| **noise_window 1.5** | 0.000 | **0.000** | 0.2329 | 0.023 | 0.045 |
+| mpnn_redesign | 0.300 | 1.900 | 0.5831 | 0.023 | 0.037 |
+
+### My targeted correction failed, and the simple knob beat it
+
+The whole point of dating the emergence to t in [0.65, 0.80] was to intervene
+there specifically. Both window arms produce **zero** patches of >= 3, worse
+than baseline. Injecting additive latent noise in that window is not the same
+operation as the model's calibrated score-based noise, and the remaining 20%
+of steps re-contract whatever the perturbation achieved. **The one-line global
+knob outperforms the targeted intervention I designed.**
+
+### The pre-registered gate failed for a reason that was my fault
+
+Baseline P(largest >= 6) is exactly 0/10, so at n = 10 every arm's bootstrap
+lower bound is 0.000 and cannot exclude a zero baseline. Fisher's exact agreed
+(3/10 vs 0/10, p ~ 0.21). That is a **defect in my pre-registration** -- a
+rare-event proportion tested against a zero baseline is unreachable at that n
+-- not a property of the arms. Extended the two favoured arms to n = 30 over 3
+matched seeds, with a revised primary test fixed before running: Fisher exact,
+Bonferroni alpha = 0.025.
+
+| arm | n | P(>=6) | k/n | patch>=3 | surf_ratio | gates | Fisher p |
+|---|---|---|---|---|---|---|---|
+| baseline | 30 | 0.000 | 0/30 | 0.167 | 0.1607 [0.1169, 0.2056] | PASS | -- |
+| **noise_global 1.0** | 30 | **0.200 [0.067, 0.333]** | **6/30** | **1.467** | **0.4871 [0.4278, 0.5428]** | PASS | **0.0237 SUCCESS** |
+| mpnn_redesign | 30 | 0.100 [0.000, 0.233] | 3/30 | 1.400 | 0.5277 [0.4094, 0.6509] | PASS | 0.2373 n.s. |
+
+References: crystal 0.378, AFDB 0.656.
+
+Raising the model's own latent noise scale from 0.1 to 1.0 moves
+P(functional-size patch) from **0/30 to 6/30** and surf_ratio by
+**+0.3263 [+0.2512, +0.3996]**, with every geometric validity gate passing.
+
+Two honest qualifications:
+- **p = 0.0237 only just clears the corrected 0.025 bar.** One fewer success
+  flips it. This is a suggestive result, not a settled one.
+- **MPNN's n = 10 estimate of 0.300 regressed to 0.100 at n = 30**, which is
+  precisely why the power extension was needed and a reminder not to read the
+  first pass's point estimates.
+
+### The limitation that bounds the correction claim
+
+My validity gates are **covalent geometry and clashes only** (CA-CA sd,
+non-bonded contacts, Rg, mean RSA). I did **not** measure **designability** --
+self-consistency TM-score from refolding with ESMFold or AlphaFold -- which is
+the field-standard metric and precisely the one the literature above says
+degrades as noise rises. No refolding model is available in this environment.
+
+So "recovers surface diversity at no cost to validity" is true **only for
+covalent geometry and steric clashes**, and the literature predicts a
+designability cost that I cannot rule out. That gap must be closed before any
+of this is a usable recommendation. The brief's requirement that a correction
+preserve "overall sample quality" is therefore **not verified**.
+
+Note also the hard ceiling from section 2: ~57% of the gap survives a
+field-standard designer on LD1's own backbone, so no sequence-level
+intervention can close it, and the MPNN arm's limit was predictable.
