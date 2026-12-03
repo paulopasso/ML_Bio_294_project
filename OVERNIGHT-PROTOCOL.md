@@ -3188,3 +3188,70 @@ ESMFold structures rather than generated ones**, and whichever way it falls,
 
 **Credit where due: Agent 5 ran the test that broke the claim it had itself
 been defending, and said so in its first line.**
+
+---
+
+# AMENDMENT 52 (coordinator) — THE COST IS A 40-POINT EFFECT, AND POOLING IS CONSERVATIVE FOR IT
+
+## 52a. The knob's designability cost, at matched n=40 per arm
+
+| arm | usable | CP 95% | scTM |
+|---|---|---|---|
+| `B0_default` | **35/40 = 87.5%** | [73.2, 95.8] | 0.9378 |
+| `highnoise_global_1.0` | **19/40 = 47.5%** | [31.5, 63.9] | 0.7621 |
+
+> **B0 − B1 = +40.0 points, 95% bootstrap CI [+22.5, +57.5].**
+
+**Not a borderline finding.** The **±12 precision target was set for a NULL
+claim** and does not bind on an effect this size. The scale-up now serves to
+**tighten the cost estimate and test the knob-vs-crystals equivalence**, not to
+rescue a null.
+
+## 52b. MY POOLING WORRY RUNS THE OPPOSITE WAY — pooling is CONSERVATIVE here
+
+I warned (amendment 45) that pooling the non-representative canonical 30 could
+manufacture an apparent effect. On the yield metric it does the reverse:
+
+| | canonical | scaled |
+|---|---|---|
+| B0 | 26/30 = 86.7% | 9/10 = 90.0% |
+| **B1** | **16/30 = 53.3%** | **3/10 = 30.0%** |
+
+**The knob does WORSE on the scaled seeds.** Difference-in-differences **−26.7
+[−63.4, +13.3]** — no interaction detectable.
+
+> **So the canonical 30 were a FAVOURABLE draw for the knob, and pooling makes
+> the cost claim stronger, not weaker. The deficit is at least as large as the
+> canonical estimate suggested.**
+
+Absolutes are quoted **within stage**; only the contrast is pooled.
+
+## 52c. The scale-up is now MORE valuable than when it was authorised
+
+Amendment 51 requires the anchored chemistry comparison to be recomputed on
+**folded** structures. **The scale-up refolds are what produce those
+structures.** Every additional B1 refold both tightens the cost estimate **and**
+adds a folded B1 structure to the recomputation — which is the arm with the
+**worst** fidelity and therefore the one most in need of n. **Its priority is
+reaffirmed above everything else.**
+
+## 52d. Two guards earned their keep, one on a fault of mine
+
+1. **The matched-n warning fired on real data**: Agent 3 shipped **20 B1 scaled
+   parents against B0's 10**. The old silent truncation would have printed a
+   tidy "matched n = 40" and hidden it. **This is the guard added after that
+   exact failure mode cost us an arm earlier tonight.**
+2. **`rep_hyd6` crashed with `KeyError` AFTER spending its ten refolds** — spec
+   covered seed 0, sequence file held three. Work saved by resume logic;
+   `run_b4` now restricts to the seeds its spec covers and fails early.
+
+## 52e. Ledger and reconciliation
+
+**≈684 against a nominal 600.** The overrun is **entirely the authorised
+scale-up** (20 + 80 spent, ~66 to reach 113/arm). Nothing else is being spent
+without a ruling.
+
+**Parquet reconciled: 291 → 261 rows**, `A2_FORCE` duplicate-append fixed.
+**That bug inflated n without changing means — silently NARROWING every
+confidence interval.** Fifth instance tonight of the same shape: **a number
+that looks better without the thing having happened.**
