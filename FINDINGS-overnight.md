@@ -9,56 +9,80 @@ Full decision log: `OVERNIGHT-PROTOCOL.md`, amendments 21–41.
 ## 1. The result
 
 > **Raising La-Proteina's latent-noise knob — a parameter the published work
-> never varies — moves surface chemistry from far below natural to level with
-> deposited crystals, at a cost of ~33 points of usable yield. ProteinMPNN
-> redesign recovers the yield and has real chemistry of its own, but applied to
-> a high-noise parent it *subtracts* more than it adds. The two are
-> sub-additive, and no combination of them beats the knob alone.**
+> never varies — moves surface chemistry from far below natural to
+> indistinguishable from deposited crystals, at a cost in usable yield.
+> ProteinMPNN redesign recovers the yield and has real chemistry of its own,
+> but on a high-noise parent it *subtracts* more than it adds: the two are
+> sub-additive. On the area-family statistics no arm we built beats the knob
+> alone** — though selective repair (§2b) does exceed it on the strict-set
+> HYD6 count, which is the one route whose magnitude we disclaim.
 
-**Five independent statistics, computed by four different agents, give the same
-ordering.** That is the result we have most confidence in:
+**Four area-family statistics agree on the ordering** B0 < B4 < combination <
+B1, and each was computed on a different definition:
 
-| statistic | B0 default | B4 redesign | combination | **B1 knob alone** | natural |
+| statistic | B0 | B4 | comb | **B1 knob alone** | natural |
 |---|---|---|---|---|---|
-| `sap_atom_max` (alphabet-free) | 0.341 | 0.494 | 0.637 | **0.805** | 0.866 |
-| `hpatch_sc_frac` (parameter-free) | 0.361 | 0.405 | 0.431 | **0.445** | 0.437 |
-| apolar area per residue (Å²) | 23.02 | 25.32 | 26.61 | **27.20** | 27.04 |
-| `wsurf_ratio` (weighted) | 0.384 | 0.481 | 0.572 | **0.624** | 0.720 |
+| `sap_atom_max` (alphabet-free) | 0.341 | 0.494 | 0.637 | **0.805** | 0.866 (crystal) |
+| apolar area per residue (Å²) | 23.02 | 25.32 | 26.61 | **27.20** | 27.04 (n=60) |
+| `hpatch_sc_frac` (parameter-free) | 0.361 | 0.405 | 0.431 | **0.445** | 0.437 (crystal) |
+| `wsurf_ratio` (weighted) | 0.384 | 0.481 | 0.572 | **0.624** | 0.656 (crystal) |
 
-A fifth route — the strict-set HYD6 patch against a natural reference of 5.85
-— gives the same *direction* (knob alone closest at |dev| 0.883, every redesign
-further away), but we report it as direction only: that reference is
-right-skewed enough that under its median the ranking changes, so its magnitude
-is not established.
+**Read this table carefully, because three caveats change what it means.**
 
-**The knob alone reaches the natural value on three of the four tabulated, and its
-confidence interval overlaps the crystals' on the alphabet-free statistic.**
-It does this with **no redesign at all** — using the model's own sequence.
+1. **B1 does not sit below natural on all four — it *overshoots* on two**
+   (apolar area 27.20 vs 27.04; `hpatch_sc_frac` 0.445 vs 0.437). Since the
+   target is a *suppressed level* and not a maximum (§2), overshooting is not
+   extra success. The honest statement is **B1 lands on the natural value**,
+   not below it.
+2. **The four are NOT independent** — they are Spearman 0.70–0.88 correlated
+   per protein, being four readings of surface apolar area. They are four
+   *definitions*, not four pieces of evidence. A fifth route, the strict-set
+   HYD6 *count*, is only weakly correlated (0.10–0.43) and gives the same
+   **direction** — but a different magnitude (65% of the gap, against 88% for
+   `sap_atom_max`), so we report its direction only.
+3. **The natural anchors are estimates with real width.** The apolar-area
+   anchor is 27.04 **[25.45, 28.76]**, which contains B1, the combination *and*
+   selective repair alike. **At this anchor precision the |dev| ranking between
+   the top arms is not resolved.** What *is* resolved is that B0 and B4 sit
+   clearly below all of them.
 
-**Sub-additivity, on the one amount metric that survives our null test**
-(weighted surface enrichment, paired against default, all significant):
+**The defensible claim is the CI statement, not the ranking:** on
+`sap_atom_max`, B1 = 0.805 [0.686, 0.925] against crystals 0.866 [0.729,
+1.017]. **B1 is not distinguishable from deposited crystals**, and B0 is. That
+is an equivalence claim at n=30, which is weak — hence the scale-up.
 
-| | gain over default |
-|---|---|
-| knob alone | **+0.2404** |
-| redesign alone | **+0.0975** |
-| **both together** | **+0.1877** ← *below the knob alone, and far below the sum* |
+**Sub-additivity** (weighted surface enrichment, gains over default):
 
-The cost, against a natural anchor we measured ourselves:
-
-| arm | usable yield | scTM |
+| | gain | paired? |
 |---|---|---|
-| *natural, own sequence* | — | *0.9341* |
+| knob alone | +0.2404 | **no** — shares no backbones with B0 |
+| redesign alone | +0.0975 | yes, n=30 |
+| **both together** | **+0.1877** | **no** |
+
+Both-together is below knob-alone, and **the one properly paired form of that
+comparison is significant**: combination − B1 on the same 30 backbones =
+**−0.0527 [−0.0830, −0.0198]**. *(Two of the three rows above are unpaired by
+construction — the arms sit on different parents by definition. The paired
+contrast is the one to quote.)*
+
+**The cost**, with the natural anchor we measured ourselves:
+
+| arm | usable (U1&U2) | scTM |
+|---|---|---|
+| *natural, own sequence (n=12)* | *83.3%* | *0.9341* |
 | B0 default | 86.7% | 0.933 |
 | **B1 knob alone** | **53.3%** | 0.791 |
 | B4 redesign of B0 | 96.7% | 0.964 |
-| combination | 98.3% | 0.967 |
+| combination | 96.7% (i0) / 98.3% (pooled) | 0.961 / 0.967 |
+
+**These are the two-clause (folding + confidence) yields, not the five-clause
+criterion.** Under the frozen five-clause criterion the picture *reverses* —
+B0 scores 0/30 and B1 2/30, so the knob **gains** yield. We report both because
+the clause set, not the data, decides the sign.
 
 **What we retracted.** Our first headline — a 93.7% gap closure from the
-combination arm — was **alanine padding**, and is withdrawn. It was killed four
-independent ways, most decisively by rerunning with the *standard* negative
-alanine bias, and then confirmed by reimplementing a peer-reviewed 2012 metric
-on which the gain vanishes entirely. Details in §4 and §7.
+combination arm — was **alanine padding**, and is withdrawn. Killed four
+independent ways, then confirmed by a peer-reviewed 2012 metric. See §4, §7.
 
 ---
 
@@ -72,7 +96,7 @@ with twelve adversary families. The protection turned out wildly unequal:
 | **U1** folding | decompaction — entirely and alone (now proved analytically) |
 | **U3** geometry | the sequence attacks, via clash |
 | **U5** aggregation | the aggregation attacks — and nothing else does |
-| **U4 diversity** | **nothing. Passed by every single adversary.** |
+| **U4 diversity** | **nothing it is meant to catch.** Passed at 0.77–1.00 by every chemistry attack, every decompaction arm and both real artifacts. *(It does reject the five duplicate-collapse arms outright — but those are a diversity attack on the population, not on the protein.)* |
 
 > **U4 is the diversity clause — the one the entire scientific claim rests on —
 > and it is the clause that protects against nothing.**
@@ -94,16 +118,22 @@ This is not an isolated defect. It is the general shape of the night:
 - A **random permutation** of a sequence beats **the very protein it was made
   from** on every exposed-hydrophobicity statistic — counts, weighted counts,
   and **alphabet-free atomic surface area alike** (permuted crystal 1.849 vs
-  that same crystal 0.933). It then **folds at scTM 0.188** against its
-  parent's 0.932. So the chemistry axis **ranks noise above nature when read
-  alone**, and is only meaningful *conditioned on folding*. Measured, not
-  argued.
+  that same crystal 0.933, paired). Separately, permutations of *generated*
+  sequences were refolded and collapse to **scTM_indexed 0.189** against their
+  parents' 0.932. *(The permuted crystals were scored but never refolded, so
+  those are two different arms and we do not merge them.)* So the chemistry
+  axis **ranks noise above nature when read alone**, and is only meaningful
+  *conditioned on folding*.
 - Our own first headline (a 93.7% gap-closure) was **alanine padding**. Under a
   **standard** negative-alanine bias — which is routine practice with
   ProteinMPNN, so our unbiased run was the unusual choice — the entire
   advantage disappears (−2.967 and −4.000, both excluding zero).
-- Across **28 sensitivity variants the combination-vs-baseline sign flips in
-  10**, every flip driven by the choice of hydrophobic alphabet.
+- Across **28 sensitivity variants the combination-vs-B4 sign flips in 10**.
+  **Five** of those are the hydrophobic alphabet; the other five are the
+  Rg-slope coefficient, the natural-quantile bounds and the softness parameter.
+  So the instability is **not** attributable to the alphabet alone — removing
+  the alphabet stabilises the sign on the area family, but it does not account
+  for half of the observed flips.
 - Generated backbones fail geometry calibrated on 180 **natural** structures
   50–60% of the time, almost entirely on clash. Invisible to every published
   gate, because **nobody calibrates gates on natural structures**.
@@ -136,8 +166,12 @@ It also narrows what the project's goal could have meant: **designability is
 saturated, so the only movement available is on chemistry**, and any arm
 reporting a designability gain is reporting an artifact.
 
-*(Caveat, raised by the agent that built the anchor: n=12, selected, and
-ESMFold was trained on the PDB — so 0.9341 is an optimistic ceiling, not a
+*(Two caveats. On the chemistry side, **AFDB — the predicted-structure
+reference — sits at 1.194 with a CI that overlaps all three permutation
+nulls**, so "noise beats nature" holds cleanly against crystals and is
+confounded by length and fold class against AFDB; the claim we make is the
+**paired** one, against each sequence's own parent. On the quality side: n=12,
+selected, and ESMFold was trained on the PDB — so 0.9341 is an optimistic ceiling, not a
 neutral benchmark. The bias is asymmetric: it makes B0's parity more notable
 and cannot manufacture B1's deficit.)*
 
@@ -170,11 +204,14 @@ survives is the same one three independent routes give:
 B0 0.341  <  B4 0.494  <  combination 0.637  <  B1 (knob alone) 0.805  <  crystal 0.866
 ```
 
-**B1 closes 88% of the gap from default La-Proteina to deposited crystals**
-(0.525 -> 0.061) — and it does so with **no redesign at all**, using LD1's own
-sequence. That figure agrees to within a point with the two other routes we
-measured (weighted enrichment, natural HYD6), which were computed on different
-statistics by different people.
+**B1 closes 88% of the distance from default La-Proteina to deposited crystals**
+(0.525 → 0.061) with **no redesign at all**, using LD1's own sequence.
+`wsurf_ratio` anchored the same way gives 88.4%, and `wexp_per_res` 87.1%.
+
+**But gap-closure is the wrong headline and we are retiring it**, because a
+random permutation closes **197%** of the same gap. It is a magnitude reading
+of an axis we have just argued is not a magnitude. **The claim to quote is the
+CI one: B1 is not distinguishable from crystals; B0 is.**
 
 ## 2b. One method DID work — selective repair **[folding not yet measured]**
 
@@ -236,10 +273,13 @@ Still inside the natural range.
 
 **The latent-noise axis is real and unexplored.** Every shipped La-Proteina
 config pins η_z = 0.1 and sweeps *backbone* noise instead. Raising it buys
-surface chemistry at **flat radius of gyration** (2.122 → 2.090) — genuine
-chemistry, not the protein unfolding. The gain **holds among proteins that
-actually fold** (+0.0497 → +0.0473 under conditioning), so it is not an average
-dragged up by junk.
+surface chemistry at **essentially flat radius of gyration**: B0 2.1220 → B1
+**2.1105**, a change of −0.011. *(An earlier draft quoted 2.090, which is the
+η_z = 1.5 arm, not B1.)* So this is genuine surface chemistry, not the protein
+expanding. The gain also **holds among proteins that actually fold**, so it is
+not an average dragged up by junk — though that conditioning check was run on
+`wexp_per_res`, which we have since eliminated, and has not been repeated on
+the surviving metric.
 
 **The mechanism for sub-additivity is measured.** On *identical* backbones,
 redesign **adds** strict-set patch on default parents (+0.700, p = 0.0047) and
@@ -258,8 +298,9 @@ natural reference is right-skewed enough that under its median B4 is closest.)*
 **The retraction is now independently confirmed.** We reimplemented Rosetta's
 published 2012 `hpatch` — a peer-reviewed patch metric we did not design, which
 we expected to *favour* us — and **the combination's gain vanishes at all four
-grid points**, with redesign *significantly removing* patch area at three of
-them. We also measured that `hpatch` **still partially rewards the alanine
+grid points**. Redesign also *removes* patch area, significantly in 2 of 8
+grid×replicate cells — a third cell is bootstrap-seed-fragile and we do not
+count it. We also measured that `hpatch` **still partially rewards the alanine
 loading** (alanine's exposed nonpolar area is 0.80 of phenylalanine's, because
 its lone side-chain atom is the most exposed of any residue), which makes the
 null result stronger rather than weaker.
@@ -270,8 +311,9 @@ La-Proteina's own authors have retrained on MPNN-distilled sequences to remove
 the need for redesign.
 
 **The axis and the evaluation.** Across **18 surface-chemistry terms × 10
-papers**, SAP, aggregation propensity, Kyte–Doolittle, solvation and
-hydrophobicity appear **zero times**. Genie's F1 cannot separate our two
+papers**, SAP, aggregation propensity, Kyte–Doolittle and solvation appear
+**zero times**; "hydrophobicity" appears **once** (ProteinBench), which the
+audit itself flags as the single real exception. Genie's F1 cannot separate our two
 redesigned arms *at all*, because its diversity term is structural and blind to
 surface chemistry.
 
@@ -288,10 +330,13 @@ Proposed framing — deliberately not "we propose a new score":
 ## 5. Limitations, stated rather than waited for
 
 - **Underpowered.** The combination-vs-baseline null is 0.000 [−0.233, +0.233],
-  power 0.25. Needs **n ≈ 90–113/arm**. The yield gap is in the same state:
-  53.3% [34.3, 71.7] against 86.7% [69.3, 96.2] **barely fail to overlap**.
-  Generation to n=113 is running, verified bit-exact against the original
-  banks, ETA ~03:25. **[open]**
+  power 0.25. **And that "null" is combination-vs-B4, not vs the baseline** —
+  against B0 the difference is +0.300. The yield gap is in the same state:
+  53.3% [34.3, 71.7] against 86.7% [69.3, 96.2] — these Clopper–Pearson
+  intervals **do overlap**, on [69.3, 71.7]. *(An earlier draft said they
+  "barely fail to overlap". That was the opposite of its own numbers, caught in
+  audit.)* **So the yield gap is not resolved at n=30 either.** Generation to
+  n=113 is running, verified bit-exact, ETA ~03:30. **[open]**
 - Our patch threshold and SAP range are **chosen, not derived**. **SAP is
   defined from full-antibody MD, not single static structures — our numbers
   must not be quoted as Chennamsetty-validated.**
