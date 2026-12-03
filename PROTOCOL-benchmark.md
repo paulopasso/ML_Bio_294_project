@@ -914,6 +914,85 @@ latent axis is the one doing real work. B1 lives in `a3_samples.npz`, a
 **different bank** from canonical B0, correctly recorded in the `bank` column —
 which is precisely why that column exists.
 
+### AMENDMENT 17 (Agent 4, final) — A GATE HOLE I CREATED, AND GUIDANCE CLOSED OUT
+
+**17a. URGENT — DROPPING V4 LEFT A HOLE, AND AN ARTIFACT NOW PASSES EVERY
+GATE.** Agent 4 re-ran its cached arms under the *current* gate definitions
+rather than quoting stale verdicts. Under V3-widened and V4-dropped,
+**`proj_at_late` passes V1', V2', V3 and V6** while being **partially unfolded
+with H-bonds -62%** — and it reports **P(largest >= 6) = 8/8 vs 8/24, Fisher
+p = 0.0024.** On three seeds **it would enter the benchmark as the best
+diversity result in the study.** `proj_at` (H-bonds **-92%**, mean RSA 0.617)
+now fails only on a peptide-bond technicality, because its Rg of 2.895 fits
+inside my widened V3.
+
+Dropping V4 was still correct — it was circular (amendment 14c). The error was
+mine: **nothing replaced the job V4 was accidentally doing**, which was
+asking whether a structure is actually *packed*. A mean-RSA ceiling is a bad way
+to ask that, but it was asking it.
+
+**THE FIX — a FLOOR under `clash30`.** We already compute 3.0 A near-contacts
+and use them only as a ceiling. Natural proteins are densely packed (p99
+**0.801**), so **too few near-contacts means not packed**. Agent 4 reports a
+floor near 0.5 separates both artifacts (**0.380**, **0.159**) from every
+legitimate arm (**0.571-0.914**) with a wide margin — and correctly proposes
+*the floor's existence, not the number*, insisting it be calibrated on the
+crystal/AFDB references rather than on its own seven arms. **Agent 6 owns the
+calibration.** Until it lands, **no arm enters the benchmark on a diversity
+result without its H-bond count reported beside it** — H-bonds are what
+separate these artifacts from real structures, and nothing else in the gate set
+does.
+
+**17b. Placement guidance REACHES the target and is still not worth it.** My
+reopened question is answered, and the answer is "yes to the mechanism, no to
+the trade". At 5% latent displacement, descent moves `surf_ratio` **+0.062**
+(0.496 -> 0.558) — **30x FASPR's +0.002** — passing V1', V2', V3 and V6. So the
+saturation argument does **not** extend to placement: `struct_linear` is an
+unsaturated regression head, unlike the saturated `logit_linear`. Two clean
+confirmations: **Rg, ca_mean and ca_sd are bit-identical across every placement
+arm** (2.1159 / 3.8259 / 0.0336) because `d(CA)/dz` is zero — making this **the
+only intervention in the benchmark that moves the patch metric without
+decompacting** — and identity changes **0.1 of 128** residues, so the gain is
+pure placement. Largest patch goes 4.62 -> 5.38, landing near the natural ~6
+rather than overshooting.
+
+It fails on cost: **H-bonds -29.7%** (6x FASPR's -4.7%, and larger than any
+other inter-residue cost measured in this project), salt bridges -17%, and —
+the sharpest observation — **exposed hydrophobic SASA +14% against surf_ratio
++12.5%: the gain and the aggregation cost are the same quantity measured
+twice.**
+
+**17c. The gradient buys nothing, and cost was never the objection.** Clash CIs
+overlap (0.005 [0.001, 0.010] vs 0.008 [0.005, 0.011]); H-bonds, Rg, RSA and
+chi1 entropy are indistinguishable; neither moves `surf_ratio`. Cost is
+**1.96x generation (82.8 s/sample) against 15 ms** — roughly **5000:1** —
+confirming Agent 1's prediction. And measured overhead was only **1.81-1.96x**,
+never the 10-100x three papers predicted: **we abandoned the method for novelty
+and mechanism, not for expense.** That distinction must survive into the
+write-up.
+
+**17d. The one method that works is boring, and that is the result.**
+`ph_proj_c` (post-hoc, element-aware): **-72% clashes**, C-N sd 0.022 -> 0.003,
+**15 ms/protein**, passing V1-V6 on 24 proteins x 3 seeds, with **zero**
+diversity change (chi1 entropy 0.867 -> 0.867 identical; P(largest>=6)
+8/24 -> 8/24, p = 1.0). The element-aware correction is validated: uncorrected
+loses **18.8%** of H-bonds with a CI **excluding** the control, corrected loses
+8.7% with a CI **including** it — independently reproducing Agent 5's -21.6%.
+Honest limit, flagged rather than smoothed: the corrected operator's clash
+benefit is **sample-dependent** (3/4 of the benefit lost on one sample set,
+none on another, because baseline clash rates differ 0.018 vs 0.029) and must
+not be quoted as a single number.
+
+**17e. A self-correction worth recording as method.** Agent 4's in-loop
+prediction was **right in conclusion, wrong in mechanism, and the real
+mechanism is worse**: it registered that corrections would be harmlessly undone
+by the next decode, but a purely repulsive push has nothing opposing it and
+**integrates into net expansion** — in-loop projection does not fail by being
+ignored, it **destabilises the trajectory**. It notes this is the same error
+shape as its no-H-bond-loss inference: both came from reasoning about an
+operator's structure instead of measuring its output. That is the most
+transferable lesson of the round.
+
 ## 7. Known pitfalls, paid for already
 
 - `laprot.encoder._add_paths()` must run before `from openfold.np import residue_constants`.
