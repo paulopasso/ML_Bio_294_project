@@ -1226,6 +1226,59 @@ claim is narrower and should replace it:
 > lower half of the natural range.** No null achieves the second or third of
 > those, and nothing in the study overshoots natural.
 
+### 3.15 The eta_z dose-response, and why eta_z = 1.5 + MPNN is the arm to run next
+
+`results/a5_eta.parquet`. Chemistry of Agent 3's final eta_z arms, FASPR-packed
+through the identical code path, n = 30 over seeds 0/1/2.
+
+| arm | patch_FREE | surf_r_FREE | **dist. from natural** | SAP_max | H-bond | Rg | U4 | U5 |
+|---|---|---|---|---|---|---|---|---|
+| B0, eta_z 0.1 | 3.97 | 0.379 | 0.371 | 0.168 | 0.4188 | 2.122 | 23.3% | 43.3% |
+| eta_z 0.5 | 5.90 | 0.542 | 0.208 | 0.402 | 0.3784 | 2.110 | 50.0% | 93.3% |
+| **B1, eta_z 1.0** | 7.67 | 0.652 | 0.098 | 0.590 | 0.3573 | 2.111 | 66.7% | 100% |
+| **eta_z 1.5** | **9.47** | **0.694** | **0.056** | 0.754 | **0.3260** | 2.090 | **86.7%** | 96.7% |
+| combination (eta_z 1.0 + MPNN) | 10.37 | 0.658 | 0.093 | 0.465 | 0.3221 | 2.111 | 73.3% | 96.7% |
+| crystal | 11.10 | 0.695 | — | 0.667 | 0.4159 | 2.337 | 63.3% | 93.3% |
+| AFDB | 16.20 | 0.805 | — | 0.928 | 0.3580 | 2.734 | 96.7% | 93.3% |
+
+Three things fall out.
+
+**1. The chemistry dose-response in eta_z is monotone and clean**, and **Rg is
+flat across it** (2.122 -> 2.110 -> 2.111 -> 2.090). So unlike backbone noise —
+which Agent 6 found explains +165% of its own patch gain through expansion —
+**latent noise buys surface chemistry without decompacting at all.** This is
+the cleanest confirmation available that eta_z is the real axis.
+
+**2. eta_z = 1.5 has the best chemistry of any arm in the study**, read the way
+section 3.14 requires. Its `surf_ratio_free` of 0.694 is within 0.001 of
+crystal's 0.695 and is the closest to the natural mean of anything measured
+(distance 0.056, against the combination's 0.093 and B1's 0.098). Its
+identity-free patch, 9.47, is 85% of crystal.
+
+**3. But the H-bond bill is monotone too, and it is the cost that matters.**
+0.4188 -> 0.3784 -> 0.3573 -> **0.3260**, a 22% erosion from B0, taking eta_z
+1.5 below AFDB's 0.3580 and well below crystal's 0.4159. Per amendment 17a this
+is exactly the quantity that separates real structure from the `proj_at_late`
+artifact, and it is declining with every increment of the knob. SAP also
+reaches 0.754 at eta_z 1.5 — still inside the natural range, but now *above*
+crystal's 0.667 and heading toward AFDB.
+
+#### The recommendation
+
+**MPNN on eta_z = 1.5 parents is the highest-value arm not yet run.** The logic
+is the coordinator's and the chemistry supports it: eta_z 1.5 parents fold
+badly on their own (scTM 0.597, U1 33%, U2 20%), but MPNN lifted eta_z 1.0
+parents from 0.778 to 0.965 and those were also poor. If it does the same here,
+the arm would pair the best chemistry in the study with B4-level designability.
+
+**One prediction, registered before it is run, and it is a caution.** MPNN did
+**not** restore H-bonds on eta_z 1.0 parents — the combination sits at 0.3221
+against its parent's 0.3573, slightly *lower*. So eta_z 1.5 + MPNN should be
+expected to land near **0.30 H-bonds per residue**, roughly 28% below crystal.
+If it does, that arm wins on patches and loses on polar chemistry, and the
+honest report will be a frontier rather than a winner. **The H-bond number
+should be read before the patch number when that arm lands.**
+
 ## 4. The verdict asked for
 
 **Q1 — does an established repacker keep the recovered diversity?** **Yes, for
