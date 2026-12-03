@@ -801,3 +801,47 @@ distinguishing every population so no arm's proteins are pooled across stages:
 
 Every row carries `bank`, `stage`, `npz_key_X`, `npz_key_aa` and `sha256_16`.
 B0/B1 remain verified identical to Agent 2's refolds at float32 precision.
+
+## 20. eta_z = 1.5 at n=30 ALREADY EXISTS — no generation needed for that item
+
+The eta_z=1.5 pilot I generated at 00:45 turned out to be a **bit-exact
+duplicate** of an arm already on disk. Same spec, same seed, same n=10, so
+**all 10 SHA-256 hashes over coordinates+aatype match exactly**:
+
+```
+FINAL  edc106174e4a9a75  6913f92559ebf769  2d4d586960b621c5 ...
+PILOT  edc106174e4a9a75  6913f92559ebf769  2d4d586960b621c5 ...
+```
+
+So the ~7 minutes of pilot generation was redundant: `bb0.1_lat1.5_FINAL`
+(the coordinator's `etaz1.5_a3bank`) has been sitting at **n=30, seeds 0/1/2,
+L=128, canonical footing** since my first pass, when it was the frozen B1.
+**Agents 4, 5 and 2 can start on all 30 eta_z=1.5 parents immediately** rather
+than waiting for me to generate anything. `mpnn_etaz1.5` at n=7 is a subset of
+these same proteins.
+
+Two things salvaged from the redundancy:
+
+1. **A bit-exact reproducibility record.** Same spec + same seed + same n at 6
+   threads reproduced the population exactly. Combined with the earlier
+   finding that seed 0 at n=8 differs from seed 0 at n=10, the rule is now
+   demonstrated in both directions: **the triple (spec, seed, n) pins the
+   sample; the seed alone does not.**
+2. The manifest now carries a **`duplicate_of`** column computed by hashing
+   every protein, so the 10 duplicate rows can never be pooled with their
+   originals and silently double-count. Unique parents by eta_z:
+   **0.1 -> 30, 0.5 -> 30, 1.0 -> 30, 1.5 -> 30.** It also carries `alias`
+   for the coordinator's `etaz1.5_a3bank` naming.
+
+The decisive spend therefore moved to **extending eta_z=1.5 to n=100** (seeds
+3..9 at n=10, one sequence per backbone downstream so rows stay independent),
+which is what the n~95 power analysis needs, and which is now queued ahead of
+the eta_z=1.0 scaling. Each seed banks as it completes, so the 08:15 cutoff
+cannot lose more than one seed's work.
+
+**Generated in the expectation that it may lose.** Agent 2's measurement has
+MPNN mutating 43.7% / 61.3% / 65.7% of residues at eta_z 0.1 / 1.0 / 1.5, so
+higher parent noise gives the redesigner more room to erase exactly the
+placements the noise created. If Agent 5's identity-free chemistry on
+`mpnn_etaz1.5` washes out, eta_z=1.5 is the worse arm despite folding better,
+and the simpler 1.0 wins. Scaling it is the right bet, not a prediction.

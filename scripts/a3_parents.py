@@ -73,6 +73,10 @@ EXTRA = {
     "eta0.5":    (0.5, "bb0.1_lat0.5_FINAL",  "final"),
     "eta1.5_old":(1.5, "bb0.1_lat1.5_FINAL",  "final"),
     "B1_scaled": (1.0, "bb0.1_lat1_SCALED",   "final_scaled"),
+    # NOTE: eta1.5_pilot is a BIT-EXACT DUPLICATE of eta1.5_old seed 0 -- same
+    # spec, same seed, same n=10, so all 10 SHA-256 hashes match. Kept only as
+    # a reproducibility record and marked `duplicate_of` so it can never be
+    # pooled with eta1.5_old and double-count those 10 proteins.
     "eta1.5_pilot": (1.5, "bb0.1_lat1.5_PILOT", "pilot"),
     "eta2.0_pilot": (2.0, "bb0.1_lat2_PILOT",   "pilot"),
 }
@@ -127,6 +131,19 @@ def main() -> None:
                 protein=f"{arm}_s{seed}_{i:02d}",
                 ca_ca_mean=cam, rg=rg, rg_norm=rgn, sha256_16=h))
     df = pd.DataFrame(rows)
+    # alias the coordinator's name for this bank, and flag exact duplicates so
+    # no pooled analysis counts the same protein twice
+    df["alias"] = df.arm.map({"eta1.5_old": "etaz1.5_a3bank",
+                              "B1_scaled": "etaz1.0_scaled",
+                              "eta1.5_scaled": "etaz1.5_scaled"}).fillna("")
+    seen = {}
+    dup = []
+    for h, arm, sd, ix in zip(df.sha256_16, df.arm, df.seed, df.index):
+        prev = seen.get(h)
+        dup.append("" if prev is None else prev)
+        if prev is None:
+            seen[h] = arm
+    df["duplicate_of"] = dup
 
     # ---- verify against what Agent 2 actually refolded --------------------
     a2p = RES / "a2_designability.parquet"
@@ -155,6 +172,15 @@ def main() -> None:
     df.to_parquet(OUT, index=False)
     print(f"wrote {OUT}: {len(df)} parents\n")
     print(df.groupby(["arm", "eta_z", "stage", "L"]).size().to_string())
+    d = df[df.duplicate_of != ""]
+    if len(d):
+        print(f"\n  {len(d)} rows are bit-exact duplicates of an earlier arm "
+              f"(marked `duplicate_of`); exclude them from pooled counts:")
+        print("   " + d.groupby(["arm", "duplicate_of"]).size().to_string()
+              .replace("\n", "\n   "))
+    uniq = df[df.duplicate_of == ""]
+    print(f"\n  UNIQUE parents by eta_z: "
+          f"{uniq.groupby('eta_z').size().to_dict()}")
     print("\n=== VERIFICATION against results/a2_designability.parquet ===")
     print("\n".join(report))
     print("\n=== NAMING HAZARD ===")
