@@ -46,7 +46,8 @@ sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 warnings.filterwarnings("ignore")
 
-from a4_guide import _pad_atoms, decode_grad, project_ca, residue_min_dist  # noqa: E402
+from a4_guide import (_pad_atoms, decode_grad, project_ca,  # noqa: E402
+                      residue_shortfall)
 from exp_correction_noise import measure  # noqa: E402
 from laprot.constants import ATOM37_INDEX  # noqa: E402
 from laprot.encoder import Autoencoder, _add_paths  # noqa: E402
@@ -79,12 +80,81 @@ def geom(C, am, L):
     adj = (ri[:, None] - ri[None]).abs() <= 1
     cn = (C[1:, iN] - C[:-1, iC]).norm(dim=-1)
     ok = am[:-1, iC] & am[1:, iN]
+    # Gate V6, corrected form: the mean is taken over bonds BELOW a 2.0 A
+    # chain-break cut. Taken literally the uncut version rejects real crystals
+    # where one chain junction drags the mean.
     cn = cn[ok]
+    cn = cn[cn < 2.0] if (cn < 2.0).any() else cn
     return dict(ca_mean=float(dd.mean()), ca_sd=float(dd.std()),
                 clash=float(((D < 2.2) & ~adj).sum() / 2 / L),
                 near=float(((D < 3.0) & ~adj).sum() / 2 / L),
                 cn_mean=float(cn.mean()), cn_sd=float(cn.std()),
                 cn_bad=float((cn - 1.329).abs().gt(0.1).float().mean()))
+
+
+def contacts(X, am, aa, tag):
+    """H-bonds, salt bridges and buried unsatisfied polars, per residue.
+
+    MEASURED, NOT INFERRED. This agent previously argued from the decoder's
+    identity-Jacobian structure that a rigid per-residue translation "cannot
+    cause" H-bond loss. That inference was WRONG: the offset+CA construction
+    preserves INTRA-residue geometry exactly, but a hydrogen bond is an
+    INTER-residue contact between atoms on two residues that translate
+    independently. Inter-residue contacts must be measured.
+    """
+    from audit_structural import analyse
+    g = np.load(RES / "sidechain_geometry.npy", allow_pickle=True).item()
+    df = analyse(X, am, np.clip(aa, 0, 19), tag, g)
+    return dict(n_hbond=float(df.n_hbond.sum() / len(df)),
+                n_saltbridge=float(df.n_saltbridge.sum() / len(df)),
+                n_unsat_buried=float(df.n_unsat_buried.sum() / len(df)))
+
+
+def part_d(args):
+    """Did making the steric term element-aware stop it breaking H-bonds?
+
+    Agent 5 measured the uncorrected operator at -21.6% H-bonds (FASPR
+    -4.7%), because tau = 3.4 A sits above the 2.8-3.2 A hydrogen bond while
+    the protocol's clash definition is < 2.2 A. The fix gives N/O-to-N/O pairs
+    their own 2.6 A threshold, below the H-bond range.
+    """
+    print("\n=== D: element-aware steric threshold vs H-bond loss ===")
+    d = np.load("results/correction_samples.npz", allow_pickle=True)
+    X, AA = d["noise_global_1.0_X"], d["noise_global_1.0_aa"]
+    rows = []
+    for tag, tp in (("uncorrected tau_polar=3.4", 3.4),
+                    ("corrected tau_polar=2.6", 2.6),
+                    ("corrected tau_polar=2.2", 2.2)):
+        t0 = time.time()
+        for b in range(min(args.nb, len(AA))):
+            aa = np.clip(AA[b], 0, 19)
+            am = torch.tensor(rc.restype_atom37_mask[aa].astype(bool))
+            co = torch.tensor(np.asarray(X[b]), dtype=torch.float32)
+            _, co2, _ = project_one(X[b], AA[b], "atom", tau_polar=tp)
+            L = len(aa)
+            pre = dict(**geom(co, am, L), **contacts(np.asarray(X[b]), am.numpy(),
+                                                     aa, f"pre{b}"))
+            post = dict(**geom(co2, am, L), **contacts(co2.numpy(), am.numpy(),
+                                                       aa, f"post{b}"))
+            rows.append(dict(variant=tag, sample=b,
+                             **{f"pre_{k}": v for k, v in pre.items()},
+                             **{f"post_{k}": v for k, v in post.items()}))
+        print(f"  {tag}: {(time.time() - t0) / args.nb:.2f} s/protein",
+              flush=True)
+    df = pd.DataFrame(rows)
+    df.to_parquet(RES / "a4_proj_hbond.parquet", index=False)
+    print(f"\n  n={args.nb} proteins (noise 1.0). FASPR reference: "
+          f"H-bonds -4.7%, our uncorrected operator -21.6% (Agent 5).")
+    print(f"\n  {'variant':>26s} {'clash':>16s} {'H-bonds':>18s} {'dHB%':>6s} "
+          f"{'saltbr':>14s} {'unsat':>14s}")
+    for v, g in df.groupby("variant", sort=False):
+        dhb = (g.post_n_hbond.mean() / g.pre_n_hbond.mean() - 1) * 100
+        print(f"  {v:>26s} "
+              f"{g.pre_clash.mean():7.4f}->{g.post_clash.mean():<8.4f} "
+              f"{g.pre_n_hbond.mean():8.3f}->{g.post_n_hbond.mean():<9.3f} "
+              f"{dhb:+6.1f} "
+              f"{g.pre_n_saltbridge.mean():6.3f}->{g.post_n_saltbridge.mean():<7.3f} "
+              f"{g.pre_n_unsat_buried.mean():6.3f}->{g.post_n_unsat_buried.mean():<7.3f}")
 
 
 def project_one(X_b, aa_b, mode, **kw):
@@ -94,9 +164,11 @@ def project_one(X_b, aa_b, mode, **kw):
     co = torch.tensor(np.asarray(X_b), dtype=torch.float32)
     ca = co[:, iCA]
     dres, ex = None, {}
+    tau_polar = kw.pop("tau_polar", 2.6)
     if mode == "atom":
-        pad, msk = _pad_atoms(co[None], am[None])
-        dres = residue_min_dist(pad[0], msk[0])
+        pad, msk, pol = _pad_atoms(co[None], am[None])
+        dres = residue_shortfall(pad[0], msk[0], pol[0],
+                                 tau=kw.get("tau", 3.4), tau_polar=tau_polar)
         ex = dict(off_c=co[:, ATOM37_INDEX["C"]] - ca,
                   off_n=co[:, ATOM37_INDEX["N"]] - ca)
     new = project_ca(ca, dres, **kw, **ex)
@@ -228,7 +300,7 @@ def main():
     ap.add_argument("--nb", type=int, default=5)
     args = ap.parse_args()
     for p in args.part.split(","):
-        {"A": part_a, "B": part_b, "C": part_c}[p.strip()](args)
+        {"A": part_a, "B": part_b, "C": part_c, "D": part_d}[p.strip()](args)
 
 
 if __name__ == "__main__":

@@ -59,7 +59,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from laprot.constants import AA3, ATOM37_INDEX
+from laprot.constants import AA3, ATOM37, ATOM37_INDEX
 
 iN, iCA, iC, iCB, iO = (ATOM37_INDEX[a] for a in ("N", "CA", "C", "CB", "O"))
 HYD3 = {"ALA", "VAL", "LEU", "ILE", "MET", "PHE", "TRP", "PRO", "CYS"}
@@ -354,20 +354,63 @@ def make_sampler(ld, ae_ckpt, nsteps=400, sc_scale_noise=None):
 # addresses the larger half and provably cannot address the smaller one.
 
 
+# Atom37 slots whose element is N or O, i.e. possible hydrogen-bond partners.
+POLAR37 = torch.tensor([a[0] in ("N", "O") and a != "OXT" for a in ATOM37])
+
+
 def _pad_atoms(coords_ang, atom_mask, A=14):
-    """(B,L,37,3) + mask -> (B,L,A,3) padded heavy atoms and a (B,L,A) mask."""
+    """(B,L,37,3) + mask -> padded heavy atoms, mask, and a polar flag.
+
+    The polar flag is what lets the steric term tell a clash from a hydrogen
+    bond; see `residue_shortfall`.
+    """
     B, L = coords_ang.shape[:2]
     out = coords_ang.new_zeros(B, L, A, 3)
     msk = torch.zeros(B, L, A, dtype=torch.bool, device=coords_ang.device)
+    pol = torch.zeros(B, L, A, dtype=torch.bool, device=coords_ang.device)
+    p37 = POLAR37.to(coords_ang.device)
     for b in range(B):
         for i in range(L):
             k = torch.nonzero(atom_mask[b, i], as_tuple=True)[0][:A]
             out[b, i, :len(k)] = coords_ang[b, i, k]
             msk[b, i, :len(k)] = True
-    return out, msk
+            pol[b, i, :len(k)] = p37[k]
+    return out, msk, pol
 
 
-def residue_min_dist(pad, msk):
+def residue_shortfall(pad, msk, pol, tau=3.4, tau_polar=2.6):
+    """Required inter-residue separation, element-aware. (L,L) in Angstrom.
+
+    WHY THIS IS NOT A SINGLE THRESHOLD, and it is a correction to this
+    agent's first version. The protocol defines a clash as a heavy-atom pair
+    below **2.2 A**. A hydrogen bond sits at **2.8-3.2 A**. A single steric
+    threshold of 3.4 A therefore does not distinguish the two: it treats every
+    hydrogen bond in the structure as an overlap to be pushed apart. Measured
+    by Agent 5 on the uncorrected operator: 92.7% of H-bonded pairs targeted,
+    15.1% broken, -21.6% H-bonds overall against FASPR's -4.7%.
+
+    The physics the first version ignored is that the contact distance depends
+    on the elements. Carbon-carbon van der Waals contact is ~3.4-3.7 A, but an
+    N/O-to-N/O hydrogen-bonded contact is *supposed* to be 2.8-3.2 A. So polar
+    pairs get `tau_polar` = 2.6 A, which sits BELOW the hydrogen-bond range and
+    leaves real hydrogen bonds alone while still catching genuine overlaps.
+
+    Returns the maximum shortfall over atom pairs for each residue pair, which
+    is the separation the projection has to deliver.
+    """
+    L, A = pad.shape[0], pad.shape[1]
+    f = pad.reshape(L * A, 3)
+    m = msk.reshape(-1)
+    pp = pol.reshape(-1)
+    d = torch.cdist(f, f)
+    thr = torch.where(pp[:, None] & pp[None], torch.full_like(d, tau_polar),
+                      torch.full_like(d, tau))
+    short = torch.clamp(thr - d, min=0.0)
+    short = short * (m[:, None] & m[None])
+    return short.reshape(L, A, L, A).amax(dim=(1, 3))
+
+
+def residue_min_dist(pad, msk):   # kept: used by the diagnostics
     """Minimum heavy-atom distance between every residue pair. (L,L)."""
     L, A = pad.shape[0], pad.shape[1]
     f = pad.reshape(L * A, 3)
@@ -379,7 +422,7 @@ def residue_min_dist(pad, msk):
 
 def project_ca(ca_ang, dres=None, tau=3.4, ca_tau=4.5, bond=3.81,
                iters=3, damp=0.5, chain_iters=16, off_c=None, off_n=None,
-               cn_bond=1.329, cn_iters=4):
+               cn_bond=1.329, cn_iters=4, short_mat=True):
     """Closed-form steric + chain projection of a Ca trace, in Angstrom.
 
     Pure geometry: no network call of any kind. Two standard operators applied
@@ -418,6 +461,10 @@ def project_ca(ca_ang, dres=None, tau=3.4, ca_tau=4.5, bond=3.81,
         if dres is None:
             gap = d_ca[ii, jj]
             short = torch.clamp(ca_tau - gap, min=0.0)
+        elif short_mat:
+            # `dres` already holds the required separation per residue pair,
+            # element-aware (see residue_shortfall)
+            short = dres[ii, jj]
         else:
             short = torch.clamp(tau - dres[ii, jj], min=0.0)
         sel = short > 0
@@ -470,12 +517,13 @@ class ProjectionHook:
 
     def __init__(self, cap, mode="ca", beta=1.0, window=(0.15, 1.0), every=1,
                  ae=None, tau=3.4, ca_tau=4.5, bond=3.81, iters=3, damp=0.5,
-                 chain_iters=16, clamp_ang=0.5):
+                 chain_iters=16, clamp_ang=0.5, tau_polar=2.6):
         assert mode in ("ca", "atom")
         if mode == "atom":
             assert ae is not None, "mode='atom' needs the autoencoder"
         self.cap, self.mode, self.beta, self.ae = cap, mode, beta, ae
         self.window, self.every, self.clamp_ang = window, every, clamp_ang
+        self.tau_polar = tau_polar
         self.kw = dict(tau=tau, ca_tau=ca_tau, bond=bond, iters=iters,
                        damp=damp, chain_iters=chain_iters)
         self.log = []
@@ -496,10 +544,11 @@ class ProjectionHook:
         viol = 0.0
         for b in range(ca1.shape[0]):
             if self.mode == "atom":
-                pad, msk = _pad_atoms(coords[b:b + 1], am[b:b + 1])
-                dres = residue_min_dist(pad[0], msk[0])
-                viol += float((torch.clamp(self.kw["tau"] - dres, min=0.0)
-                               .triu(2) > 0).sum())
+                pad, msk, pol = _pad_atoms(coords[b:b + 1], am[b:b + 1])
+                dres = residue_shortfall(pad[0], msk[0], pol[0],
+                                         tau=self.kw["tau"],
+                                         tau_polar=self.tau_polar)
+                viol += float((dres.triu(2) > 0).sum())
                 ex = dict(off_c=coords[b][:, iC] - ca1[b],
                           off_n=coords[b][:, iN] - ca1[b])
             else:
