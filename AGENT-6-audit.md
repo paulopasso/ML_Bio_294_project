@@ -1763,3 +1763,117 @@ Two consequences worth acting on:
    Agent 4's selective-repair design, and this is the quantitative case for
    it. Its protected set should be the strong-hydrophobic exposed residues,
    and the thing to verify is HYD6 patch retention, not HYD9.
+
+---
+
+## 13. Agent 1's corrections accepted, one of my claims retracted, and the solid core
+
+### 13.1 Accepted from Agent 1 (commit `c1cc62e`)
+
+- **"A vanishing, not a reversal."** Correct, and it matches what I had
+  already written in 12.4 — 96% of the gain is ALA and the remainder is
+  indistinguishable from zero. My own CI on the strict-set difference was
+  **-0.033 [-1.101, +1.000]**, containing zero. Quoting -0.167 as a loss
+  would repeat the original error with the sign changed, and I will not.
+- **S4, weighting.** Accepted. My KD/Eisenberg-weighted totals were computed
+  over the largest *HYD9* patch and so inherited its size — I flagged the
+  confound but Agent 1's version is the right one: weighting moves the
+  arbitrary choice from the alphabet to the threshold rather than removing it.
+- **Lijnzaad et al. on contiguity over-merging** cuts against our metric. It
+  does, and my permutation nulls **quantify exactly how much** — see 13.3.
+
+### 13.2 RETRACTED: "the combination is the furthest from natural placement"
+
+My section 11.4 claim rests on the excess measured in **residues**. The same
+data under the obvious alternative normalisation reverses it, because the
+combination's null has a wider spread (sd 6.009 against B4's 4.895):
+
+| | excess (residues) | gap to crystal | z = (obs-null)/sd | gap to crystal |
+|---|---|---|---|---|
+| crystal | -3.335 | — | -0.777 | — |
+| B4 | -6.220 [-7.380, -5.067] | 2.885 | -1.291 [-1.474, -1.081] | 0.513 |
+| comb | -6.773 [-8.049, -5.465] | **3.438** | -1.112 [-1.276, -0.938] | **0.335** |
+
+**In residues B4 is closer to crystal; standardised, the combination is.** The
+CIs overlap heavily on both. I cannot choose between the normalisations on
+principle — the sd is itself arm-dependent, which is what makes the
+standardised version partly absorb the effect it is measuring — so
+**the comb-versus-B4 placement comparison does not resolve in either
+direction** and I retract the claim that it does. That is my third
+self-correction on this arm and it converges with Agent 1's verdict.
+
+**What survives this retraction**, because it does not depend on the choice:
+both arms sit far below crystal (gap 2.9-3.4 residues, or 0.34-0.51 sd) with
+CIs excluding crystal on both normalisations. **"Placement solved by neither"
+stands.** So does every direct composition measurement (ALA 14.3% vs 9.5% vs
+natural 7.8%; 96% of the HYD9 gain is ALA; per-residue patch intensity 2.373
+against crystal 2.612), because those are counts, not null comparisons.
+
+### 13.3 F21 (i) — U4 is cleared by chance 95% of the time
+
+U4 is a **frozen primary criterion**: largest identity-free patch >= 6. I
+tested it against the permutation null — composition and backbone held
+exactly fixed, only the correspondence destroyed:
+
+| | observed passes U4 | **P(random relabelling passes U4)** | mean null patch |
+|---|---|---|---|
+| AFDB | 95.6% | **98.2%** | 16.86 |
+| crystal | 64.4% | **94.9%** | 14.14 |
+| comb | 68.3% | **95.6%** | 16.37 |
+| B4 | 51.7% | **92.6%** | 12.75 |
+
+**Pooled, U4 is satisfied by 95.1% of composition-preserving random
+relabellings.** Every arm, crystals included, passes it *less* often than
+chance. So U4 does not measure placement at all — it measures composition and
+backbone geometry, and k=6 is far below the contiguity floor. This is
+Lijnzaad's over-merging measured: single-linkage at 8 A over a surface that is
+~60% hydrophobic produces 13-17 residue patches from random labels, so a
+threshold of 6 carries no information.
+
+**The obvious fix does not work either.** Requiring the observed patch to
+exceed its own null p95 is passed by **0% of crystals** — because real
+proteins bury their hydrophobics, so observed sits *below* the null (crystals
+at the 8.7th percentile of their own null, AFDB at 24.4th). The natural
+signature is a *deficit* against chance, not an excess.
+
+So U4 needs restating, and the defensible form is **distance from the natural
+position within one's own null**, not a raw threshold. Recommend U4 be
+reported as the continuous patch size and the k=3..10 sweep (already
+required), with the threshold dropped from the usable-design conjunction
+until a non-vacuous one is calibrated. I do not have a replacement threshold
+I can defend tonight, and I would rather say that than ship another k.
+
+### 13.4 F22 (i) — the solid core: the paired interaction
+
+The unpaired comb-versus-B4 contrast is underpowered and compares different
+parents. The **paired** contrast — MPNN against its own parent on the
+identical backbone, n=30 — is the comparison this design actually supports,
+and it is unambiguous:
+
+| | parent | after MPNN | paired difference | Wilcoxon |
+|---|---|---|---|---|
+| **HYD6 patch, default parents (B4)** | 3.333 | 4.033 | **+0.700 [+0.250, +1.217]** | **p = 0.0047** |
+| **HYD6 patch, high-noise parents (comb)** | 4.967 | 3.867 | **-1.100 [-1.767, -0.450]** | **p = 0.0048** |
+| HYD9 patch, default parents | 3.967 | 6.550 | +2.583 [+1.633, +3.667] | p < 1e-4 |
+| HYD9 patch, high-noise parents | 7.667 | 9.650 | +1.983 [+0.033, +4.033] | p = 0.157 |
+
+**On the strict hydrophobic set, ProteinMPNN's effect flips sign with parent
+noise, and both halves are individually significant with non-overlapping
+CIs.** The interaction is -1.80. Strong-hydrophobic counts in the largest
+patch show the same flip (+0.48 on default, -1.20 on high-noise).
+
+This is the same phenomenon as Agent 2's eta_z 1.5 result (commit `4220377`),
+**confirmed one noise step earlier** once alanine is removed from the metric,
+with p < 0.005 on both sides of the flip. Together with F20's monotone
+dose-response in ALA (0.095 -> 0.143 -> 0.160 across three noise levels), the
+mechanism is established rather than inferred.
+
+**This is what the write-up should carry**, in place of both the dead 66.1%
+and my retracted placement claim: *the noise knob adds strong surface
+hydrophobicity (LD1 HYD6 0.305 -> 0.334 -> 0.349) and ProteinMPNN removes it,
+more so the more there is to remove (-0.028 at eta_z 1.0, -0.044 at 1.5),
+while adding alanine that keeps the HYD9 metric rising. The two steps oppose
+each other on the project's target quantity.* It is a negative result about
+the combination and a positive, quantified result about why — and it is the
+quantitative case for constraining redesign at the exposed strong-hydrophobic
+positions, which is the method Agent 4 abandoned tonight (commit `492d2bc`).
