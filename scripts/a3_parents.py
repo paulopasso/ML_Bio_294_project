@@ -81,6 +81,12 @@ EXTRA = {
     "eta0.5":    (0.5, "bb0.1_lat0.5_FINAL",  "final"),
     "eta1.5_old":(1.5, "bb0.1_lat1.5_FINAL",  "final"),
     "B1_scaled": (1.0, "bb0.1_lat1_SCALED",   "final_scaled"),
+    "B0_scaled": (0.1, "bb0.1_lat0.1_SCALED",  "final_scaled"),
+    # The bit-identity probes. Same spec/seed/n/threads as the canonical seed-0
+    # cells, so every protein is a bit-exact duplicate of one and is marked
+    # `duplicate_of`. They are evidence, never parents -- stage says so.
+    "B1_eqtest": (1.0, "bb0.1_lat1_EQ8",      "equivalence_test"),
+    "B0_eqtest": (0.1, "bb0.1_lat0.1_EQ8",    "equivalence_test"),
     "eta2.0_pilot_only": (2.0, "bb0.1_lat2_PILOT", "pilot"),
     # NOTE: eta1.5_pilot is a BIT-EXACT DUPLICATE of eta1.5_old seed 0 -- same
     # spec, same seed, same n=10, so all 10 SHA-256 hashes match. Kept only as
@@ -158,6 +164,35 @@ def main() -> None:
             seen[h] = arm
     df["duplicate_of"] = dup
 
+    # ---- verify the new generator reproduces the canonical banks ---------
+    # The coordinator's question: do samples from a3_gen.py pool with the 30
+    # per arm that Agent 2 has already refolded? Answered by regenerating
+    # canonical seed 0 at a MATCHED batch (n=10) and thread count (OMP=8) and
+    # differencing the coordinates. Recorded here so nobody has to re-ask.
+    eqrep, eqcol = [], {}
+    if A3.exists():
+        za = np.load(A3, allow_pickle=True)
+        for canon, eqkey, lbl in (
+                ("noise_global_1.0", "bb0.1_lat1_EQ8|L128|s0", "eta_z=1.0"),
+                ("baseline", "bb0.1_lat0.1_EQ8|L128|s0", "eta_z=0.1")):
+            if f"{eqkey}|X" not in za.files:
+                eqrep.append(f"  {lbl}: equivalence test not yet generated")
+                continue
+            cX, aX = z[f"{canon}_X"], za[f"{eqkey}|X"]
+            cA, aA = z[f"{canon}_aa"], za[f"{eqkey}|aa"]
+            n = min(len(cX), len(aX))
+            mx = float(np.abs(cX[:n] - aX[:n]).max())
+            aaok = bool((cA[:n] == aA[:n]).all())
+            eqrep.append(
+                f"  {lbl}: n={n} matched batch, max|bank-new| = {mx:.6g}, "
+                f"aatype identical = {aaok}  -> "
+                f"{'BIT-EXACT, SAFE TO POOL' if mx == 0.0 and aaok else 'DIFFERS'}")
+            eqcol[round(float(0.1 if canon == 'baseline' else 1.0), 2)] = mx
+    # stamp the measured difference on every row of the arms it licenses
+    df["max_abs_diff_vs_canonical"] = [
+        eqcol.get(round(float(e), 2), np.nan) if st in ("final_scaled", "canonical")
+        else np.nan for e, st in zip(df.eta_z, df.stage)]
+
     # ---- verify against what Agent 2 actually refolded --------------------
     a2p = RES / "a2_designability.parquet"
     report = []
@@ -194,6 +229,16 @@ def main() -> None:
     uniq = df[df.duplicate_of == ""]
     print(f"\n  UNIQUE parents by eta_z: "
           f"{uniq.groupby('eta_z').size().to_dict()}")
+    print("\n=== EQUIVALENCE: does a3_gen.py reproduce the canonical banks? ===")
+    print("\n".join(eqrep) or "  (no test present)")
+    print("\n=== POOLED PARENT COUNTS (canonical + final_scaled, "
+          "duplicates excluded) ===")
+    pool = uniq[uniq.stage.isin(["canonical", "final_scaled"])]
+    pc = pool.groupby("eta_z").size()
+    for eta, n in pc.items():
+        flag = "" if n >= 113 else f"  ({113 - n} short of 113)"
+        print(f"  eta_z={eta}: n={n}{flag}")
+
     print("\n=== VERIFICATION against results/a2_designability.parquet ===")
     print("\n".join(report))
     print("\n=== NAMING HAZARD ===")
