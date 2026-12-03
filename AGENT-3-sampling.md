@@ -904,3 +904,73 @@ variant in `exp_correction_noise.py` — **not "both knobs".** Its true setting
 is **eta_x = 0.1, eta_z = 1.0**. `results/a3_parents.parquet` now carries
 `eta_x` and `eta_z` as separate explicit columns plus an `npz_key_note`
 recording this, so the key name never has to be interpreted again.
+
+## 22. Can `a3_gen.py` reproduce `noise_global_1.0`? Yes — the parameterisation is identical; only the thread count differs
+
+Asked not to substitute silently, so here is the full comparison. The
+canonical bank was written by `scripts/exp_correction_noise.py`; the new
+parents come from `scripts/a3_gen.py`.
+
+| | `exp_correction_noise.py` (canonical 30) | `a3_gen.py --spec bb=0.1,lat=1.0` |
+|---|---|---|
+| config field written | `model.local_latents.simulation_step_params.sc_scale_noise = 1.0` | **same field, same value** |
+| `bb_ca` noise | untouched, so `inference_base.yaml`'s 0.1 | explicitly set to 0.1 — a **no-op**, and asserted |
+| other knobs | all `inference_base` defaults | all `inference_base` defaults, dumped to `a3_arm_config.json` |
+| checkpoints | LD1_ucond_notri_512 + AE1_ucond_512 | same |
+| nsteps / L / n per seed | 400 / 128 / 10 | 400 / 128 / 10 |
+| seeding | `fs.sample(..., seed=S)` -> `L.seed_everything(S)` | **same call, same mechanism** |
+| **OMP/MKL threads** | **8** (`setdefault("OMP_NUM_THREADS", "8")`, line 50) | **6** under the protocol |
+
+**So `bb=0.1,lat=1.0` IS `noise_global_1.0`** — one knob, same field, same
+value, same integrator, same step count. The coordinator is right that
+`bb0.1_lat1` as it appears in `results/a3_noise_sweep.parquet` is not
+substitutable, but for a different reason than a parameterisation mismatch:
+that arm label pools my **n=8 exploratory** seed-0 cell with the **canonical
+30** (my `a3_metrics.py` maps the canonical `noise_global_1.0` onto the same
+arm name), so it is a *label* collision across stages, not a different noise
+setting. `stage` separates them and always has.
+
+What does differ is the **realisation**, and I measured it rather than
+assuming: the first 8 canonical seed-0 proteins and my n=8 seed-0 proteins
+share **0/8** SHA-256 hashes. Two innocent causes, both already documented in
+this project:
+
+1. **Batch shape.** `torch.randn` is filled for the whole batch, so n=8 and
+   n=10 draw different noise (section 9.1 — seed 0 at n=8 differs from seed 0
+   at n=10 for an identical config).
+2. **Thread count.** `NOTES-local.md` records that a different thread count
+   flips a minority of samples through float reduction order, with 2/8
+   diverging to different sequences.
+
+The new banks are therefore generated at **OMP/MKL = 8, matching the canonical
+bank's own setting**, with n=10 per seed, continuing the seed series. An
+explicit equivalence test (`_EQ8`: seed 0, n=10, 8 threads, compared by hash
+against the canonical seed-0 10) runs first, before any bank seed, so the
+claim is tested rather than argued.
+
+**Poolability.** Even if the hashes do not reproduce — and with threaded
+reduction order they may not, since that is not purely a function of the
+thread count — the new samples are **i.i.d. draws from the same generative
+distribution**: identical model, identical noise scales, identical
+integrator, different seeds. That is exactly what pooling across seeds already
+assumes. Float-level nondeterminism changes which draw you get, not what is
+being drawn from. The one thing it forecloses is bit-reproducibility, which
+was never available here anyway.
+
+One inhomogeneity recorded for honesty: **seed 3 of the eta_z=1.0 bank was
+generated at 6 threads** (it was already in flight when I switched to 8);
+seeds 4+ and all baseline seeds are at 8. This is the same class of
+float-level difference that already separates the new samples from the
+original 30, and it does not affect distributional identity.
+
+### 22.1 Throughput and the number I can commit to
+
+Measured per-sample costs tonight at L=128: **34.1 s** (eta_z=0.5, quiet
+machine), **41.1 s** (eta_z=1.5 pilot), **43.6–44.9 s** (B1 final, contended).
+Needed: 83 + 83 = **166 samples**, plus 10 for the equivalence test.
+
+At 45 s/sample that is **132 minutes**; at a pessimistic 60 s/sample,
+**176 minutes**. Starting ~01:10 against a **06:40** deadline leaves
+3.3–4.3 hours of margin. **I am committing to the full n=113 per arm**, and
+seeds bank individually so any overrun still delivers whole seeds rather than
+a truncated one.
