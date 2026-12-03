@@ -146,7 +146,9 @@ def main():
          1e-2, 30),
     ]
     rows, traces = [], []
+    out_bank = dict(np.load(BANK, allow_pickle=True)) if BANK.exists() else {}
     for tag, kw, alpha, iters in cfgs:
+        Xs, aas = [], []
         obj = PhysicalObjective(**kw)
         t0 = time.time()
         for b in range(min(args.n, len(Z))):
@@ -164,6 +166,8 @@ def main():
                               .astype(bool))
             cg = covalent_geom(torch.tensor(X, dtype=torch.float32), am,
                               len(aa))
+            Xs.append(X)
+            aas.append(aa)
             m = measure(X, aa) or {}
             ident = int((aa != bank[f"{key}_aa"][b]).sum())
             # INTER-RESIDUE contacts, measured not inferred -- the lesson
@@ -174,8 +178,16 @@ def main():
                              cn_mean=cg["cn_mean"], cn_sd=cg["cn_sd"],
                              cn_bad=cg["cn_bad"], near=cg["near"],
                              **ct, **hyd_rsa(X, aa)))
-        print(f"  {tag}: {(time.time() - t0) / max(1, min(args.n, len(Z))):.1f}"
-              f" s/protein", flush=True)
+        el = time.time() - t0
+        # hand the structures to Agent 2 for refolding: this agent never runs
+        # ESMFold. Keyed the same way as every other arm in the bank.
+        bk = f"place_{tag}_s{args.seed}"
+        out_bank[f"{bk}_X"] = np.stack(Xs)
+        out_bank[f"{bk}_aa"] = np.stack(aas)
+        out_bank[f"{bk}_wall"] = np.array(el)
+        print(f"  {tag}: {el / max(1, min(args.n, len(Z))):.1f}"
+              f" s/protein -> bank key {bk}", flush=True)
+    np.savez_compressed(BANK, **out_bank)
     df = pd.DataFrame(rows)
     df.to_parquet(RES / "a4_placement.parquet", index=False)
     if traces:

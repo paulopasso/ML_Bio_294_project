@@ -147,7 +147,7 @@ def main():
                 tot, area, size = patch_areas(X[b], am, aa)
                 cg = covalent_geom(torch.tensor(np.asarray(X[b]),
                                                 dtype=torch.float32),
-                                   am, len(aa))
+                                   torch.as_tensor(am), len(aa))
                 r = dict(arm=tag, seed=seed, sample=b,
                          s_per_sample=wall / len(AA), **m,
                          exp_hyd_sasa=tot, largest_patch_area=area,

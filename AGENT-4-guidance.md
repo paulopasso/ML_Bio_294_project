@@ -598,7 +598,234 @@ shape (n, L) (OpenFold `restype_order`), plus `{arm}_s{seed}_z`,
 `{arm}_s{seed}_ca` (nm) and `{arm}_s{seed}_wall` (seconds for the whole cell).
 Sample index is the leading axis. This agent does **not** run ESMFold.
 
+Arms present, all L = 128:
+
+| key prefix | seeds | n | what it is |
+|---|---|---|---|
+| `hinoise` | 0,1,2 | 8 | **the matched control** for everything below |
+| `ph_proj` | 0,1,2 | 8 | post-hoc Ca projection, uncorrected threshold |
+| `ph_proj_c` | 0,1,2 | 8 | post-hoc Ca projection, element-aware (**the one to use**) |
+| `grad_rep` | 0 | 8 | gradient guidance, steric objective |
+| `proj_ca`, `proj_at`, `proj_at_late` | 0 | 8 | in-loop projection; `proj_at` FAILS V3/V4/V6 and `proj_at_late` is a false positive — refold only if you want the confound documented |
+| `place_control` | 0 | 8 | placement control (= `hinoise_s0` re-decoded, zero steps) |
+| `place_place_a3e3` | 0 | 8 | **placement guidance at the usable step size** |
+| `place_place_a1e2`, `place_place_a1e2_t8` | 0 | 8 | larger step; both FAIL V6 |
+
+**The two comparisons worth Agent 2's compute**, in priority order:
+1. `place_place_a3e3_s0` vs `place_control_s0` — does a +0.062 surf_ratio move
+   bought with -29.7% H-bonds survive co-designability? Same backbone, same
+   seed, identity unchanged, Rg bit-identical, so the comparison is as clean
+   as it gets.
+2. `ph_proj_c_s0/1/2` vs `hinoise_s0/1/2` — does a free -72% clash reduction
+   change yield at all? Expect no change; worth confirming because it is free.
+
 ---
 
-*(Section 6 — final results on seeds 0/1/2 with the frozen configuration —
-pending the coordinator's go/no-go.)*
+## 6. Results
+
+All comparisons are against the **matched control** `hinoise`
+(`sc_scale_noise = 1.0`, same seeds, same n) — never against B0. Flags in the
+raw script output assume higher-is-better and should be read off the numbers,
+not the labels.
+
+### 6.1 Three-seed arms (n = 24, seeds 0/1/2) — `results/a4_final.parquet`
+
+| arm | s/sample | clash/res | CA-CA | C-N sd | Rg | RSA | surf_ratio (CI) | largest | P(≥6) | chi1 ent | H-bonds/res | exp hyd SASA | V1-V6 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **hinoise** (control) | 42.3 | 0.029 | 3.826 ± 0.029 | 0.022 | 2.11 | 0.276 | 0.550 [0.486, 0.617] | 4.83 | 8/24 | 0.867 | 0.389 | 1518 | PASS |
+| **ph_proj** (uncorrected) | **0.0** | 0.007 | 3.815 ± 0.020 | 0.004 | 2.14 | 0.286 | 0.546 [0.483, 0.612] | 5.13 | 9/24 | 0.867 | **0.316 (-18.8%)** | 1605 | PASS |
+| **ph_proj_c** (corrected) | **0.0** | 0.008 | 3.812 ± 0.017 | 0.003 | 2.12 | 0.280 | 0.561 [0.504, 0.620] | 4.79 | 8/24 | 0.867 | 0.355 (-8.7%) | 1555 | PASS |
+
+**The headline, and it is modest.** Post-hoc projection with the corrected
+element-aware threshold gives **-72% clashes** (0.029 -> 0.008, CI excluding
+the control), *improves* covalent geometry (C-N sd 0.022 -> 0.003, CA-CA sd
+0.029 -> 0.017), and costs **no measurable runtime** (15 ms/protein against
+42.3 s/sample of generation). It changes **nothing** on the diversity side:
+surf_ratio 0.550 -> 0.561 with almost identical CIs, chi1 entropy 0.867 ->
+0.867 **identical to three decimals**, P(largest>=6) 8/24 -> 8/24, Fisher
+p = 1.0000. The aggregation proxies are also flat (exposed hydrophobic SASA
+1518 -> 1555; largest patch area 396 -> 395), so it does not buy patches and
+does not raise aggregation risk either.
+
+**The element-aware correction is validated here, and it matters.** The
+uncorrected operator loses **-18.8% of H-bonds with a CI excluding the
+control** — independently reproducing Agent 5's -21.6%. The corrected operator
+loses -8.7% with a CI that **includes** the control, i.e. no longer a
+detectable loss, and on these samples it costs essentially nothing in clash
+reduction (0.007 -> 0.008).
+
+**A discrepancy I am flagging rather than smoothing over.** On the Section-5
+cached samples (`--part D`, n=6) the same correction cost three quarters of
+the clash benefit (-79% -> -29%); on my own `hinoise` samples (n=24) it costs
+nothing (-76% -> -72%). The two sample populations differ in baseline clash
+rate (0.018 vs 0.029), so the fraction of close contacts that are genuine
+carbon overlaps rather than hydrogen bonds evidently differs between them. The
+clash benefit of the corrected operator is therefore **sample-dependent** and
+should not be quoted as a single number.
+
+### 6.2 In-loop arms (seed 0, n = 8) — the pre-registered test
+
+V5 fails by construction in all of these: they are single-run prediction
+tests, as approved, not evaluated arms. `results/a4_tune.parquet`.
+
+| arm | s/sample | clash/res | Rg | RSA | surf_ratio | largest | P(≥6) | H-bonds | cn_bad | gates |
+|---|---|---|---|---|---|---|---|---|---|---|
+| hinoise s0 (control) | 40.4 | 0.034 | 2.12 | 0.276 | 0.496 | 4.62 | 2/8 | 0.389 | — | — |
+| `proj_ca` | 44.1 | **0.051** | 2.12 | 0.281 | 0.515 | 4.00 | 2/8 | 0.401 | 0.001 | V1-4,6 pass |
+| `proj_at` | 64.8 | 0.017 | **2.90** | **0.617** | 1.022 | 13.88 | 8/8 | **0.032 (-92%)** | 0.087 | **FAIL 3,4,6** |
+| `proj_at_late` | 45.6 | 0.025 | 2.35 | 0.419 | 0.670 | **19.25** | 8/8 | **0.147 (-62%)** | 0.047 | V1-4,6 pass |
+| `grad_rep` | 82.8 | **0.005** | 2.12 | 0.280 | 0.481 | 4.38 | 2/8 | 0.361 | 0.000 | V1-4,6 pass |
+
+**My pre-registered prediction was right in its conclusion and WRONG in its
+mechanism, and the real mechanism is worse.** I registered that the in-loop
+projection arms would show a final clash count indistinguishable from the
+control *because every correction is undone by the next decode*. What actually
+happens:
+
+* `proj_ca` makes clashes **worse** (0.034 -> 0.051), not equal.
+* `proj_at` **inflates the protein**: Rg 2.12 -> 2.90, mean RSA 0.276 ->
+  0.617, H-bonds -92%, salt bridges -89%. It fails V3, V4 and V6. This is not
+  a protein.
+* `proj_at_late` is the dangerous one (below).
+
+The correct mechanism is not reversion but **unopposed repulsion**. The steric
+projection is purely repulsive and there is nothing in the loop pushing back
+with equal force; applied once, post hoc, that is harmless, but iterated
+inside the trajectory it integrates into net expansion. The re-decode
+experiment (section 3) correctly predicted that the correction would not
+*persist as a clash fix* — what it did not predict is that the residue of each
+push survives as outward drift. **In-loop projection does not fail by being
+ignored; it fails by destabilising the trajectory.**
+
+### 6.3 `proj_at_late` is a false positive, and the gates nearly missed it
+
+Read naively, `proj_at_late` is a spectacular win: surf_ratio 0.670 vs 0.550,
+largest patch **19.25** vs 4.83, P(largest>=6) **8/8 vs 8/24, Fisher
+p = 0.0024, significant at the Bonferroni-corrected alpha = 0.0083**. It
+passes V1, V2, V3, V4 and (marginally) V6.
+
+It is an artifact. Mean RSA is 0.419 against the control's 0.276, Rg is 2.35
+against 2.12, and **H-bonds are down 62%** with salt bridges down 44%. The
+structure is partially unfolded, so the whole surface is exposed and
+single-linkage clustering merges everything into one 19-residue "patch". A
+largest patch of 19 is not a better protein than one of 5 — natural proteins
+sit near 6.
+
+This is precisely the decompaction confound Agent 5 quantified
+(rho(Rg, largest patch) = +0.711 across 60 natural proteins). The important
+point for the benchmark: **V1-V6 do not catch it.** Rg 2.35 and RSA 0.419 both
+sit inside their bands, and cn_bad 0.047 is just under the 0.05 limit. What
+catches it is **H-bond count**, which is not a gate. I would suggest to the
+coordinator that any arm claiming a patch improvement must additionally report
+H-bonds per residue against its matched control, because an arm can satisfy
+every geometric gate by unfolding slightly.
+
+### 6.4 Does the gradient buy anything over the closed-form correction? No.
+
+This was the single question arm (c) was sized to answer.
+
+| | clash/res | H-bonds | Rg | RSA | surf_ratio | s/sample |
+|---|---|---|---|---|---|---|
+| `grad_rep` (decoder backward) | 0.005 [0.001, 0.010] | 0.361 | 2.12 | 0.280 | 0.481 | **82.8** |
+| `ph_proj_c` (closed form, post hoc) | 0.008 [0.005, 0.011] | 0.355 | 2.12 | 0.280 | 0.561 | **0.0** |
+
+The clash CIs **overlap**. H-bonds, Rg, RSA and chi1 entropy are
+indistinguishable. Neither moves surf_ratio. The gradient costs **1.96x the
+generation time** (82.8 vs 42.3 s/sample) and the closed-form correction costs
+**15 ms**. So the decoder backward pass buys **nothing measurable** here, at a
+cost ratio of roughly 5000:1. Agent 1's prediction, drawn from Diffeomorphic
+Optimization, Inference-Time Projection and ConfDiff, is **confirmed**.
+
+Two properties of gradient guidance are nevertheless worth recording, because
+they are real and they are the reason it is not simply worse:
+
+* It is the only in-loop variant that does not decompact. Rg (2.12) and mean
+  RSA (0.280) are **exactly** the control's, because `d(CA)/dz` is identically
+  zero and it guides `local_latents` only. The prediction in section 3b that
+  V1 and V3 hold by construction is confirmed. `proj_at`, which writes to
+  `bb_ca`, is the arm that blew up.
+* It achieves the lowest clash count of anything tested (-83%).
+
+But it also **reduced** exposed hydrophobic SASA (1362 [1287, 1449] vs 1518,
+CI excluding the control): the steric term pulls side chains inward slightly,
+which is the opposite of what the project wants. Guidance fixed quality and
+very slightly worsened the thing we are trying to recover.
+
+### 6.5 Side-chain PLACEMENT — all four predictions resolve
+
+`scripts/a4_placement.py`, seed 0, n = 8, latent descent on the `hinoise`
+samples with no flow model. Matched control is **the same samples at zero
+descent steps**. `results/a4_placement.parquet`.
+
+| arm | latent disp | surf_ratio | P(exp\|hyd) | P(exp\|pol) | exp hyd SASA | largest | P(≥6) | clash | Rg | RSA | C-N sd | cn_bad | ident Δ | H-bonds | salt br | V1-4,6 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| control | 0.000 | 0.496 | 0.096 | 0.271 | 1471 | 4.62 | 2/8 | 0.0342 | 2.1159 | 0.280 | 0.021 | 0.000 | 0.0 | 0.398 | 0.096 | PASS |
+| **`place_a3e3`** | **0.050** | **0.558** | 0.112 | 0.284 | 1676 | 5.38 | 4/8 | **0.0039** | **2.1159** | 0.295 | 0.035 | 0.017 | **0.1** | **0.280 (-29.7%)** | 0.080 | **PASS** |
+| `place_a1e2` | 0.165 | 0.649 | 0.151 | 0.309 | 2043 | 7.00 | 6/8 | 0.0186 | **2.1159** | 0.328 | 0.074 | 0.087 | 2.9 | 0.248 (-37.7%) | 0.057 | **FAIL 6** |
+| `place_a1e2_t8` | 0.165 | 0.674 | 0.154 | 0.307 | 2076 | 7.38 | 7/8 | 0.0059 | **2.1159** | 0.328 | 0.075 | 0.085 | 2.4 | 0.248 (-37.7%) | 0.061 | **FAIL 6** |
+
+**P1 — confirmed, and this vindicates the judgement that the saturation
+argument does not extend to placement.** At a 5% latent displacement,
+descent moves `surf_ratio` by **+0.062** (0.496 -> 0.558). FASPR manages
++0.002 and PyRosetta -0.010. That is a 30x larger move than the best existing
+repacker, and it passes V1, V2, V3, V4 and V6. The placement channel is
+reachable by gradients; the identity channel is not. The two heads behave
+completely differently, as predicted from their architecture.
+
+**P3 — confirmed exactly, and more strongly than I expected.** `Rg`,
+`ca_mean` and `ca_sd` are **bit-identical across every placement arm**
+(2.1159 / 3.8259 / 0.0336). `d(CA)/dz` is zero, so guiding `local_latents`
+cannot move a Ca, full stop. V6 is indeed the gate that breaks: cn_sd
+0.021 -> 0.035 at the usable step size and 0.074 at the larger one, where
+cn_bad 0.087 **fails V6**. That sets the step-size ceiling.
+
+**P4 — confirmed.** Identity changes 0.1 of 128 residues at the usable step
+size. The `surf_ratio` gain is **pure placement**, with composition held
+fixed — which is what makes it interpretable, and is the control that
+distinguishes this from Agent 3's noise knob.
+
+**This is the only intervention in the benchmark that moves the patch metric
+without decompacting.** Compare directly with `proj_at_late` (section 6.3),
+which reached largest patch 19.25 by inflating the protein (Rg 2.12 -> 2.35,
+RSA 0.276 -> 0.419). Here Rg is *exactly* fixed and RSA moves 0.280 -> 0.295.
+P(largest>=6) goes 2/8 -> 4/8 and largest patch 4.62 -> 5.38, which lands near
+the natural value of ~6 rather than overshooting to 19. The patch gain is real
+geometry.
+
+**P2 — confirmed, and it is the first of two reasons this is not a win.**
+Exposed hydrophobic SASA rises 1471 -> 1676, **+14%**, against a surf_ratio
+rise of +12.5%. The gain and the aggregation-proxy cost are, as registered,
+**largely the same quantity measured twice**. Recovering surface hydrophobics
+*is* raising predicted aggregation propensity; the protocol was right to
+demand this be tested rather than assumed benign.
+
+**The second and decisive reason: H-bonds fall 29.7%.** This is the measurement
+the coordinator asked me to make directly rather than infer, and it is the
+largest inter-residue cost of anything tested here — bigger than the
+uncorrected Ca projection's -18.8%, and **6x FASPR's -4.7%**. Salt bridges
+also fall 17%. The mechanism is not mysterious: the objective buys exposure by
+dragging hydrophobic side chains out of the core, and the core is where the
+hydrogen-bond network is. There is no version of "move side chains to the
+surface" that leaves the interior contacts intact.
+
+### 6.6 Verdict on placement guidance
+
+Placement guidance **does** reach the dominant ~60% of the deficit, and it is
+the only method here that does so without the decompaction confound. That is a
+real finding and it is more than "the identity head is saturated" — the
+failure analysis is now complete in both components: guidance **structurally
+cannot** reach identity (locally constant objective), and it **can** reach
+placement but pays 30% of the hydrogen-bond network for a +0.062 surf_ratio
+move.
+
+Whether that trade is better or worse than the blunt noise knob's yield cost
+(co-designability 86.7% -> 48.3%) **I cannot determine**, because it requires
+refolding and this agent does not run ESMFold. My expectation, stated as such
+and not as a result: a 29.7% H-bond loss will show up as a substantial
+co-designability hit, so I do **not** expect placement guidance to beat the
+noise knob on yield. The structures are in the bank for Agent 2 to settle it:
+keys `place_place_a3e3_s0_X` / `_aa`, plus `place_a1e2` and `place_a1e2_t8`,
+and `place_control_s0` as the matched control. **The comparison that matters
+is `place_place_a3e3_s0` against `place_control_s0`** — same samples, same
+seed, identical backbone.
+
