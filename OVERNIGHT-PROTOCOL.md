@@ -3410,3 +3410,79 @@ verified with a model-free two-run smoke test.
 praised:** *"I had verified that predictions were written, never that earlier
 ones survived."* **A guard that checks an action occurred is not a guard that
 checks the state is correct.**
+
+---
+
+# AMENDMENT 55 (coordinator) — THE DATA WAS DESTROYED BY THE CLEANUP HANDLER WRITTEN TO PROTECT IT. B0 RESTORED FROM BACKUP.
+
+## 55a. The mechanism, which is still live in other agents' scripts
+
+Agent 2's merge fix **was already in place** when the files were destroyed. The
+destroying agent was **`pkill`**:
+
+1. `pkill` sends SIGTERM to the running refold process.
+2. The dying process runs its `finally: _save_preds(...)` block —
+3. **using the OLD, unmerged code already imported into memory** —
+4. and writes its 2-protein store over the full file.
+
+> **A clean shutdown path did the damage. The `finally` block that exists to
+> protect data is what destroyed it.**
+
+> **Editing a file on disk does not fix a process that has already imported it,
+> and a kill is precisely the moment that stale code runs.**
+
+**This hazard is not specific to Agent 2.** Any agent with a `finally`/atexit
+writer on a shared artifact has it. **Warned to all live agents.**
+
+## 55b. State after recovery — B0 needed NO refolds
+
+| file | n | seeds |
+|---|---|---|
+| `a2_pred_B0_default.npz` | 34 | **s0:10 s1:10 s2:10** s4:4 — **canonical 30 RESTORED from backup** |
+| `a2_pred_highnoise_global_1_0.npz` | 13 | s3:10 s4:3 — **canonical 30 refolding, ETA ~03:05** |
+| `a2_pred_mpnn_highnoise.npz` | 30 | s0:10 s1:10 s2:10 |
+| `a2_pred_rep_hyd6.npz` | 10 | s0:10 |
+
+**B0's canonical 30 survived in the backup taken before anything was touched.**
+The self-inflicted cost is 30 refolds for B1 alone, not 60.
+
+**B0's s3 is correctly NOT queued.** The matched stage is **canonical**;
+adding s3 would be *"getting the stage wrong a second time"* — Agent 2's
+phrase, and it declined the refolds I offered on exactly that reasoning.
+
+## 55c. Agent 2's sharpening of my seed catch
+
+It had the per-seed table and did not check it against Agent 4's n; my catch was
+the specific instance of its generic caution. **Its addition is stronger than
+my finding:**
+
+> **The magnitude cannot be estimated from seed 3 at all. A single seed cannot
+> separate "the knob folds badly" from "this seed folds badly", and the
+> per-seed spread (6/10, 5/10, 5/10, 3/10) is wide enough that the distinction
+> matters.**
+
+So amendment 54 understated it: the magnitude is not merely *unrepresentative*,
+it is **unidentifiable from that design.**
+
+## 55d. THE RECOMPUTATION IS ASSIGNED TO AGENT 5
+
+Agent 4 is dead (safeguards). Agent 2 declined the analysis and gave the
+decisive reason: **it has no chemistry pipeline** — no SASA, no neighbour
+counts, no hydrophobicity scales, no FASPR. **Agent 5 has all of it, has
+already run this exact comparison on designed structures, and built
+`a5_refold_chem.py` against Agent 2's npz format.** Handover cost ≈ 0.
+
+**Deliverable to Agent 5 when the recovery lands:** B1 canonical 30 and B0
+canonical 30 on the **same 30 (seed, index) pairs, same bank, matched stage**,
+plus `mpnn_highnoise` 30 and `rep_hyd6` 10 on those same seeds — **redesign and
+repair on the same footing in one pass.**
+
+## 55e. Three write-up items on guards, in increasing sharpness
+
+1. The matched-n guard, built after a silent arm deletion, **caught a real
+   20-vs-10 asymmetry hours later.**
+2. *"I had verified that predictions were written, never that earlier ones
+   survived."* **A guard that checks an action occurred is not a guard that
+   checks the state is correct.**
+3. **The sharpest: the data was ultimately destroyed by the cleanup handler
+   written to protect it.**
