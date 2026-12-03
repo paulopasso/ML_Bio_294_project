@@ -645,3 +645,114 @@ future joins key on those.**
 - **MPNN never repairs the polar bill.** H-bonds fall after redesign at both
   noise levels (significant in 3 of 4 paired contrasts). That is a cost of the
   **redesign step itself**, not of the noise.
+
+
+---
+
+# AMENDMENT 25 (coordinator, 01:00) — THE HEADLINE IS RETRACTED. THE COMBINATION DOES NOT BEAT B4.
+
+Agent 6's audit defeats the result. I am recording the retraction in full before
+any further work, because every later decision depends on it.
+
+## 25a. THREE INDEPENDENT WAYS THE ADVANTAGE DISAPPEARS
+
+**1. Under U3 — the geometry gate calibrated on natural structures, which the
+frozen criterion always required and which I reported without:**
+
+| arm | U1,U2,U4,U5 | **+ U3** |
+|---|---|---|
+| comb_i0 | 20/30 | **9/30** |
+| b4_i0 | 14/30 | **9/30** |
+| high | 10/30 | 2/30 |
+| b0 | 2/30 | 0/30 |
+
+**Dead flat, 9 versus 9.** The combination passes U3 at **40.0%** against B4's
+**53.3%** — it is *worse* on geometry. The binding term is clash, and it is
+**not FASPR's fault**: FASPR *reduces* clashes fourfold (0.0294 -> 0.0073) and
+they still fail at **11x the natural 99th percentile**. Genuine pathology.
+
+**2. Under a strict hydrophobic set.** `a5_b4.py:205` is
+`sel_free = hyd & (nb <= nbr_cut)`: **burial is identity-free, but SELECTION
+READS THE SEQUENCE.** Immunity to *repacking* is real and was verified
+bit-identically; immunity to **relabelling** was never established, and MPNN
+relabels 62%. MPNN puts **14.3% ALA** into high-noise backbones against 9.5% on
+default and 7.8% in crystals.
+
+| | HYD9 (ours) | **strict HYD6** |
+|---|---|---|
+| comb - B4 patch gain | +3.100 | **-0.167** |
+| gap to natural closed | 93.7% | **28.1%** |
+| B4's gap closed | — | **36.8%** |
+| at k=6, per backbone | 24/30 vs 17/30, p=0.095 | **7/30 vs 7/30, p=1.000** |
+
+**Under the strict set B4 is better than the combination.** Separation reaches
+p<0.05 only at k>=8 and nothing survives Bonferroni.
+
+**3. Under correct clustered statistics.** Within-backbone correlation of
+usability is +0.489/+0.530, design effect 1.49, so **effective n = 40, not 60**.
+Best-of-2: **23/30 vs 17/30, p = 0.170**. Both-of-2: 16 vs 10, p = 0.192.
+Cluster bootstrap on the difference **+0.200 [+0.000, +0.400] — touches zero.**
+No correct test reaches 0.05.
+
+## 25b. MY AMENDMENT 23 WAS CIRCULAR — CORRECTED
+
+I cleared Agent 1's weak-residue objection by pointing at a higher hydrophobic
+fraction. **That fraction is computed over HYD9, and ALA is in HYD9** — so I
+used the contested set to defend the contested set. Under the strict set the
+sign reverses (0.334 -> 0.306).
+
+**What survives of 23:** total exposed hydrophobic SASA is genuinely unchanged
+(1335 -> 1347) with area per residue falling. The extent-versus-intensity
+*description* is correct.
+
+**What is retracted:** the claim that this is movement toward natural. On the
+very pair 23 named as the dissociation site, same backbones: **strong
+hydrophobics in the largest patch fall 5.47 -> 4.27 while crystals hold 6.22**;
+ALA share rises 19.8% -> 32.9%; area per residue 83.8 -> 73.1 against crystal's
+79.3. **Redesign moves the parent AWAY from crystal, not toward it.** The
+"broad mild surface" is milder than its parent's and milder than natural.
+Placement residual against the natural trend: **comb -5.07 [-6.54, -3.50]**,
+the furthest from natural of four arms, against B4's -3.95.
+
+**The net, and it is the sentence that matters: a +3.10 gain in the headline
+metric corresponds to +0.32 strong hydrophobic residues. The metric moved; the
+physical quantity it proxies did not.**
+
+## 25c. WHAT IS NOT RETRACTED
+
+- **The join is correct.** Agent 6 verified it by backbone-geometry fingerprint
+  — nearest-neighbour matching on `(ca_mean, ca_sd)` reproduces the by-order
+  permutation 30/30 in all six arms at **28-32x separation**, `a5.rg` equals
+  `a2.gen_rg_norm` to 8e-6, and `identity_to_ld1` pairs 60/60 straight versus
+  58/60 and 56/60 crossed.
+- **Designability after redesign is independent of parent noise** (0.964 /
+  0.965 / 0.968 across parents spanning 0.597-0.932). Clean and mechanistic.
+- **eta_z buys surface chemistry at flat Rg** (2.122 -> 2.090) — the sampling
+  axis is real and free of the Rg confound.
+- **The nulls** (amendment 24): random sequence beats everything on patch count.
+- **MPNN never repairs the polar bill.**
+
+## 25d. U3 ITSELF HAD A DEFECT, NOW FIXED (Agent 6's F15)
+
+Six conjoined two-sided 1-99% windows reject **10.56% of real proteins**
+(crystal 15.6%) — the multiple-comparison problem in gate costume. Widening
+each quantile to **0.5-99.5 gives 5.00%**, the loosest setting that does, with
+artifact rejection unchanged. **Frozen at 0.5-99.5**, and U3's intended natural
+pass rate is stated so the term count can change without silently changing
+strictness. Bounds in `results/a6_u3_bounds.json`. **The clash30 floor owed
+since 17a is 0.3748** — Agent 4's proposed ~0.5 would have rejected 7.8% of
+real proteins. It works: `proj_at` rejected 8/8, `proj_at_late` 7/8, and the
+floor is what does it. `proj_at_late` surviving 1/8 says **U3 still needs an
+H-bond term it does not have.**
+
+**A finding in its own right: U3 rejects 50-60% of EVERY generated arm.** Our
+structures fail natural geometry bounds at rates nothing in this literature
+reports, because nobody calibrates gates on natural structures.
+
+## 25e. WHAT WE REPORT, PER AGENT 6 AND I AGREE
+
+**Not 66.1%.** Report the **strict-set 28.1% against B4's 36.8%**, the
+**U3-conditional yield 9 versus 9**, and the **clustered p = 0.170**. The brief
+is explicit: *"If every method fails to outperform established baselines,
+consolidate the negative findings into a coherent scientific result. Do not
+manufacture a positive contribution."* That is now the task.
