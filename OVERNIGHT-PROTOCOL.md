@@ -3857,3 +3857,97 @@ originals were the optimistic end of a narrow range, not its middle.**
    inferred.**
 3. `a5_survival.py` wrote the shared parquet **without merging** — the same
    shape as the bug that cost Agent 2 an arm. Fixed; all four arms intact.
+
+## Amendment 61: the joint quality-chemistry frontier per unit compute
+
+Brief 9, answered entirely by reuse. No new experiments were launched: the
+only missing quantity (refolded chemistry for plain MPNN) could not be
+obtained before the 09:00 deadline, and is reported as a gap.
+
+**61a. Three provenance facts, all asserted in code, not assumed.**
+(1) `a5_canonical` carries B0/`mpnn_highnoise`/`rep_hyd6` refold rows twice,
+under `run='allseeds'` and `run='canonical'`, for the same `(seed, tag)`
+proteins. Collapsed on `(arm, seed, tag)`; the two runs agree to
+**max|delta| = 0.000e+00 across 140 rows and 3 metrics**, which is an
+independent reproduction of the chemistry scoring. (2) **B0_default has no
+chemistry at seed 3** -- `allseeds` skipped it -- so B0 enters at n=90 on
+nine seeds, and every paired test runs on the named intersection.
+(3) **`B4_mpnn` (plain ProteinMPNN) has no refolded chemistry anywhere.**
+`a5_b4.parquet` scores it on FASPR-repacked DESIGN backbones, and amendment
+51 established that chemistry does not survive folding unchanged. Plain MPNN
+therefore cannot enter the refolded frontier and the design-backbone number
+was NOT substituted for it.
+
+**61b. The break-even test resolves in B1's favour, but only for demanding
+targets.** Chemistry pass rate among usable proteins, B1 / B0, against the
+registered 1.74x bar (`apolar_pr`, natural anchor 28.0 A^2/res):
+
+| target | chem given usable, B0 | B1 | ratio | verdict |
+|---|---|---|---|---|
+| >=20 | 0.976 | 1.000 | 1.02 | does not pay |
+| >=22 | 0.807 | 1.000 | 1.24 | does not pay |
+| >=24 | 0.398 | 0.962 | **2.42** | PAYS |
+| >=26 | 0.181 | 0.698 | **3.86** | PAYS |
+| >=28 | 0.072 | 0.358 | **4.96** | PAYS |
+| >=30 | 0.012 | 0.075 | **6.26** | PAYS |
+
+The sign of the answer is a function of how demanding the target is, and
+that is the finding. Below 24 A^2/res B0 already satisfies the target in
+most usable proteins, so there is nothing for the knob to buy and the yield
+loss is pure cost. At and above 24 the knob clears the bar with margin.
+**This is not a threshold we chose: it is where the baseline saturates.**
+
+**61c. Absolute joint yield per unit compute, at the natural anchor.**
+Every generated sample, every failed sample and every refold is in the
+denominator; refold seconds are measured per protein from `a2.seconds`.
+
+| arm | n | usable | joint | joint/100 attempts | joint/refold-hour |
+|---|---|---|---|---|---|
+| B0 default | 90 | 83 | 6 | 6.7 | 7.35 |
+| **B1 eta_z=1.0** | 100 | 53 | **19** | **19.0** | **21.00** |
+| combined B1+MPNN | 30 | 30 | 2 | 6.7 | 9.99 |
+| selective repair | 30 | 26 | 11 | 36.7 | 45.49 |
+
+**B1 delivers 2.8x the usable-and-chemically-desirable proteins per
+generation attempt than default La-Proteina, and 2.9x per refold-hour,
+despite converting 92% usable yield into 53%.** The yield loss is real and
+is already paid for in these numbers.
+
+**61d. Paired seed-level, which is the test that matters.** Joint rate per
+seed, nine common seeds: mean paired difference **+0.133**, positive in
+**6/9** seeds, Wilcoxon signed-rank **p = 0.0346**, seed-level bootstrap
+**[+0.033, +0.222]**. Hierarchical (seed-then-protein) joint-rate intervals:
+B0 [0.011, 0.144], B1 [0.090, 0.300]. Per-seed joint counts out of 10 are
+reported as a matter of format (amendment 59d): B0 `0 0 1 - 1 2 1 0 0 1`,
+B1 `2 3 4 1 3 2 0 2 2 0`. **Two seeds (6 and 9) go the wrong way.** No
+per-protein bootstrap is quoted anywhere in this amendment.
+
+**61e. The combination arm is refuted as a solution, cleanly.** `mpnn_highnoise`
+recovers designability completely -- **30/30 usable** -- and destroys the
+chemistry: joint only **2/30**, a joint yield of 6.7 per 100, identical to
+default La-Proteina. MPNN's sequence choice is what suppresses exposed
+hydrophobicity, and it does so regardless of the backbone it is given. This
+is also the strongest available argument that **plain MPNN would not clear
+the bar either** -- but it is an inference from a different arm, so it is
+EXPLORATORY, not validated, and the direct experiment was not run.
+
+**61f. Selective repair is nominally the best arm and cannot be claimed.**
+36.7 joint per 100 and 45.5 per refold-hour, the highest of any arm. But it
+ran on seeds 0-2 only. Seed-matched against B1 on exactly those seeds, the
+per-seed joint counts are repair `3 2 6` against B1 `2 3 4` -- paired
+differences +1, -1, +2 at **n=3 seeds**. That is no power at all. Repair is
+**indistinguishable from B1** on the joint metric, and the headline 36.7
+number must never be quoted against B1's full-seed 19.0: on matched seeds
+B1 scores 30.0. This is the same seed confound that killed retractions 3 and
+7, caught before the claim was made rather than after.
+
+**61g. What is novel and what is not.** Ordinary sampling does NOT achieve
+the same practical yield for demanding chemistry: 6.7 against 19.0 joint per
+100 attempts, and 0.072 against 0.358 chemistry among usable, at the natural
+anchor. But for undemanding targets it does, and the two are equivalent
+below 24 A^2/res. The defensible claim is therefore narrow and conditional:
+**higher latent noise is a useful alternative sampling strategy specifically
+for chemically demanding design tasks, and is strictly wasteful otherwise.**
+It moves the frontier rather than sliding along it, because joint yield per
+unit compute -- the quantity that already contains the yield loss -- rises
+by 2.8x. It is not a general improvement to La-Proteina.
