@@ -322,3 +322,142 @@ MPNN on the patch metric. It does not match — it **overshoots** — and both
 shuffles already fail the V2' physical gate at 21/30, so they are rejected
 before designability is consulted. **Zero refolds spent on control 1**, and
 none requested. The 20-refold pilot allocation is free for other use.
+
+## 4. CONTROL 2 — does MPNN probability predict folding? **No, not usefully**
+
+`scripts/a4_mpnnprob.py`, `results/a4_mpnnprob.parquet` (+ `_pos`). 120
+proteins, zero refolds — MPNN conditional log p(s_i | rest of sequence,
+backbone) at 4.6 s/protein on backbones Agent 2 had already refolded.
+
+### P0a — confirmed in the uninformative form, REFUTED in the form that matters
+
+| set | sequence | n | mean log-prob | scTM | Spearman rho | p |
+|---|---|---|---|---|---|---|
+| `B0_default` | LD1 | 30 | -1.044 | 0.932 | **-0.067** | 0.72 |
+| `highnoise_global_1.0` | LD1 | 30 | -1.727 | 0.778 | +0.340 | 0.066 |
+| `B4_mpnn` | MPNN | 30 | -0.725 | 0.964 | **-0.151** | 0.43 |
+| `mpnn_highnoise` | MPNN | 30 | -0.759 | 0.958 | +0.226 | 0.23 |
+| **POOLED** | both | 120 | -1.064 | 0.908 | **+0.523** | **8.5e-10** |
+| POOLED, LD1 only | LD1 | 60 | -1.386 | 0.855 | +0.609 | 2.5e-07 |
+
+I registered "rho > 0.3, positive, significant". The **pooled** number
+(0.523, p = 8.5e-10) satisfies that and **is not the honest test.** Within
+every single comparable set the correlation is **not significant, and in two of
+the four it is negative.** The pooled correlation is entirely a *between-arm*
+effect: arms with better sequences have both higher log-prob and higher scTM,
+so aggregating across them manufactures a correlation that does not exist
+inside any of them.
+
+**So: MPNN probability does not predict folding among comparable proteins.**
+Scored against my own registration, this is a **refutation** — I take the
+within-arm rows as the result and the pooled row as an artifact of
+aggregation, and I am recording it that way rather than quoting the 0.523.
+
+This independently vindicates the coordinator's caution ("do not assume low
+MPNN probability means poor folding") and supplies a **second, independent**
+reason arm C was unsound, beyond Agent 5's refutation of its premise: even if
+there had been something worth preserving, MPNN probability could not have
+identified which positions to repair.
+
+### P0b — CONFIRMED, and it explains why resequencing works here
+
+| set | seq | nbr(all) | nbr(worst decile) | exposed frac (all) | exposed frac (worst) | rho(logp, nbr) | log-prob exposed | buried | gap |
+|---|---|---|---|---|---|---|---|---|---|
+| `B0_default` | LD1 | 16.48 | 15.81 | 0.577 | 0.613 | +0.350 | -1.205 | -0.824 | -0.380 |
+| `highnoise` | LD1 | 16.55 | 16.29 | 0.577 | 0.626 | +0.299 | **-1.988** | -1.372 | **-0.616** |
+| `B4_mpnn` | MPNN | 16.48 | 14.35 | 0.577 | 0.726 | +0.416 | -0.869 | -0.529 | -0.340 |
+| `mpnn_highnoise` | MPNN | 16.55 | 14.57 | 0.577 | 0.721 | +0.375 | -0.902 | -0.563 | -0.339 |
+
+The badly supported positions are **exposed**, in every arm: worst-decile
+neighbour count below the protein mean, rho(log-prob, burial) **+0.30 to
++0.42**, and exposed positions score 0.34-0.62 log units below buried ones.
+
+**This is the mechanism for the whole headline.** High-noise LD1 sequences are
+globally the worst supported (-1.727 against B0's -1.044) **and** carry by far
+the largest exposed-versus-buried penalty (**-0.616**). MPNN resequencing lifts
+support to -0.759 and flattens that penalty to -0.339. So the residues LD1 gets
+*most* wrong at high latent noise are precisely the **exposed** ones — the very
+residues selective repair was designed to protect. That is why there was
+nothing worth preserving, stated as a measured property of the sequences rather
+than inferred from an outcome.
+
+## 5. CONTROL 3 — is the patch gain PLACEMENT, or COUNT plus percolation?
+
+Not requested; I ran it because control 1 made it unavoidable. If a uniform
+shuffle reaches 17.5, the metric rewards *having more* exposed hydrophobics,
+so the headline gain needs decomposing. `scripts/a4_percolation.py`,
+`results/a4_percolation.parquet`.
+
+A **conditional randomisation** holding fixed, per protein: the backbone, the
+identity-free exposed set, and the **number** of exposed hydrophobics. Only
+placement is randomised (400 draws each).
+
+| parent | arm | exposed hyd | observed patch | count-matched null | null sd | z | percentile |
+|---|---|---|---|---|---|---|---|
+| high | LD1 | 21.90 | 7.667 | 6.256 | 2.143 | +0.61 | 65.0% |
+| high | MPNN | 24.50 | **10.367** | **8.131** | 2.756 | +0.98 | 72.0% |
+| B0 | LD1 | 10.77 | 3.967 | 2.923 | 0.999 | +1.08 | 70.4% |
+| B0 | MPNN | 17.73 | 6.833 | 5.128 | 1.782 | +1.15 | 75.7% |
+
+**The decomposition:**
+
+| parent | observed MPNN gain | gain from COUNT alone, random placement | share explained by count |
+|---|---|---|---|
+| high-noise | +2.700 (7.667 -> 10.367) | **+1.875** | **69.5%** |
+| B0 | +2.867 (3.967 -> 6.833) | **+2.204** | **76.9%** |
+
+**About 70-77% of MPNN's identity-free patch gain is reproduced by simply
+using more hydrophobic residues and scattering them at random.** MPNN raises
+the exposed-hydrophobic count 21.90 -> 24.50 on high-noise parents and 10.77
+-> 17.73 on B0 parents; single-linkage at 8 A then amplifies that into a
+larger "patch" because adding nodes to a fixed surface merges components. The
+rising fraction-in-largest-cluster across arms (34% LD1-high, 41% MPNN-high,
+48% uniform shuffle) is the percolation signature.
+
+Real sequences **do** cluster above their own count-matched null — MPNN-high
++2.236 (Wilcoxon p = 0.0037), LD1-high +1.411 (p = 0.029), MPNN-B0 +1.706
+(p = 0.00095), LD1-B0 +1.043 (p = 0.0015) — so genuine placement structure
+exists. But it is a 65th-76th-percentile effect and accounts for only **23-31%**
+of the headline gain, and **LD1's own sequences cluster above null too**, at a
+similar z. MPNN is not adding a qualitatively new kind of surface
+organisation; it is adding hydrophobics and clustering them slightly better.
+
+This is consistent with the protocol's established fact that "composition is
+solved by both methods; placement by neither" — and it **quantifies** it:
+placement contributes under a third of the patch-metric movement.
+
+## 6. VERDICT — the headline metric should not be the headline
+
+Three independent demonstrations, from three different directions, that
+identity-free `largest_patch_free` cannot carry this project's claim:
+
+1. **It is blind to a within-class shuffle.** `rand_class` scores
+   bit-identically to MPNN (max difference 0.000e+00) while clashing **15.2x**
+   more and failing V2' in 21/30 proteins against MPNN's 1/30.
+2. **It is maximised by randomness.** A uniform composition-matched shuffle
+   reaches 17.478 against nature's 11.100 — "189.4% of the gap closed".
+   Fraction-of-gap-closed is therefore the wrong summary at any baseline;
+   **|deviation from natural|** ranks the arms correctly (MPNN 0.733,
+   LD1 3.433, shuffle 6.378).
+3. **Most of its movement is composition, not placement.** 69.5-76.9% of
+   MPNN's gain is reproduced by a count-matched random placement.
+
+**What survives, and it is still a real result.** On high-noise backbones,
+MPNN resequencing is the only intervention tested that is simultaneously
+closest to natural surface chemistry (|dev| 0.733), lowest in predicted
+aggregation (SAP_max **0.465**, *below* the unredesigned parent's 0.590),
+clash-free at parent level (0.0086, 1/30 failing V2'), and designable
+(scTM_indexed 0.965). Every one of those four numbers is individually gameable
+by a shuffle; **the conjunction is not.** The claim must be stated as a
+conjunction, and the mechanism is specific and measured: MPNN chooses *which*
+residue packs at each position (control 1), and it repairs exactly the
+**exposed** positions LD1 gets most wrong at high latent noise (control 2).
+
+**Recommendation to Agent 7 (joint metric).** Controls 1 and 3 are exactly the
+"synthetic counterexamples designed to fool each candidate metric" the protocol
+asks for in section 6, except measured rather than synthetic. Any joint metric
+should be required to rank `rand_comp` and `rand_class` **below** `mpnn`
+despite their equal or higher patch_free. They are in
+`results/a4_resequence.parquet` with full physics columns. A metric that
+rewards "fraction of the gap to natural closed" will rank a random sequence
+first.
