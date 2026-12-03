@@ -373,9 +373,12 @@ headline metric does not count, however good it looks:**
 - V3 Rg/L^0.38 in **[1.90, 3.00]** (WIDENED — see amendment 5)
 - V4 mean RSA in [0.20, 0.45]
 - V5 n >= 24 proteins actually measured
-- **V6 (NEW, amendment 8) peptide bond C(i)-N(i+1): mean in [1.30, 1.36] A,
-  and >= 95% of bonds within 0.1 A of 1.329 A.** MANDATORY for any arm that
-  moves coordinates. V1-V4 had no covalent-geometry test at all, so an arm
+- **V6 peptide bond C(i)-N(i+1): mean in [1.30, 1.36] A over bonds BELOW a
+  2.0 A chain-break cut, and >= 95% of bonds within 0.1 A of 1.329 A.**
+  MANDATORY for any arm that moves coordinates. The break cut is Agent 5's fix
+  (amendment 13c): without it, V6 rejects four real crystals, where a single
+  chain-junction C-N distance of 5-8.8 A drags the mean while every actual
+  peptide bond is ideal. V1-V4 had no covalent-geometry test at all, so an arm
   could pass every gate while shredding the backbone — Agent 4's first
   projection did exactly that: excellent clash numbers with **69% of peptide
   bonds more than 0.1 A from ideal**, because constraining CA-CA alone leaves
@@ -667,6 +670,78 @@ So the practical claim is: **the suppression is recoverable by a one-line
 existing knob, the recovery survives co-designability filtering, and it costs
 0.142 of scTM.** Whether that trade is worth making is the Pareto question, and
 whether it beats the strongest existing baseline (B4/MPNN) is still open.
+
+### AMENDMENT 13 (Agent 5) — SAP, THE REAL COST, AND A CONFOUND
+
+**13a. AGGREGATION: no arm leaves the natural range.** SAP (Chennamsetty 2009)
+implemented and validated on 7 controls — exposed-position mutation to LEU/PHE
+raises it (+1.535/+1.485), to SER/ASP lowers it (-0.425/-0.748), FASPR on the
+native sequence moves it ~0 (-0.013). Two added controls mattered: **SAP is
+length-independent** over L=56-307 (rho +0.095, p=0.62), without which every
+cross-population row would have been confounded (our arms are L=128, crystals
+average 169); and the per-residue scale matches the published range.
+
+| arm | mean largest patch | SAP_max | natural range [0.143, 1.433] |
+|---|---|---|---|
+| B0 | 1.53 | 0.187 | inside |
+| high (eta_z 1.0) | 4.33 | **0.597** | inside, **below crystal** |
+| bb1.0/lat0.5 | 9.62 | 1.095 | inside (n=8, underpowered) |
+| crystal / AFDB | 5.53 / 8.67 | 0.667 / 0.928 | — |
+
+Not an insensitive metric: rho(largest patch, SAP_max) = **+0.701, p=6e-20**.
+The recovery fits because the natural range is genuinely wide. **Two limits that
+must not be softened:** the bb1.0 CIs cross the ceiling at n=8, and "inside the
+natural range" is **not** "optimal for a therapeutic" — Ovo's rho=0.58 is on
+clinical mAbs *selected* for developability, so its antibody argument is
+**narrowed, not refuted.**
+
+**13b. THE REAL COST IS YIELD, AND IT BELONGS IN THE ABSTRACT.** The patch
+recovery survives filtering unchanged (+2.800 [+1.967, +3.634] unfiltered,
++3.280 [+2.033, +4.538] co-designable), but **co-designability falls
+86.7% -> 48.3%**. That is a stronger practical objection than either the patch
+or the SAP numbers: the honest headline cost of the knob is that **the yield of
+usable designs nearly halves**, not that mean scTM drops 0.142. Report it that
+way.
+
+**13c. THE PATCH METRIC IS CONFOUNDED BY COMPACTNESS — Rg IS NOW MANDATORY
+BESIDE IT.** rho(Rg, largest patch) = **+0.711** across 60 natural proteins, at
+5.67 patch residues per unit Rg — **a confound larger than the effect under
+study.** Adjusted for it: the deficit is **not** an artifact (B0 sits
+**-3.22 [-3.65, -2.74]** below the natural trend at its own Rg); **latent noise
+reaches the natural trend WITHOUT decompacting**; but **backbone noise inflates
+the metric through geometry** — bb1.0/lat0.1 is the *worst* arm in the table
+despite being the most expanded. **Anyone quoting a bb* arm's patch numbers
+must print Rg beside them.** This also sharpens why the latent-only axis is our
+defensible one: it is both outside La-Proteina's Table 1 and the route that
+does not cheat via expansion. Note my V3 widening (amendment 5a) is what admits
+these arms at all.
+
+**13d. MY GATES ARE THE WEAK POINT: VALIDATE ALL OF THEM AGAINST REAL PROTEINS.**
+**Two of six gates have now failed against the natural population** — V3
+rejected AFDB (amendment 5a), V6 rejects four real crystals (fixed above). Both
+were mine, and both failed the same way: calibrated against generated output
+rather than against real structures. **V1, V2 and V4 must now be checked the
+same way**, by running them over the crystal and AFDB populations and reporting
+what fraction of real proteins each rejects. A gate that fails real proteins is
+not conservative, it is wrong, and it silently biases against exactly the arms
+that move toward nature.
+
+**13e. The 15 ms CA operator is NOT a general refiner.** It beats FASPR on
+clashes (-87% vs -75%) but **cannot change an internal bond angle** (10.91 deg
+unchanged, vs FASPR's 4.23) and costs **-21.6% of H-bonds** against FASPR's
+-4.7%. Mechanism measured: its 3.4 A clearance threshold sits **above** a
+hydrogen bond's 2.8-3.2 A, so **92.7% of H-bonded pairs are targeted and 15.1%
+broken.** This **corrects Agent 4's prediction** that the operator cannot cause
+such losses — that conflated intra-residue geometry with inter-residue
+contacts. On real crystals it makes clashes **+382% worse**: it is safe only
+where close contacts are genuine errors, i.e. not as a refiner.
+
+**13f. The Rosetta correction is enforced in code, not just in prose.** The B0
+gap is now printed decomposed into noise and paired-refinement terms:
+**Rosetta's refinement contributes +5.6% of the gap, indistinguishable from
+zero.** Two independent confirmations of fragility: re-seeding the packer alone
+moves P(>=6) by one protein in ten, and seeded Rosetta gives **8/30** rather
+than the original 9/30.
 
 ## 7. Known pitfalls, paid for already
 
