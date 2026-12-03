@@ -73,7 +73,8 @@ from openfold.np import residue_constants as rc             # noqa: E402
 RES = HERE.parent / "results"
 ONE = {v: k for k, v in THREE_TO_ONE.items()}
 OUT = RES / "a5_canonical.parquet"
-CANON = (0, 1, 2)
+CANON = (0, 1, 2)          # canonical draws; 3+ are Agent 3's scaled bank
+ALL_SEEDS = True           # span every seed with a prediction, not one replacement
 L_TARGET, NB = 128.0, 4000
 TAG = re.compile(r"^s(\d+)_(\d+)(?:_m(\d+))?$")
 STATS = ["apolar_pr", "hpatch_sc_frac", "wsurf_ratio", "wexp_per_res",
@@ -105,10 +106,11 @@ def score():
         use = []
         for t in tags:
             m = TAG.match(t)
-            if m and int(m.group(1)) in CANON:
+            if m and (ALL_SEEDS or int(m.group(1)) in CANON):
                 use.append(t)
-        print(f"{fn}: {len(tags)} tags, {len(use)} on canonical seeds "
-              f"{CANON}", flush=True)
+        sds = sorted({int(TAG.match(t).group(1)) for t in use})
+        print(f"{fn}: {len(tags)} tags, {len(use)} used, seeds {sds}",
+              flush=True)
         if not use:
             skipped.append((arm, f"no canonical seeds (has "
                                  f"{sorted({t.split('_')[0] for t in tags})})"))
@@ -140,7 +142,9 @@ def score():
                 # Agent 4's per_res_C+S: exposed apolar area per residue
                 r["apolar_pr"] = r.get("hpatch_total", np.nan) / max(len(aa), 1)
                 r.update(side=lab, seed=seed, idx=idx, tag=t, arm=arm,
-                         run="canonical",
+                         run="allseeds",
+                         seed_class=("canonical" if seed in CANON
+                                     else "scaled"),
                          plddt=float(np.mean(d[f"{t}|plddt"]))
                          if f"{t}|plddt" in d else np.nan)
                 rows.append(r)
@@ -271,10 +275,84 @@ def conditioning(df):
     return usable
 
 
+
+def mechanism(df, rng, usable):
+    """(b) Is the inflation uniform across seeds, or does it track COMPACTNESS?
+
+    If it tracks Rg, the mechanism is "expanded backbones fold worse", which is
+    a different and more interesting finding than "the knob's patches inflate"
+    -- and it partially exonerates the knob by relocating the cause. Agent 3
+    independently found seed 3 to be the most expanded draw of ten at
+    eta_z=0.1 and second most at eta_z=1.0, about +1 sd in BOTH arms at once,
+    which already explains its 3/10 usable and pLDDT 62.5 without reference to
+    any arm.
+    """
+    from scipy.stats import spearmanr
+    print(f"\n{'=' * 96}\n(b) IS THE INFLATION UNIFORM, OR DOES IT TRACK "
+          f"COMPACTNESS?\n{'=' * 96}")
+    d = df[df.side == "design"][["arm", "seed", "idx", "rg", "apolar_pr",
+                                 "largest_patch_h6", "sap_max"]]
+    r = df[df.side == "refold"][["arm", "seed", "idx", "apolar_pr",
+                                 "largest_patch_h6", "sap_max", "plddt"]]
+    m = d.merge(r, on=["arm", "seed", "idx"], suffixes=("_d", "_r"))
+    if m.empty:
+        print("  nothing paired")
+        return
+    m["d_apolar"] = m.apolar_pr_r - m.apolar_pr_d
+    m["d_patch"] = m.largest_patch_h6_r - m.largest_patch_h6_d
+    m["d_sap"] = m.sap_max_r - m.sap_max_d
+
+    print("\n  PER-PROTEIN, pooled over arms and seeds "
+          f"(n={len(m)}): does a more EXPANDED design backbone inflate more?")
+    for col, lab in (("d_apolar", "apolar inflation"),
+                     ("d_patch", "patch inflation"),
+                     ("d_sap", "SAP inflation")):
+        rho, pv = spearmanr(m.rg, m[col])
+        print(f"    rho(design Rg, {lab:18s}) = {rho:+.3f}  p={pv:.4f}"
+              + ("   <- tracks compactness" if pv < 0.05 else ""))
+    rho, pv = spearmanr(m.rg, m.plddt)
+    print(f"    rho(design Rg, pLDDT            ) = {rho:+.3f}  p={pv:.4f}"
+          + ("   <- expanded backbones fold worse" if pv < 0.05 else ""))
+
+    print("\n  PER SEED: mean design Rg against mean inflation and pLDDT")
+    print(f"    {'arm':20s} {'seed':>5s} {'cls':>9s} {'n':>3s} "
+          f"{'design Rg':>9s} {'d apolar':>9s} {'d patch':>8s} {'pLDDT':>7s}")
+    rows = []
+    for (arm, sd), g in m.groupby(["arm", "seed"]):
+        cls = "canonical" if sd in CANON else "scaled"
+        print(f"    {arm:20s} {sd:5d} {cls:>9s} {len(g):3d} "
+              f"{g.rg.mean():9.3f} {g.d_apolar.mean():+9.3f} "
+              f"{g.d_patch.mean():+8.2f} {g.plddt.mean():7.1f}")
+        rows.append((arm, sd, g.rg.mean(), g.d_apolar.mean(),
+                     g.d_patch.mean(), g.plddt.mean()))
+    if len(rows) >= 4:
+        S = pd.DataFrame(rows, columns=["arm", "seed", "rg", "da", "dp", "pl"])
+        for col, lab in (("da", "mean apolar inflation"),
+                         ("dp", "mean patch inflation"),
+                         ("pl", "mean pLDDT")):
+            rho, pv = spearmanr(S.rg, S[col])
+            print(f"    SEED-LEVEL rho(mean design Rg, {lab:22s}) = "
+                  f"{rho:+.3f}  p={pv:.4f}  (n={len(S)} arm-seeds)")
+
+    print("\n  USABLE-ONLY, same question: does the compactness link survive")
+    print("  conditioning on foldability, or was it the failures all along?")
+    keep = []
+    for _, q in m.iterrows():
+        k = usable.get(q.arm)
+        keep.append(k is None or (int(q.seed), int(q.idx)) in k)
+    mu = m[np.array(keep)]
+    if len(mu) > 5:
+        for col, lab in (("d_apolar", "apolar inflation"),
+                         ("d_patch", "patch inflation")):
+            rho, pv = spearmanr(mu.rg, mu[col])
+            print(f"    usable-only rho(design Rg, {lab:18s}) = {rho:+.3f}  "
+                  f"p={pv:.4f}   n={len(mu)}")
+
+
 def main():
     rng = np.random.default_rng(0)
     df = score() if "--report-only" not in sys.argv else pd.read_parquet(OUT)
-    df = df[df.run == "canonical"] if "run" in df else df
+    df = df[df.run == "allseeds"] if "run" in df else df
     if df.empty:
         print("nothing scored")
         return
@@ -282,6 +360,7 @@ def main():
     anchored(df, rng)
     usable = conditioning(df)
     deltas(df, rng, usable, label=", USABLE-ONLY subset (U1 and U2)")
+    mechanism(df, rng, usable)
     print(f"\n{'=' * 96}")
     print("(d) B1's low scTM and its patch inflation are ONE mechanism from")
     print("    opposite ends: the folded structure disagrees with the designed")

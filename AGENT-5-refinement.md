@@ -32,15 +32,14 @@ patch, on weighted exposed hydrophobicity and on SAP, because it genuinely HAS
 more exposed hydrophobicity. So exposed hydrophobic surface is not a quality
 metric in ANY formulation and must always be read CONDITIONAL ON FOLDING.
 (b) My "gain is in contiguity not enrichment" caveat was BACKWARDS -- both
-contiguity metrics are n.s., both amount metrics are significant. (c) **SECTION 3.22 QUALIFIES WHAT FOLLOWS: the knob's chemistry does not
-survive folding.** B1 is the only arm whose chemistry changes significantly
-between the intended backbone and the ESMFold prediction -- largest_patch_h6
-+4.30 SIG (4.60 to 8.90), SAP +0.238 SIG, hpatch fraction +0.027 SIG
-overshooting crystal, Rg +0.075 SIG -- all in the permuted-null direction,
-i.e. LOSS of suppression. rep_hyd6 and mpnn_highnoise are stable to within
-noise. So the knob's advantage below holds on the INPUT structure and is partly
-an artifact of scoring it; the redesigned arms' smaller advantage is real in
-the OUTPUT. Read (c) with that attached. **The
+contiguity metrics are n.s., both amount metrics are significant. (c) **SECTION 3.24 SETTLES THE SURVIVAL QUESTION IN THE KNOB'S FAVOUR.** My
+earlier qualification here -- that the knob's chemistry does not survive
+folding -- was wrong and is withdrawn. Conditioned on folding, every arm's
+chemistry survives to within noise, the knob's included; the raw inflation was
+an artifact of conditioning on having a prediction, and its size across arms
+reads out failure rate (48% usable -> +3.575, 88% -> +1.089, 97% -> -0.355).
+The knob's problem is YIELD, not fidelity, so what follows holds on the folded
+structure too for the half of the arm that folds. **The
 noise knob ALONE exceeds the combination on three of five weighted metrics,
 significantly at both sequence draws** -- strict-set patch +1.13 and +1.07,
 weighted exposed/res +0.013 and +0.018, weighted enrichment +0.053 and +0.076;
@@ -2065,7 +2064,16 @@ a usable screen, not a hidden risk.
 
 #### THE KNOB ALONE FAILS THIS TEST — DIRECTION ONLY. THE MAGNITUDE BELOW IS RETRACTED.
 
-**SECTION 3.23 SUPERSEDES THIS SUBSECTION'S INTERPRETATION.** On canonical
+**SECTION 3.24 WITHDRAWS THIS SUBSECTION ENTIRELY, DIRECTION INCLUDED.** On
+all seeds, B1's raw inflation is significant and seed-consistent (apolar
++3.575, present on canonical seed 0 at +2.379) -- and becomes n.s. on every
+statistic once conditioned on U1 & U2 (+0.351). B0 does the same (+1.089 ->
+-0.083). Raw inflation tracks an arm's FAILURE RATE, not its chemistry, and
+among proteins that fold the knob's chemistry survives folding as well as any
+redesigned arm's. Compactness is refuted as the mechanism (rho -0.015,
+p = 0.885). The knob's problem is yield, not fidelity.
+
+**SECTION 3.23 ALSO SUPERSEDES THIS SUBSECTION'S INTERPRETATION.** On canonical
 seeds, B0 -- an arm with no noise knob at all -- also inflates significantly,
 and its entire inflation disappears when the four designability failures are
 excluded (apolar +1.089 SIG over all 30 refolded, -0.083 ns over the usable
@@ -2236,6 +2244,110 @@ My cross-validation note: this `apolar_pr` is Agent 4's `per_res_C+S`
 reimplemented independently, and the two agree on shared crystals to 0.1–0.3%
 (11OS C+S 3080.6 vs 3071.65; sidechain 2761.6 vs 2757.67), so the columns are
 comparable across our two scripts.
+
+### 3.24 ALL SEEDS: the knob is exonerated. Inflation is a foldability artifact in every arm, and compactness is not the mechanism.
+
+All seeds with a prediction (0–4 across four arms, 334 rows), per seed and
+pooled. **This retracts my section 3.22 claim in full — not only its
+magnitude, which I withdrew in 3.23, but its direction.**
+
+#### The result: raw inflation is real in every arm, and vanishes everywhere under conditioning
+
+| arm | usable / refolded | `apolar_pr` ALL refolded | `apolar_pr` USABLE ONLY |
+|---|---|---|---|
+| **B1 noise** | **11 / 23 (48%)** | **+3.575 [+1.911, +5.347] SIG** | **+0.351 [−0.175, +0.882] ns** |
+| B0 default | 30 / 34 (88%) | **+1.089 [+0.049, +2.574] SIG** | **−0.083 [−0.292, +0.115] ns** |
+| `mpnn_highnoise` | 29 / 30 (97%) | −0.355 ns | −0.572 SIG (a *decrease*) |
+| `rep_hyd6` | 10 / 10 | −0.186 ns | −0.186 ns |
+
+B1's full set is significant on five statistics — `apolar_pr` +3.575,
+`hpatch_sc_frac` +0.022, `wexp_per_res` +0.015, `largest_patch_h6` +2.130,
+`sap_max` +0.207, `rg` +0.049 — and **consistent across all three of its seeds**
+(apolar +2.379 / +4.870 / +3.245), so this is not seed 3. **Conditioned on
+U1 & U2, every one of those becomes n.s.**: +0.351, +0.004, +0.000, +0.364,
++0.044, +0.007.
+
+**The pattern across arms is the whole finding. Raw inflation tracks the arm's
+FAILURE RATE, not its chemistry:**
+
+| usable fraction | 48% (B1) | 88% (B0) | 97% (mpnn) | 100% (rep_hyd6) |
+|---|---|---|---|---|
+| raw apolar inflation | **+3.575** | **+1.089** | −0.355 | −0.186 |
+| conditioned | **+0.351 ns** | **−0.083 ns** | −0.572 | −0.186 |
+
+**Among proteins that actually fold, B1's chemistry survives folding as well as
+any redesigned arm's.** The knob's chemistry is *not* an artifact of scoring the
+input. What looked like an arm property was the arm's failure tail, and B1 has
+the largest tail because it has the lowest yield.
+
+#### This is the double-counting warning realised quantitatively
+
+Section 3.23 argued from B0 that B1's inflation was probably its low scTM
+re-expressed. **It is, measurably.** B1's refolded population is 48% usable, so
+scoring "proteins with a prediction" scores a population half-composed of
+near-failures. The inflation and the low scTM are not two findings; they are
+one failure counted twice. **Reporting both as evidence against the knob would
+have overstated the case against it exactly as the retracted headline
+overstated the case for it** — and I had done so.
+
+#### (b) Compactness is NOT the mechanism — the hypothesis is refuted
+
+The proposal was that inflation tracks Rg, which would relocate the cause to
+"expanded backbones fold worse" and partially exonerate the knob. **It does not
+hold.** Per protein, pooled over arms and seeds (n=97):
+
+| | Spearman rho | p |
+|---|---|---|
+| design Rg vs apolar inflation | **−0.015** | 0.885 |
+| design Rg vs patch inflation | +0.064 | 0.531 |
+| design Rg vs SAP inflation | −0.118 | 0.251 |
+| design Rg vs pLDDT | −0.178 | 0.081 |
+
+Seed-level (n=11 arm-seeds) is also null: rho +0.064 (p=0.85) for apolar,
++0.395 (p=0.23) for patch, +0.028 (p=0.94) for pLDDT. Usable-only is null:
+−0.030 and +0.028. **No compactness link at any level of aggregation.**
+
+The one hint in the right direction is rho(Rg, pLDDT) = −0.178, p = 0.081 —
+expanded backbones do fold slightly worse — but it is not significant and it
+does not transmit to inflation. So the mechanism is simpler and less
+interesting than the Rg story: **proteins that fail to fold have different
+chemistry from what was designed, because the structure returned is not the
+structure scored.** No geometric explanation is needed.
+
+Seed 3 remains the worst draw on every count (B1 apolar +4.870, pLDDT 62.5,
+design Rg 2.151), consistent with Agent 3's geometry finding — but since the
+effect is present on canonical seed 0 too (+2.379, pLDDT 73.2 against B0's
+83.9 on that same seed) and disappears under conditioning in every arm, **seed
+3 was an aggravating draw, not the cause.**
+
+#### What this does to the rest of my work
+
+**Section 3.22's "the knob alone fails this test" is withdrawn entirely.** The
+honest version:
+
+> Measured on proteins that fold, every arm's exposed-hydrophobic chemistry
+> survives folding to within noise, including the knob's. Raw design→refold
+> inflation is an artifact of conditioning on having a prediction, and its
+> size across arms is a readout of failure rate, not of chemistry. The knob's
+> problem is **yield** (48% usable), not **fidelity**.
+
+That **restores** sections 3.18 and 3.21 for the population they apply to: the
+knob alone does reach natural weighted chemistry, and that chemistry is real in
+the folded structure — for the roughly half of the arm that folds. The
+qualification I added to the 3.18 summary box on the strength of 3.22 is
+therefore wrong and is corrected there.
+
+**And `rep_hyd6` is untouched by all of this.** It is 10/10 usable, so there is
+no failure tail to condition away; its protected positions survive folding
+(fraction still exposed 0.862, distance correlation 0.967, cluster Jaccard
+0.900) and its whole-structure chemistry does not move. The project's leading
+positive claim stands, with the n=10 anchor caveat from 3.23.
+
+**Validity is not seed-dependent**, per the coordinator: every seed, arm and
+stage passes all gates 10/10, with zero clashes, CA–CA stable to 0.003 Å and
+peptide bond to 0.002 Å. Nothing here touches the gates or the null results
+built on them — the seed sensitivity is specific to geometry, and as shown
+above geometry does not even explain the inflation.
 
 ## 4. The verdict asked for
 
