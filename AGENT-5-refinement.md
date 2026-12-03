@@ -26,9 +26,15 @@ metric and closes **73.6%** of the gap to natural against MPNN's **40.1%**, so
 at once, so **B0 is Pareto-dominated and must stop being the baseline** — our
 method's target is the 40% MPNN already closes, not 0%. And neither method gets
 close to natural: the best figure anywhere is 38.2% of the identity-free patch
-gap.
+gap. The sharpest thing to fall out of it: **both methods fully fix
+hydrophobic composition** (to +2.5% and +4.4% of the natural mean, from B0's
+−14.8%) and **neither fixes placement** (composition-normalised, MPNN −29.6%,
+noise −13.1%). The residual deficit is *where* the hydrophobics sit, not how
+many there are — so a method that only rebalances composition cannot close it,
+which is exactly what MPNN is, and why the best available sequence model closes
+less of the placement gap than a noise knob does.
 
-**Second: the SAP question, and it is favourable:
+**Second: the SAP question, and it is favourable:**
 
 > **No arm that recovers exposed hydrophobic patches leaves the natural SAP
 > range.** The canonical high-noise arm nearly triples mean largest patch
