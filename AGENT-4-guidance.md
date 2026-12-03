@@ -406,6 +406,85 @@ inferred.
 
 ---
 
+## 3b. Side-chain PLACEMENT — pre-registration (written before the run)
+
+Agent 6 (protocol 9b, commit e6ae738) finds that ~60% of the surface deficit
+is side-chain **placement**, not identity: LD1's polar residues reach RSA >
+0.5 at 0.542 (crystal 0.524) while its hydrophobics reach only 0.193 (crystal
+0.386). The hydrophobics LD1 does place are turned into burial. FASPR (+0.002)
+and PyRosetta (-0.010) barely move `surf_ratio`, and Ca projection changes
+0/100 identities and essentially no diversity, so nothing in the benchmark
+currently touches this dominant share.
+
+### My judgement: the saturation argument does NOT cover placement
+
+Asked whether GATE 1x already settles this, my answer is no, and the reasoning
+is specific rather than hopeful:
+
+* Saturation is a property of **`logit_linear`**, a 20-way classifier whose
+  top-1 margin is ~16 logits. Placement is produced by **`struct_linear`**, a
+  linear regression head onto 37x3 coordinates, with no saturating
+  nonlinearity anywhere in it. There is no mechanism that would make the
+  coordinate channel flat.
+* The coordinate gradient was already measured **large** (norm 7.8e3) and
+  **exact** (cos sim 1.000000 against finite differences). That is the
+  opposite of the identity channel's norm-9e-6, objective-change-exactly-zero
+  behaviour.
+* GATE 3 is already a positive existence proof for the channel: a pure
+  coordinate objective (steric repulsion) at alpha_z = 1e-3 moved decoded
+  geometry enough to cut clashes 85%, passed V1-V4, and — unlike Ca
+  projection — the change **persisted to the final sample**. Guidance on `z`
+  is not undone by the flow in the way a correction on `bb_ca` is.
+
+A structural guarantee falls out that is worth stating, because it is unusual
+among the interventions tried on this branch: **`d(CA)/dz` is identically
+zero**, so guiding `local_latents` alone leaves every Ca position *exactly*
+unchanged. Gates **V1** (CA-CA) and **V3** (Rg, computed from Ca) are
+satisfied **by construction**. The gates genuinely at risk are V2 (clashes),
+V4 (mean RSA) and the new V6 (peptide bond), since N, C and the side chains
+are all decoder outputs.
+
+### The objective
+
+`PhysicalObjective(w_place=...)`. For each residue, the side-chain centroid
+(differentiable in `z`); a smooth count `nb` of **other** residues' heavy
+atoms within 6.0 A of it; and a penalty `softplus(nb - n_target)` applied only
+at residues whose identity is hydrophobic (identity detached, as always).
+Softplus, not a linear count, so residues already exposed contribute **no
+gradient** — the term cannot win by inflating the protein.
+
+### The decisive cheap experiment, chosen over a sweep
+
+Post-hoc gradient descent on the latent of a finished sample, no flow model at
+all (~0.3 s/iteration). This asks whether the decoder's reachable output set
+even **contains** exposed hydrophobic rotamers for a backbone LD1 already
+produced. If descent cannot move `surf_ratio` with the latent completely free,
+no in-loop schedule can, because in-loop guidance is strictly more
+constrained. Only if this moves do we spend on an in-loop arm.
+
+### Pre-registered predictions
+
+* **P1** Descent **will** move `surf_ratio` by more than FASPR/PyRosetta's
+  +-0.010, because the placement channel is unsaturated. Stated as a
+  prediction of success, so a null result counts against me.
+* **P2** The gain will come with a **proportional rise in exposed hydrophobic
+  SASA** — this project's own **aggregation proxy**. My expectation is that
+  the surf_ratio gain and the aggregation cost are largely *the same quantity
+  measured twice*, which is precisely the caveat the protocol requires be
+  tested rather than assumed benign. If so, "recovered the deficit" and
+  "raised aggregation risk" are not two findings but one.
+* **P3** V1 and V3 hold **exactly** (zero Ca movement). V6 and V2 are the
+  gates at risk.
+* **P4** Identity changes will be near zero at the latent displacements
+  needed, consistent with GATE 1y, so any `surf_ratio` gain here is
+  attributable to placement and not to composition. This is the control that
+  makes the result interpretable.
+
+All comparisons are against the **matched control**: the same samples, same
+seed, zero descent steps — never against B0.
+
+---
+
 ## 4. Novelty status (coordinator's instruction, recorded here)
 
 Gradient guidance as specified in my original brief is **already published**:

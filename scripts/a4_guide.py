@@ -145,11 +145,13 @@ class PhysicalObjective:
              because the logits are saturated and it is expected to be weak.
     """
 
-    def __init__(self, w_rep=1.0, w_hyd=0.0, w_mar=0.0, d0=3.4,
-                 r_hyd=8.0, n_bury=18.0, bury_tau=4.0):
-        self.w = dict(rep=w_rep, hyd=w_hyd, mar=w_mar)
+    def __init__(self, w_rep=1.0, w_hyd=0.0, w_mar=0.0, w_place=0.0, d0=3.4,
+                 r_hyd=8.0, n_bury=18.0, bury_tau=4.0, r_pack=6.0,
+                 pack_tau=1.0, n_target=12.0):
+        self.w = dict(rep=w_rep, hyd=w_hyd, mar=w_mar, place=w_place)
         self.d0, self.r_hyd = d0, r_hyd
         self.n_bury, self.bury_tau = n_bury, bury_tau
+        self.r_pack, self.pack_tau, self.n_target = r_pack, pack_tau, n_target
 
     def __call__(self, coords_ang, logits, atom_mask):
         """coords (B,L,37,3) A; logits (B,L,20); atom_mask (B,L,37) bool."""
@@ -201,6 +203,54 @@ class PhysicalObjective:
             e = -((mh - mp) * expo.detach()).sum() / L / B
             terms["mar"] = float(e)
             E = E + self.w["mar"] * e
+
+        if self.w["place"]:
+            # SIDE-CHAIN PLACEMENT. Agent 6 (protocol 9b) finds ~60% of the
+            # surface deficit is placement, not identity: LD1's polar residues
+            # reach RSA > 0.5 at 0.542 (crystal 0.524) but its hydrophobics
+            # only at 0.193 (crystal 0.386). The hydrophobics it does place
+            # are turned INTO burial.
+            #
+            # This term is the one part of the objective the saturation
+            # argument does NOT cover. Identity comes from `logit_linear`, a
+            # 20-way classifier saturated by ~16 logits. Placement comes from
+            # `struct_linear`, a linear regression head onto 37x3 coordinates
+            # with no saturating nonlinearity at all -- and its gradient was
+            # already measured large (norm 7.8e3) and exact (cos sim 1.000000
+            # against finite differences).
+            #
+            # Burial surrogate: a smooth count of OTHER residues' heavy atoms
+            # within `r_pack` of a residue's side-chain centroid. Penalised
+            # with a softplus above `n_target`, so residues that are already
+            # exposed contribute no gradient and the term cannot inflate the
+            # protein to win. Identity enters detached, as always.
+            aa_p = logits.detach().argmax(-1)
+            hyd_p = HYD_MASK.to(aa_p.device)[aa_p].float()
+            sc_idx = torch.tensor(SIDECHAIN, device=coords_ang.device)
+            scm = am[..., sc_idx].float()
+            nsc = scm.sum(-1, keepdim=True)
+            cen = ((coords_ang[..., sc_idx, :] * scm[..., None]).sum(-2)
+                   / nsc.clamp(min=1.0))
+            cen = torch.where(nsc > 0, cen, coords_ang[..., iCA, :])
+            e = coords_ang.new_zeros(())
+            nb_all = []
+            for b in range(B):
+                m = am[b]
+                pts = coords_ang[b][m]
+                ri = torch.arange(L, device=m.device).repeat_interleave(m.sum(1))
+                d = torch.cdist(cen[b], pts)
+                w = torch.sigmoid((self.r_pack - d) / self.pack_tau)
+                own = (torch.arange(L, device=m.device)[:, None]
+                       - ri[None]).abs() <= 1
+                nb = (w * ~own).sum(-1)
+                nb_all.append(nb.detach())
+                h = hyd_p[b]
+                e = e + ((torch.nn.functional.softplus(nb - self.n_target) * h)
+                         .sum() / h.sum().clamp(min=1.0)) / B
+            terms["place"] = float(e)
+            terms["nb_hyd_med"] = float(torch.cat(
+                [n[hyd_p[b] > 0] for b, n in enumerate(nb_all)]).median())
+            E = E + self.w["place"] * e
 
         return E, terms
 
