@@ -159,6 +159,52 @@ and U5 in the frozen criterion are then pulling against each other, which the
 coordinator needs to know before n≈95 is spent. I flag this as the single
 highest-risk item in tonight's result.
 
+### The most dangerous competitor, and it is not the one I was sent to find
+
+**Reidenbach et al., "Consistent Synthetic Sequences Unlock Structural
+Diversity in Fully Atomistic De Novo Protein Design", arXiv:2512.01976**
+(<https://arxiv.org/html/2512.01976>). I had read this earlier only for
+whether it reports surface metrics. Read for *method*, it is a direct
+competing solution to the exact problem our arm exists to solve.
+
+What they do: for each AFDB cluster representative they generate four
+ProteinMPNN sequences, refold, keep the one with lowest CA-RMSD to the
+original structure, and **retrain the generator on those pairs** (dataset
+`D_SYN`). They retrain **La-Proteina itself** on it, alongside their own
+Proteina-Atomistica. Their claim is that the resulting models **"remove the
+need for ProteinMPNN re-design afterward."**
+
+So the diagnosis underlying our arm — *La-Proteina's own sequence is the weak
+component, and ProteinMPNN's is better* — is not just known (SeedProteo,
+Table 1); **it has already been acted on, at training time, by a paper whose
+entire contribution is fixing it.** Ours is the inference-time version of
+their fix, on the un-retrained model.
+
+That is a real contribution gap but a narrow one, and a reviewer will ask the
+obvious question. **Our answer has to be:** (a) ours is training-free and
+needs no AFDB-scale retraining, which is the standard and defensible claim for
+an inference-time method against a data-curation method; and (b) more
+importantly, **their fix does not address what we measure.** They still use
+*low-temperature* sampling — the paper says *"Using multimodal low temperature
+sampling, both Proteina-Atomistica and La-Proteina leverage the known
+trade-off"* — and their metrics are CODES-AA, DES-M1, DIV-AA, novelty vs
+PDB/AFDB, secondary-structure content and side-chain geometric accuracy.
+**No surface, SASA, hydrophobicity or aggregation metric anywhere.** Their
+Figure 6 compares amino-acid frequencies between datasets, which is bulk
+composition, not burial-stratified composition.
+
+Note also that sentence's wording: *"the known trade-off"*. In the
+La-Proteina lineage specifically, the noise/temperature-versus-diversity trade
+is written down as already known. That is a third independent confirmation
+that item 1 has no method novelty.
+
+**Action for the coordinator:** this paper must be in the related-work section
+and must be answered directly, not cited in passing. It is also worth checking
+whether their `D_SYN` La-Proteina checkpoint is public — if it is, the correct
+baseline for our arm is **their retrained model at default noise**, not stock
+La-Proteina, and B4 as currently defined would be beating a model that has
+already been superseded on precisely this axis.
+
 ### What actually survives, and it is narrow
 
 1. **The diversity axis.** Every noise-vs-designability result above measures
