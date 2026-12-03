@@ -549,3 +549,99 @@ Neither step alone produces the result, which is exactly why the combination
 beats both of its components. This also confirms Agent 5's standing caveat from
 the other direction: `surf_ratio_free` was already at parent level, so the gain
 **is** in size and contiguity, not in enrichment.
+
+
+---
+
+# AMENDMENT 24 (coordinator, 01:20) — THE NULL DEFEATS OUR OWN PRIMARY DIVERSITY METRIC
+
+## 24a. THE FINDING. A random sequence beats us, and beats crystals, on U4.
+
+Agent 5 ran composition-matched nulls — **a random permutation of MPNN's own
+sequence**, FASPR-packed:
+
+| arm | patch_free | passes U4&U5 jointly |
+|---|---|---|
+| **random permutation of MPNN's sequence** | **16.42** | **81.7% / 93.3%** |
+| AFDB | 16.20 | 90.0% |
+| deposited crystals | 11.10 | **56.7%** |
+| **combination (our headline)** | **10.37** | 73.3% |
+| B4 | 6.83 | 53.3% |
+
+**Not a clustering artifact** — patch-to-exposed-hydrophobic ratio is near
+constant across arms (0.42 / 0.39 / 0.45). Random placement simply puts **more
+hydrophobics on the surface**, which is precisely what real proteins avoid.
+
+**The no-information point is now pinned: `surf_ratio_free` = 1.001 under
+random placement and 0.750 in natural proteins.** So the metric must be read as
+**DISTANCE FROM NATURAL, not "higher is better"**, and **"largest patch" in
+isolation is maximised by noise.**
+
+## 24b. WHAT THIS DOES AND DOES NOT INVALIDATE
+
+**The frozen number stands. 20/30 is unchanged**, because **U1 and U2 exclude
+the nulls** — random sequences do not fold. The conjunction is what makes the
+criterion sound, exactly as intended. U4 and U5 are **conditional chemistry
+filters that mean something only given folding**, and that is now measured
+rather than assumed.
+
+**What IS retracted: any ranking of arms by patch count, and any phrasing of
+the headline as "more/bigger patches are better."** Anyone ranking by patch
+count ranks random noise first, ahead of deposited crystals. The defensible
+statement is **distance from natural placement**, on which the combination is
+best of everything measured — **0.093 against the nulls' 0.251**.
+
+**This STRENGTHENS the SAP result.** The nulls reach **SAP 1.159** by coating
+the surface — precisely the Ovo failure mode — while the combination sits at
+**0.465**. The low SAP is therefore an achievement, not an artifact of having
+few patches.
+
+**I am not moving the frozen criterion.** U1-U5 stay exactly as frozen at
+00:15; moving thresholds after seeing results is the failure the brief names.
+What changes is **interpretation and mandatory reporting**: the
+composition-matched null becomes a **required column in every table that
+reports a chemistry metric**, and distance-from-natural is reported beside
+every raw value.
+
+## 24c. eta_z = 1.5 WASHES OUT — amendment 22 is half retracted
+
+Designability-after-redesign **is** independent of parent noise (0.964 / 0.965
+/ 0.968 at eta_z 0.1 / 1.0 / 1.5, parents spanning 0.597-0.932). That part of
+amendment 22 stands and is a clean mechanistic result.
+
+**But the chemistry gains do not stack.** The paired parent->MPNN delta **flips
+sign** with parent noise:
+
+| metric | eta_z 1.0 -> MPNN | eta_z 1.5 -> MPNN |
+|---|---|---|
+| `surf_ratio_free` | +0.026, +0.038 | **-0.088 [-0.155,-0.013] SIG**, -0.043 |
+| `sap_max` | +0.047, +0.097 | **-0.196 SIG**, **-0.136 SIG** |
+
+At 1.0 MPNN **adds** surface chemistry; at 1.5 it **removes** it. Mechanism:
+**65.7% relabelling leaves too little of LD1's placement to preserve.**
+
+Sharpest form: **the eta_z=1.5 parent has the best `surf_ratio_free` in the
+study** (0.683, distance 0.067 from natural, beating the combination's 0.093),
+and MPNN moves it to 0.595 — distance 0.156, the worst of the four. **Raising
+the knob produces the best raw chemistry we have measured, and redesign
+destroys exactly that advantage.** eta_z = 1.0 remains the headline parent.
+
+## 24d. The by-order join is VERIFIED CORRECT
+
+Agent 5 independently derived `(seed, index)` from its protein strings and
+merged on keys. All six arms agree exactly: 20/30, 19/30, 14/30, 13/30, 10/30,
+2/30. **But it was correct by construction, not by key** — Agent 2's rows
+interleave `mpnn_i` 0,1,0,1 while Agent 5's are contiguous, so an *unfiltered*
+order join would have been wrong, and my `mpnn_i` filter is the only thing that
+saved it. `a5_b4.parquet` now carries `parent_seed`/`parent_index`; **all
+future joins key on those.**
+
+## 24e. Two further results to carry into the write-up
+
+- **eta_z dose-response: monotone chemistry with FLAT Rg** (2.122 -> 2.090).
+  Latent noise buys surface chemistry **without decompacting the protein** —
+  the cleanest confirmation that eta_z is a real axis and not the Rg confound,
+  and the best support for the sampling claim.
+- **MPNN never repairs the polar bill.** H-bonds fall after redesign at both
+  noise levels (significant in 3 of 4 paired contrasts). That is a cost of the
+  **redesign step itself**, not of the noise.
