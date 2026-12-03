@@ -55,7 +55,12 @@ def main():
     ax.grid(alpha=.22, zorder=0)
     ax.text(.99, .015, "U3 (per-protein geometry) not yet applied — counts can only fall",
             transform=ax.transAxes, ha="right", fontsize=7.4, style="italic", color="#555")
-    fig.tight_layout(); fig.savefig("figures/fig1_frontier.png", dpi=200)
+    fig.text(0.5, 0.965, "SUPERSEDED — this figure shows the RETRACTED framing. "
+              "Kept as the record; see fig5_suppression.png.",
+              ha="center", fontsize=9.2, color="#b2182b", fontweight="bold",
+              bbox=dict(boxstyle="round,pad=0.35", fc="#fdeaea", ec="#b2182b", lw=1.0))
+    fig.tight_layout(rect=[0, 0, 1, 0.945])
+    fig.savefig("figures/fig1_frontier.png", dpi=200)
 
     # ---- Fig 2: usable rate with CIs ----
     order = gen.sort_values("usable")
@@ -82,7 +87,12 @@ def main():
     ax2.set_xlim(0, 1.05); ax2.grid(axis="x", alpha=.22)
     ax2.text(.99, -.30, "combination vs strongest baseline: Fisher p = 0.19 at n=30 — NOT significant",
              transform=ax2.transAxes, ha="right", fontsize=7.6, style="italic", color="#a00")
-    fig2.tight_layout(); fig2.savefig("figures/fig2_usable_yield.png", dpi=200)
+    fig2.text(0.5, 0.965, "SUPERSEDED — this figure shows the RETRACTED framing. "
+              "Kept as the record; see fig5_suppression.png.",
+              ha="center", fontsize=9.2, color="#b2182b", fontweight="bold",
+              bbox=dict(boxstyle="round,pad=0.35", fc="#fdeaea", ec="#b2182b", lw=1.0))
+    fig2.tight_layout(rect=[0, 0, 1, 0.945])
+    fig2.savefig("figures/fig2_usable_yield.png", dpi=200)
     print("wrote figures/fig1_frontier.png, figures/fig2_usable_yield.png")
 
 

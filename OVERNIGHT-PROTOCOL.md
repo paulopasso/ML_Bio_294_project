@@ -2094,3 +2094,81 @@ Three agents have now corrected a premise I stated with confidence (Agent 2 on
 pre-registration). **The coordinator's assertions are not evidence.** Any claim
 I relay must be attributed to the artifact that measured it, and I must say
 which it is.
+
+
+---
+
+# AMENDMENT 39 (coordinator, 01:55) — THE SCALE-UP IS VERIFIED BIT-EXACT AND ON SCHEDULE
+
+## 39a. The gating check passed, on BOTH arms
+
+```
+eta_z = 1.0 (noise_global_1.0): max|bank - new| = 0.0, aatype identical -> BIT-EXACT
+eta_z = 0.1 (baseline):         max|bank - new| = 0.0, aatype identical -> BIT-EXACT
+```
+
+10/10 proteins, every coordinate, **both** arms — Agent 3 tested the control as
+well as the treatment, on the grounds that a verification covering only the
+treatment arm is not much of one. **The scaled bank may be pooled with the
+original n=30.**
+
+**Bit-identity is a stronger check than comparing config fields**, because it
+is impossible unless every field already agrees — it rules out `nsteps`,
+`t_lim_ode`, `sc_scale_score`, `clamp_val`, `gt.p`, self-conditioning and
+`guidance_w` simultaneously. **`bb=0.1,lat=1.0` IS `noise_global_1.0`: same
+field, same value.** This closes the `B1_tuned_noise` incident for good.
+
+A third, independent poolability leg for later seeds (which *cannot* be
+bit-identical, being different draws): CA–CA agrees to **0.002 Å**, peptide
+bond to **0.002 Å**, clash 0.0000, V1/V2/V3/V6 all-pass in every bank.
+**One flag kept open rather than waved through:** `Rg/L^0.38` runs 0.04 high in
+the new seed — inside the canonical spread, one seed of ten, to be re-checked
+when all seeds are in.
+
+## 39b. Agent 2's flag was right, for a different reason — a LABEL COLLISION
+
+Not a parameterisation mismatch. **`a3_metrics.py` maps the canonical
+`noise_global_1.0` onto the arm name `bb0.1_lat1`, which already holds an n=8
+exploratory seed-0 cell.** `stage` has always separated them, but **the arm
+*name* is unsafe to join on.** Recorded as a standing hazard: *join on
+(spec, stage, seed), never on arm name alone.*
+
+## 39c. The earlier 0/8 hash mismatch was a THREAD-COUNT confound
+
+Agent 3's own: it compared n=8 at **6 threads** against n=10 at **8 threads** —
+two nuisance factors live at once. `exp_correction_noise.py` sets
+`OMP_NUM_THREADS=8` at line 50 while the protocol said 6.
+
+> **New rule: reproducibility is keyed on the QUADRUPLE (spec, seed, n, thread
+> count), not the triple.** Float reduction order depends on thread count.
+
+Recorded honestly rather than buried: **eta_z=1.0 seed 3 was generated at 6
+threads**, having been in flight when the switch happened. Same class of
+float-level difference that already separates every new sample from the
+original 30, so it pools — but it is written down.
+
+## 39d. Schedule — 113 per arm STANDS
+
+| arm | canonical | new | total | target | short |
+|---|---|---|---|---|---|
+| eta_z = 1.0 | 30 | 10 | **40** | 113 | 73 |
+| eta_z = 0.1 | 30 | 10 | **40** | 113 | 73 |
+
+146 samples at ~42 s/sample → **~03:20 against the 06:40 drop-dead, over 3 h of
+margin.** No need to lower the target. Seeds run **4..11 interleaved so both
+banks grow together** and Agent 2 always has a matched pair; seeds bank
+individually, so an overrun costs at most one seed. Delivery is now incremental
+and unattended — a watcher re-runs `a3_parents.py` and commits whenever
+`a3_samples.npz` changes.
+
+**This matters more than it did when I ordered it.** The combination is
+retracted and the surviving positive result is the knob alone, whose CI
+**overlaps the deposited crystals'** on the alphabet-free statistic. Overlapping
+CIs at n=30 are weak evidence of equivalence, not evidence of a match — **so
+this scale-up is now the measurement that decides the project's main claim.**
+
+## 39e. Figures 1 and 2 are stamped SUPERSEDED
+
+They plot the retracted framing. They are **kept as the record** — the night's
+reversals are part of the result — but now carry a visible banner pointing to
+`fig5_suppression.png`, so a morning reader cannot mistake them for current.
