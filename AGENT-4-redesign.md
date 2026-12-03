@@ -461,3 +461,77 @@ despite their equal or higher patch_free. They are in
 `results/a4_resequence.parquet` with full physics columns. A metric that
 rewards "fraction of the gap to natural closed" will rank a random sequence
 first.
+
+---
+
+## 7. TASK 1 — independent replication of the strict-set reversal
+
+### DISCLOSURE, before any prediction: my independence here is PARTIAL
+
+The coordinator asked me not to read Agent 5's or Agent 6's code first. **I
+have already read `a5_b4.py`, and controls 1-3 above import
+`nbr_counts`, `patches_from` and `virtual_cb` from it.** So those results are
+*not* independent implementations and I have not claimed they were — they were
+written to reproduce Agent 5's pipeline, and they did (patch_free 10.3667 vs
+10.37).
+
+For this task I am writing **every component fresh** in
+`scripts/a4_strictset.py`: my own virtual-CB construction, my own neighbour
+count, my own single-linkage clustering, my own alphabets, importing nothing
+from any other agent's module. Two honest caveats on what "fresh" can mean:
+
+- The virtual-CB formula is a **published constant** (trRosetta/AlphaFold), so
+  having seen it in `a5_b4.py` cannot bias it; I take it from the definition.
+- Single-linkage clustering and a neighbour-count cut have essentially one
+  correct implementation each, so agreement there is weak evidence of
+  independence. **The real independence is in the alphabets and the
+  aggregation**, which I have *not* seen: I have read neither Agent 5's
+  strict-set code nor Agent 6's analysis, and I do not know which six residues
+  their strict set contains.
+
+I will therefore test **several** candidate strict sets rather than guess
+theirs, and report the whole family.
+
+### Pre-registered predictions for Task 1
+
+The claim under test: under a 9-residue hydrophobic set the combination arm
+beats B4 by **+3.100**; under a strict 6-residue set it **loses by -0.167**.
+MPNN puts **14.3% ALA** on high-noise backbones vs 9.5% on default and 7.8% in
+crystals.
+
+My own 9-set numbers, already measured: combination 10.367, B4 6.833,
+difference **+3.534** (I use `mpnn_i=0`; Agent 5's +3.100 probably reflects
+best-of-2 or both replicates, so these are consistent).
+
+- **S1 — the gap will shrink sharply.** Removing ALA strips more patch members
+  from the combination arm than from B4. Arithmetic from my own measurements:
+  at 14.3% ALA in a 128-mer with 57.7% of positions exposed, ~10.6 exposed ALA
+  leave the combination's 24.5 exposed hydrophobics (-> ~13.9); at 9.5%, ~7.0
+  leave B4's 17.73 (-> ~10.7). Feeding those counts into the percolation curve
+  I measured in control 3 (m=14 -> ~3.5, m=11 -> ~2.8) predicts a gap of
+  **about +0.5**, down from +3.5.
+- **S2 — I explicitly decline to predict the SIGN, and that is the point.** The
+  predicted magnitude (~0.5) is far below the between-protein sd of the patch
+  metric (**~2.1**, measured in control 3). At n=30 the sign is therefore not
+  predictable, and **-0.167 is exactly the kind of number this metric produces
+  by noise.** My registered claim is the interval, not the direction:
+  **|difference| < 1.0 under the strict set, with a 95% CI containing 0.**
+- **S3 — the methodological consequence, registered now so it is not
+  hindsight.** If S1 and S2 hold, then the retraction is **justified**, but
+  *not* because the strict set reverses the result — rather because the
+  headline's sign is **alphabet-dependent at a magnitude smaller than its own
+  noise.** Under that reading neither +3.100 nor -0.167 should be quoted as a
+  direction, and the honest statement is that the metric cannot resolve the
+  comparison at this n. A reversal that is itself inside the noise is not
+  evidence *for* the opposite conclusion; it is evidence that the instrument
+  is too blunt.
+- **S4 — the weighted metric will be better behaved.** A hydrophobicity-
+  weighted patch should be more stable across reasonable scale choices than
+  either binary alphabet, because the binary sets have a **cliff** at the
+  ALA boundary (ALA in or out changes ~10 members per protein) whereas a
+  weighted metric gives ALA a small weight and no cliff exists. Registered
+  prediction: across weighting scales the combination-vs-B4 difference will
+  keep a **consistent sign**, where across binary alphabets it does not.
+  Agent 6's complication — **crystals carry 22.8% ALA in their own largest
+  patch** — is an argument against excluding ALA outright and *for* weighting,
+  which is the position I am registering.
