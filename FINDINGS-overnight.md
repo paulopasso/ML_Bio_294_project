@@ -20,9 +20,13 @@ Full decision log: `OVERNIGHT-PROTOCOL.md`, amendments 21–51.
 > something constrained redesign of low-noise backbones does not** — stated as
 > a bound, not a ranking (§2c).
 >
-> **The cost is yield, and it is large and precisely estimated.** At matched
-> n=40 per arm: default **87.5%** usable [73.2, 95.8] against the knob's
-> **47.5%** [31.5, 63.9] — **a 40.0-point deficit, 95% CI [+22.5, +57.5]**.
+> **The cost is yield, and it is now definitive.** At **matched n=100 per arm,
+> seeds 0–9**: default **92.0%** usable [84.8, 96.5] against the knob's
+> **53.0%** [42.8, 63.1] — **a 39.0-point deficit, 95% CI [+28.0, +50.0]**,
+> Fisher exact **p = 4.5 × 10⁻¹⁰**, intervals separated by **21.8 points**.
+> **The knob is lower in all ten seeds** (B0/B1: 9/6, 10/5, 7/5, 9/3, 10/6,
+> 9/6, 9/2, 10/7, 10/7, 9/6). The earlier n=40 estimate was +40.0 [+22.5,
+> +57.5] — **the scale-up tightened it without moving it.**
 > ProteinMPNN redesign recovers it but, applied to a high-noise parent,
 > *subtracts* more chemistry than it adds: the two are sub-additive.
 >
