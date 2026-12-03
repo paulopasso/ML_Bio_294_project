@@ -466,6 +466,127 @@ the retrained La-Proteina could be located.** The only La-Proteina weights
 available remain the original `AE1_ucond_512.ckpt` on NGC. Stating this once
 and stopping, as agreed; the absence is a fact we can report in limitations.
 
+## 0b. AFTER AMENDMENT 25 — the two claims that are now load-bearing
+
+Amendment 25 retracts the headline. I note first, for the record and without
+satisfaction, that **my weak-residue objection was not refuted but
+confirmed**: under a strict hydrophobic set the patch gain reverses sign, and
+redesign loads the patch with alanine at nearly twice the crystal rate. The
+amendment-23 rebuttal computed hydrophobic fraction over the contested set
+itself. The adversarial flag was the right call and the correct conclusion is
+Agent 6's, not mine-then-overruled.
+
+With the surface-chemistry *result* gone, two **new** claims become
+load-bearing, and both are literature questions. I checked both.
+
+### Claim A: "nobody in this literature calibrates validity gates on natural structures" — PROVISIONALLY TRUE, and this is now our best contribution
+
+I searched for quantile- or false-rejection-calibrated physical-validity
+filters for generative protein models and **found no precedent.** What the
+field actually does:
+
+- **Fixed-threshold tool suites.** La-Proteina uses **MolProbity** for bond
+  angles and clashes and compares rotamer distributions against PDB/AFDB
+  references — reference *distributions*, but **not a gate with a calibrated
+  rejection rate**.
+- **PoseBusters** (the closest analogue in spirit) is a physical-plausibility
+  test battery for ligands: ring planarity, standard bond lengths/angles,
+  steric clash. It is the right comparator and must be cited, but it is
+  **rule-based with fixed tolerances**, not calibrated to a false-rejection
+  rate on natives, and it is ligand-side.
+- **Tolerance rules.** e.g. "valid when every covalent bond length deviates by
+  no more than 20% from the PoseBusters DG reference bounds" — a hand-set
+  margin, not a calibration.
+- **Validity term lists.** The Gauss-Seidel projection paper
+  (<https://arxiv.org/abs/2510.08946>) enumerates clash, chirality, bond
+  stereochemistry, planarity, internal geometry — again fixed criteria.
+- **The only genuine natural-structure calibration I found is in
+  crystallography, not generative modelling**: Moriarty et al.,
+  *FEBS J.* 2014, on conformation-dependent backbone geometry restraints,
+  which studies how increasingly stringent filters affect residuals in
+  high-resolution PDB structures. Right idea, different field, 2014, and not
+  a generative gate.
+
+**So the claim stands, and it is stronger than the retracted one because it is
+methodological rather than empirical.** Our gate is calibrated so that natural
+structures are rejected at 5%, and it then rejects **50–60% of every generated
+arm**. That is a statement about the whole field's evaluation practice, it does
+not depend on our intervention working, and it survives the retraction intact.
+
+**Two recommendations on how to frame it, both of which strengthen it:**
+
+1. **Name it in conformal terms.** "A conformal validity gate, calibrated to a
+   5% false-rejection rate on natural structures" is the principled framing
+   and connects it to an established statistical literature instead of looking
+   like an ad-hoc quantile choice. The multiple-comparison defect you already
+   found and fixed — a gate of six bounds rejecting a tenth of real proteins —
+   is *exactly* the failure mode conformal calibration exists to prevent, and
+   saying so turns a bug you fixed into evidence that the framing is the right
+   one.
+2. **Lead with the 50–60% number, not with our arm.** "Validity gates in this
+   field are set by fixed tolerances; calibrate one on natural structures and
+   it rejects over half of every published-style generated sample" is a
+   finding that reviewers of *any* of these papers have to care about. Cite
+   MolProbity-as-used-by-La-Proteina and PoseBusters as the state of practice
+   it departs from.
+
+**Caveat, stated plainly:** this is a negative from an aggressive but bounded
+search. Before it becomes the paper's headline, it is worth one targeted pass
+on the terms "conformal", "calibrated filter" and "false discovery" crossed
+with protein structure generation, since that is where a precedent would hide.
+I would not bet the paper on it without that pass.
+
+### Claim B: "random sequences beat every method on patch count", and the alanine artifact — THERE IS A CHEAP DECISIVE TEST
+
+Agent 6's objection is that redesign loads the patch with **alanine at nearly
+twice the crystal rate**, so the identity-free metric moves while the physical
+quantity does not. The literature both corroborates this and hands us the
+experiment that settles it.
+
+- **Alanine excess in MPNN output is a known practitioner problem, corrected
+  by hand.** Goverde et al. (*Nature* 630, 2024) report that for their
+  designs *"the best results came from a positive sampling bias for polar
+  amino acids and a negative sampling bias to alanine."* **Practitioners add a
+  negative alanine bias to ProteinMPNN because its alanine output is too
+  high.** That is a citation for Agent 6's finding, and it means the artifact
+  is a known property of the tool rather than a quirk of our pipeline.
+- Relatedly, the ProteinMPNN preprint reports **Rosetta** over-represents
+  alanine in core and boundary positions, so the comparison literature is
+  alert to alanine as a design pathology.
+- Caveat for honesty: I found **no** paper documenting alanine
+  over-representation as a systematic *ProteinMPNN* artifact in so many words.
+  The evidence is practitioner correction plus the Rosetta comparison. Do not
+  write "it is known that ProteinMPNN over-produces alanine" — write "a
+  negative alanine sampling bias is used in practice with ProteinMPNN
+  (Goverde et al. 2024)".
+
+**THE DECISIVE EXPERIMENT, and I think it should be the next thing run.**
+Re-run the redesign with a **negative alanine bias** via
+`--bias_AA_jsonl` (flag already verified present in the vendored CLI), on the
+same high-noise backbones, and recompute the patch metric.
+
+- If the patch gain **disappears**, Agent 6 is right without remainder: the
+  effect was alanine filling, and the retraction is final. That is a clean,
+  publishable negative — *"the identity-free patch metric is gameable by
+  alanine, and the one method that appeared to improve it was exploiting
+  that"* — which is a real contribution to evaluation methodology and fits the
+  gate story in Claim A perfectly.
+- If the gain **survives** with alanine suppressed, the result is partially
+  rehabilitated on a stricter footing than it had before, and we would know
+  exactly why.
+
+Either outcome is worth having, it needs **no new generation** — MPNN re-runs
+on existing backbones plus refolds — and it is the only experiment I can see
+that converts the retraction from a dead end into a finding. **It also
+subsumes B4-9**, which I proposed earlier for the opposite bias direction.
+
+One more thing worth recording while it is cheap: **"random sequences beat
+every method on patch count" needs a literature check I have not done** — a
+random-sequence control is not standard in this literature, and if it is
+genuinely absent, that is a second methodological finding of the same kind as
+the gate. It also makes the metric's weakness vivid in one line. Flagging it
+as the next literature question rather than claiming it.
+
 ### Recommendation, as bluntly as I can put it
 
 **Do not frame the paper around the pipeline.** "Raise noise, redesign with
