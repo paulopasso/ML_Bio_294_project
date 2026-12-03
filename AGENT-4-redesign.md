@@ -952,3 +952,84 @@ I am registering the specific one that would change my mind.
 scTM stays above 0.95 and clash stays at full-redesign level. That would mean
 protection changed MPNN's behaviour elsewhere rather than merely freezing 12%
 of the sequence, and it is a result I would not be able to explain away.
+
+---
+
+## 14. EXPERIMENT 2 — MPNN temperature does NOT substitute for the noise knob
+
+`scripts/a4_biastemp.py --exp 2`, `results/a4_biastemp_e2.parquet`. n=30 B0
+backbones per temperature, one MPNN draw each.
+
+| arm | %ALA | hyd_frac | **HYD9 patch** | **HYD6 patch** | KD/res |
+|---|---|---|---|---|---|
+| B0, T=0.1 | 8.98 | 0.438 | 6.033 | 3.967 | 2.90 |
+| B0, T=0.2 | 9.66 | 0.442 | 7.300 | 3.900 | 2.53 |
+| B0, T=0.3 | 9.79 | 0.449 | 6.333 | 3.933 | 2.62 |
+| B0, T=0.5 | 9.43 | 0.442 | 6.733 | 4.100 | 2.63 |
+| **high-noise, T=0.1** | **13.31** | **0.481** | **8.867** | 3.900 | 2.46 |
+
+**Nothing moves with temperature.** Spearman rho against T: HYD9 **+0.026
+(p=0.78)**, HYD6 +0.034 (p=0.71), %ALA +0.088 (p=0.34), hyd_frac +0.106
+(p=0.25). Every contrast against T=0.1 **includes zero**.
+
+**The parent backbone does move it.** high-noise vs B0 at matched T=0.1:
+HYD9 **+2.833 [+1.000, +4.800] excludes zero**, %ALA **+0.043 [+0.005,
++0.082] excludes zero**.
+
+### This is a genuine null, not a too-narrow sweep — I checked
+
+The obvious objection is that T=0.1-0.5 barely changes the sequence. It does:
+
+| arm | identity to the T=0.1 draw | composition entropy |
+|---|---|---|
+| B0, T=0.1 | 1.000 | 2.536 nats |
+| B0, T=0.2 | 0.696 | 2.578 |
+| B0, T=0.3 | 0.665 | 2.616 |
+| B0, T=0.5 | **0.573** | **2.693** |
+
+**43% of residues changed and the composition entropy rose, yet the surface
+chemistry did not budge.** The null is about temperature, not about the sweep.
+
+### All four of my registered predictions are REFUTED, and I had the evidence to know better
+
+**E2a, E2b, E2c and E2e are wrong.** No monotone rise; never approaches
+10.367; ALA does not rise with temperature; and **the latent-noise knob is
+NOT unnecessary** — it does something MPNN temperature cannot reproduce.
+
+**Where my reasoning failed, and it is instructive.** I called E2a/E2b
+"near-deductive" from control 1: a uniform permutation of MPNN's composition
+gives patch_free 17.478, so raising temperature should walk the metric toward
+it. **I chose the wrong limit.** Control 1 had *two* shuffles, and the right
+analogue of temperature is the other one:
+
+- `rand_comp` (uniform permutation) destroys the coupling between residue
+  identity and burial -> patch_free 17.478.
+- `rand_class` (permutation **within** hydrophobic/polar class) preserves that
+  coupling -> patch metrics **bit-identical to MPNN**.
+
+**MPNN temperature behaves like `rand_class`, not like `rand_comp`.** At every
+temperature MPNN still samples from a *backbone-conditioned* distribution, so
+the hydrophobic/polar pattern keeps tracking burial; temperature only perturbs
+*which* residue fills a slot whose class the backbone already decided. That is
+precisely why `hyd_frac` is pinned at 0.438-0.449 across the sweep. **Control 1
+therefore predicted this null and I drew the opposite conclusion from my own
+data.** Labelling the prediction "near-deductive" made it worse, not better: I
+attached extra confidence to the step that was wrong.
+
+### The brief's question, answered — against my prediction
+
+> *"whether high-noise generation contributes anything that could not be
+> obtained by constrained redesign of low-noise backbones"*
+
+**It does.** Changing La-Proteina's latent noise moves surface chemistry
+(+2.833 HYD9, +0.043 ALA fraction, both excluding zero) in a way that changing
+MPNN's own temperature across a 5x range does not, despite the latter changing
+43% of the sequence. The two knobs are **not** the same knob — my registered
+E2c unification claim is false. They act on different things: latent noise
+changes **where the backbone puts burial**, temperature changes **which residue
+fills a slot**.
+
+Together with section 12, the noise knob comes out of tonight **better** than I
+predicted at every turn: it is the only arm inside the natural HYD6 CI, and it
+is not substitutable by MPNN temperature. Its cost remains foldability
+(scTM 0.778, 53% confident), which is the trade the project should report.
