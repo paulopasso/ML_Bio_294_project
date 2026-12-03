@@ -70,12 +70,21 @@ must never share a column heading.
 
 ## 3. Compute budget and RAM (tighter than before)
 
-Measured now: ESMFold **15.6 GB RSS**, system free RAM **0.2 GB** with it
-running. So:
-- **Slot `a`: ESMFold only, serial.** Never two.
-- **Slot `b`: ONE other heavy job.** LD1 generation peaks ~6.7 GB; ProteinMPNN
-  and FASPR are light. **Do not run LD1 generation while ESMFold is live unless
-  free RAM is above 4 GB** — check, do not assume.
+**CORRECTED 00:30 — the machine is fine, and my first reading was wrong.**
+`vm_stat` "Pages free" showed 0.2 GB and `vm.swapusage` showed 9 GB used, which
+looked like thrashing. It is not: `memory_pressure` reports **74% system-wide
+free**, and **pageouts are 481K against 79M pageins**, i.e. essentially nothing
+is being evicted. The swap figure is historical and the low free-page count is
+just macOS using RAM as cache. **Do not use `vm_stat` free pages or
+`vm.swapusage` to decide concurrency on this machine** — use
+`memory_pressure | grep "free percentage"`, and treat below ~20% as the stop
+condition.
+
+Physical RAM **38.7 GB**. ESMFold measured at **16.5 GB RSS**; LD1 generation
+peaks ~6.7 GB. Together 23.2 GB, which is safe. So:
+- **Slot `a`: ESMFold only, serial.** Never two ESMFold processes.
+- **Slot `b`: ONE other heavy job, LD1 generation included.** ProteinMPNN and
+  FASPR are light (<1 GB).
 - Analysis, auditing, literature and implementation need **no lock**.
 
 ESMFold throughput: **35.3 s/seq at L=128**, 79.9 s at L=200. Across the window
