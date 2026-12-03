@@ -682,7 +682,7 @@ tests, as approved, not evaluated arms. `results/a4_tune.parquet`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | hinoise s0 (control) | 40.4 | 0.034 | 2.12 | 0.276 | 0.496 | 4.62 | 2/8 | 0.389 | — | — |
 | `proj_ca` | 44.1 | **0.051** | 2.12 | 0.281 | 0.515 | 4.00 | 2/8 | 0.401 | 0.001 | V1-4,6 pass |
-| `proj_at` | 64.8 | 0.017 | **2.90** | **0.617** | 1.022 | 13.88 | 8/8 | **0.032 (-92%)** | 0.087 | **FAIL 3,4,6** |
+| `proj_at` | 64.8 | 0.017 | **2.90** | **0.617** | 1.022 | 13.88 | 8/8 | **0.032 (-92%)** | 0.087 | FAIL V6 (and V3/V4 under the OLD gates — see 6.7) |
 | `proj_at_late` | 45.6 | 0.025 | 2.35 | 0.419 | 0.670 | **19.25** | 8/8 | **0.147 (-62%)** | 0.047 | V1-4,6 pass |
 | `grad_rep` | 82.8 | **0.005** | 2.12 | 0.280 | 0.481 | 4.38 | 2/8 | 0.361 | 0.000 | V1-4,6 pass |
 
@@ -839,6 +839,79 @@ and `place_control_s0` as the matched control. **The comparison that matters
 is `place_place_a3e3_s0` against `place_control_s0`** — same samples, same
 seed, identical backbone.
 
+
+### 6.7 Re-evaluated under the CURRENT gates — and the gates no longer catch my artifacts
+
+The gate set changed after my arms were run (amendments 5a, 14a-c): V3 widened
+to [1.90, 3.00], **V4 dropped**, V1' now excludes chain breaks, V2' excludes
+SG-SG pairs. `scripts/a4_gates.py` re-evaluates every cached arm under the
+current definitions rather than quoting my stale verdicts
+(`results/a4_gates.parquet`):
+
+| arm | n | CA-CA (V1') | clash (V2') | clash30 | Rg (V3) | C-N (V6) | % within 0.1 | verdict |
+|---|---|---|---|---|---|---|---|---|
+| hinoise | 24 | 3.826 ± 0.029 | 0.0293 | 0.866 | 2.109 | 1.327 ± 0.022 | 99.9% | **PASS** |
+| ph_proj | 24 | 3.815 ± 0.020 | 0.0065 | 0.571 | 2.138 | 1.329 ± 0.004 | 99.9% | **PASS** |
+| ph_proj_c | 24 | 3.812 ± 0.017 | 0.0081 | 0.755 | 2.121 | 1.329 ± 0.003 | 99.9% | **PASS** |
+| grad_rep | 8 | 3.826 ± 0.034 | 0.0049 | 0.736 | 2.116 | 1.327 ± 0.021 | 100.0% | FAIL V5 only |
+| proj_ca | 8 | 3.810 ± 0.000 | 0.0508 | 0.914 | 2.115 | 1.315 ± 0.022 | 99.9% | FAIL V5 only |
+| `proj_at` | 8 | 3.811 ± 0.007 | 0.0166 | **0.159** | **2.895** | 1.320 ± 0.058 | 91.3% | FAIL V5, V6 |
+| `proj_at_late` | 8 | 3.812 ± 0.022 | 0.0254 | **0.380** | 2.345 | 1.316 ± 0.044 | **95.3%** | **FAIL V5 only** |
+
+**This is worse than what I reported in section 6.3, and the direction is
+uncomfortable.** Under the *old* gates both decompaction artifacts were
+caught: `proj_at` failed V3 (Rg 2.90 > 2.45) and V4 (RSA 0.617 > 0.45), and
+`proj_at_late` was flagged by V4. Under the *current* gates, V3 admits Rg up
+to 3.00 and V4 does not exist — so:
+
+* `proj_at`, a protein with **H-bonds down 92%** and mean RSA 0.617, now fails
+  only on a peptide-bond technicality (91.3% vs the 95% requirement) and on
+  n < 24.
+* **`proj_at_late` passes every gate it is eligible for** — V1', V2', V3 and
+  V6 (at 95.3%, just over the line) — while being partially unfolded with
+  **H-bonds down 62%**, and while reporting P(largest>=6) **8/8 vs 8/24,
+  Fisher p = 0.0024, significant at the corrected alpha**. Run on three seeds
+  it would enter the benchmark as the best diversity result in the study.
+
+I want to be clear that V4's removal was **correct** on its own terms — it is
+circular, as Agent 6 showed, since it moves when residues are relabelled with
+geometry fixed. The problem is that nothing replaced the job it was
+accidentally doing.
+
+**A concrete, cheap replacement: put a FLOOR under `clash30`.** The protocol
+already requires `clash30` (3.0 A near-contacts per residue) to be reported
+beside V2', but only as a companion to a *ceiling*. Natural proteins are
+densely packed — the protocol's own calibration is p99 0.801, max 0.938 — so
+**too few** near-contacts means not packed, which is exactly what slight
+unfolding looks like. Across everything I ran:
+
+| | clash30 |
+|---|---|
+| `proj_ca` | 0.914 |
+| hinoise (control) | 0.866 |
+| `ph_proj_c` | 0.755 |
+| `grad_rep` | 0.736 |
+| `place_a3e3` | 0.703 |
+| `place_a1e2` | 0.639 |
+| `ph_proj` (uncorrected) | 0.571 |
+| **`proj_at_late`** | **0.380** |
+| **`proj_at`** | **0.159** |
+
+A floor somewhere near 0.5 separates the two artifacts from every legitimate
+arm with a wide margin, and it is free — `clash30` is already being computed.
+I am proposing the *existence* of the floor rather than the exact number,
+which should be calibrated on the crystal and AFDB reference populations that
+Agents 5 and 6 hold, not on my seven arms.
+
+As a secondary check, **H-bonds per residue against the matched control**
+catches both artifacts even more sharply (-92% and -62% against noise-level
+scatter elsewhere), and it is the measurement that first told me `proj_at_late`
+was fake. It is not a geometric gate, which may be why it was missed.
+
+One incidental confirmation from this table: the uncorrected `ph_proj` sits at
+clash30 0.571 against the corrected `ph_proj_c`'s 0.755. The uncorrected
+operator was thinning out genuine near-contacts — i.e. hydrogen bonds — and
+`clash30` would have shown that before Agent 5 measured it.
 
 ---
 
