@@ -275,28 +275,127 @@ exactly the review we would deserve.
   differentiability engineering at all — and our objective did not need to be
   differentiable.
 
-### The finding is narrower than we thought: read La-Proteina's Appendix J.4
+### La-Proteina's Appendix J.4, read in full — and `sc_scale_noise` **is** their η
 
-**La-Proteina's own authors already publish the composition-drift observation
-and the temperature trade-off, with numbers.** Appendix J.4, "Residue Type
-Distribution" (Figs. 35–37), states that *"all methods over- and
-under-represent certain residues when compared against the UniProt reference
-distribution"*, that *"La-Proteina produces a distribution over amino acid
-types very similar to the ones produced by ProteinMPNN"* (framed as
-favourable), and that raising `(η_x, η_z)` from (0.1, 0.1) to 0.5 and 0.9
-*"leads to distributions that get increasingly closer to the UniProt
-reference"* while all-atom co-designability falls **90% → 54% → 11%**.
+Read directly from <https://arxiv.org/html/2507.09466v2>. My earlier summary
+was right in substance; here are the verified details, because the coordinator
+is right that missing this would have been embarrassing.
 
-So two things we might have thought were ours are not: "La-Proteina's
-composition is off" and "the noise/temperature knob trades distributional
-realism against co-designability". The protocol's §0 already says the noise
-trade-off is known; this is the authors' own quantification of it on *this
-model*, and our write-up must cite it rather than rediscover it.
+**The knob is ours, exactly.** §3.4 defines η_x and η_z as *"set to values
+less than or equal to one, to control the magnitude of the injected noise"*,
+multiplying the stochastic term in Eq. 7 as `√(2β_x(t_x)η_x) dW` and
+`√(2β_z(t_z)η_z) dW`. And in the vendored code,
+`proteinfoundation/flow_matching/rdn_flow_matcher.py:370` computes
 
-**What J.4 does *not* do** is the whole of our remaining claim: it is **global
-composition only** — not conditioned on burial, and with no patch statistic.
-The words hydrophobicity, solvent accessibility, SASA, surface-versus-buried
-and hydrophobic patch appear nowhere in it.
+```
+std_eps = torch.sqrt(2 * gt * sc_scale_noise * dt)
+```
+
+with `gt` = β(t). **So `sc_scale_noise` is η, identically** — not an analogue,
+the same quantity. `configs/inference_base.yaml` sets it to 0.1 for both
+`bb_ca` and `local_latents`, i.e. the paper's default (η_x, η_z) = (0.1, 0.1).
+
+**What J.4 reports.** Amino-acid frequencies of samples *filtered by all-atom
+co-designability* — the same samples as Table 1 — against a **UniProt**
+reference. Verbatim: *"all methods over- and under-represent certain residues
+when compared against the UniProt reference distribution."* La-Proteina's
+distribution is *"very similar to the ones produced by ProteinMPNN"*, and the
+authors state *"We view this as a positive outcome"* because ProteinMPNN
+sequences are *"generally acknowledged to possess highly desirable
+properties."* Raising the temperature jointly to (0.5, 0.5) and (0.9, 0.9)
+over 1000 length-100 samples *"leads to distributions that get increasingly
+closer to the UniProt reference"*, with all-atom co-designability
+**90% → 54% → 11%**, and *"this increase in temperature comes at the cost of
+performance in other metrics."*
+
+**So the composition drift is not framed as a defect at all** — it is framed
+as acceptable, even positive, and the temperature cure is framed as too
+expensive. That is a *different* claim from ours and we should say so plainly
+rather than letting a reader think we are contradicting them on their own
+ground.
+
+**Three things J.4 and Table 1 verifiably do not do**, and these are where our
+result still lives:
+
+1. **No burial, no surface.** The words hydrophobicity, solvent accessibility,
+   SASA, surface-versus-buried and hydrophobic patch appear **nowhere in
+   Appendix J (J.1–J.4)**. It is global composition only.
+2. **Table 1 never sweeps η_z.** Every La-Proteina row in Table 1 holds
+   η_z = 0.1 and varies only η_x: (0.1, 0.1) → (0.2, 0.1) → (0.3, 0.1), with
+   all-atom co-designability 68.4 → 60.6 → 53.8 and structure diversity
+   206 → 198 → 180. Note what that means: **in the authors' own η_x sweep,
+   more noise lowers co-designability *and* diversity** — it does not buy
+   diversity at all. η_z is raised only in J.4, and only jointly with η_x.
+   **Our result varies the latent noise alone, to 1.0, which is outside their
+   reported range in both respects.**
+3. **Both J.4 and Table 1 measure filtered samples.** J.4's frequencies are
+   computed on co-designable samples; Table 1's diversity and novelty are
+   "computed on all-atom co-designable samples". Our measurement is on
+   unfiltered unconditional output. Conditioning composition on passing a
+   designability filter is exactly the selection effect that could hide a
+   surface deficit, since the filter is scTM-based and indifferent to surface
+   chemistry.
+
+**One discrepancy I could not resolve and we must not paper over:** J.4 quotes
+90% all-atom co-designability at (0.1, 0.1) while Table 1 reports 68.4%
+(no-tri) and 75.0% (tri). J.4 says its samples are those of Table 1; the
+numbers do not match. Likely a different length/length-set or model variant
+for the 1000-sample temperature study. **Do not cite the 90% figure as
+La-Proteina's headline co-designability** — cite the trend (a ~8x relative
+collapse from default to η = 0.9) and cite Table 1 for absolute values.
+
+### A-CODE, read in full: it does not take the diagnosis
+
+A-CODE (Cheng, Guan, Ren, Gong, Liu, Chen, Liu, Xiao, arXiv:2605.03360,
+5 May 2026, <https://arxiv.org/abs/2605.03360>) was my top unverified flag.
+Read now. The bias claim is real and sits in the **§4.1 results discussion
+after Figure 3**: La-Proteina *"relies on latent codes to decode the residue
+type and thus has an inductive bias towards more frequent amino acids."*
+
+But on the four dividing lines the coordinator named, it stops short of us:
+
+| question | answer |
+|---|---|
+| composition only, or **burial-stratified**? | **Composition only.** Figure 3 gives amino-acid type distributions scored by total variation distance. Composition is **not** broken down by burial, solvent exposure, SASA or RSA anywhere. "Solvent-accessible regions" appears once, qualitatively, in a non-canonical-amino-acid methyllysine example. |
+| surface hydrophobicity, patches, patch **size**? | **None of them.** The paper does not discuss hydrophobicity, hydrophobic patches, patch size or surface composition at all. |
+| does it propose a correction, and is it training-free / noise-like? | It proposes **no correction for La-Proteina**. It attributes A-CODE's own better coverage of rare residues (His, Met, Trp, Cys) to a *"position-wise weighting scheme to balance the residue distribution in an implicit way"*, hedged with *"probably"*. That is a **training-time loss weighting** (§3.2.1, App. B.2), so it needs a retrained model and is **not** training-free and **not** a noise-scale analogue. |
+| model and reference distribution? | Two variants, "La-Proteina" and "La-Proteina (w/ tri)", citing arXiv:2507.09466, under *"the recommended inference setup with the official checkpoints"*; no specific checkpoint named. Reference is the **PDB**, not UniProt or AFDB. (Table 5's frequencies are from Beals et al. and are used for loss weighting, not evaluation.) |
+
+So A-CODE is the closest published statement of the *mechanism* — and it is a
+one-sentence aside, global-composition only, with a retraining-based fix. It
+narrows our framing (we cannot claim to be first to say La-Proteina's latent
+decoding skews toward frequent residues) without taking the burial-stratified
+measurement or the patch statistic.
+
+### Reidenbach et al.: they do not measure our deficit, and their data may make it worse
+
+Checked in full (<https://arxiv.org/html/2512.01976v1>, both halves).
+**Hydrophobicity, hydrophobic patch, solvent accessibility, SASA, RSA,
+surface residue and buried residue appear nowhere in the paper.** The only
+composition content is Fig. 6, which compares the amino-acid distribution of
+the *training datasets* (natural AFDB-cluster vs their synthetic set), not of
+generated samples, and the authors note ProteinMPNN *"does overrepresent
+certain residue types, particularly charged species (E, K)"*, flagged as
+*"an important consideration for downstream usage"*. They state no claim to
+correct any residue-type or composition bias; their stated focus is
+sequence–structure consistency.
+
+**So the answer to the coordinator's question 3 is: no, their retrained model
+is not shown to fix our deficit — and there is a concrete reason to expect it
+does not.** Their 0.46M-sample synthetic database pairs each AFDB cluster
+representative with the best of four **ProteinMPNN** sequences. Charged E/K
+over-representation is a *surface* phenomenon (HyperMPNN measures exactly
+this, finding *"a large increase in charged lysine and glutamate residues on
+the surface"*). Training a generator on MPNN sequences should therefore
+*amplify* a charged-surface / hydrophobic-deficient surface chemistry, not
+repair it. Their own limitations section concedes *"challenges in balancing
+natural sequence distribution learning with generated sample diversity."*
+
+That is a **testable prediction and a genuine opening**: the model that gained
++54% structural diversity and +27% co-designability may have a *worse* surface
+chemistry deficit, and nobody measured it. It is also a result we cannot
+produce here — their checkpoints are not on disk and retraining is out of
+reach — so it belongs in the discussion as a prediction, not a claim.
 
 ### What is genuinely unclaimed
 
@@ -338,17 +437,10 @@ Four things survive, and **none of them is the method**:
 - **Chemical/amino-acid diversity as an inference-time guidance objective.**
   No precedent found in any protein generator. This is the most defensible
   novel component of the objective — and the hardest to motivate physically.
-- **The pre-existing measurement that most threatens us**, so that we cite it
-  first: **Ovo** (*Communications Biology* 9:1336, 2026,
-  <https://doi.org/10.1038/s42003-026-10497-1>) already computes a normalised
-  hydrophobic-patch surface fraction (via PEP-Patch) against full-PDB
-  reference distributions and reports that 361 accepted de novo designs showed
-  *"lower fractions of hydrophobic-patch surface area"* — **the same direction
-  of effect as our result, reported as a virtue**, on
-  RFdiffusion+ProteinMPNN+BindCraft rather than an all-atom generator, with no
-  patch-size statistic and no intervention. Its predecessor DE-STRESS
-  (<https://doi.org/10.1093/protein/gzab029>) already offered patch areas
-  against PDB reference distributions.
+- **The pre-existing measurement that most threatens us** gets its own section
+  below, because the coordinator is right that it must be stated at full
+  strength rather than listed: **Ovo** already measured our deficit and called
+  it good. See "The counter-position, at full strength".
 - **The framing**: guidance as a *distributional-realism / mode-coverage* fix
   rather than a designability or constraint-satisfaction fix. Every guidance
   paper above optimises a target property or satisfies a measurement; none
@@ -365,6 +457,95 @@ Four things survive, and **none of them is the method**:
   hole our benchmark fits.
 
 The first and third are **findings**, not methods. That is what we have.
+
+### The counter-position, at full strength: the deficit may be a feature
+
+The brief asked independently whether recovering exposed hydrophobic patches
+*raises aggregation risk*. The literature's answer is that it does, that this
+is measured, that it is experimentally validated, and that the field removes
+those patches **on purpose**. This is the strongest argument against our entire
+framing and it deserves to be put as well as its proponents put it. I read the
+Ovo full text (Europe PMC `PMC13658209`) rather than relying on a summary.
+
+**1. The descriptor exists, and its direction of merit is the opposite of
+ours.** Ovo's ProteinQC computes *"a normalized hydrophobic patch surface
+fraction (scaled 0–1) that measures the fraction of solvent-exposed surface
+occupied by hydrophobic patches, **with elevated values indicating higher
+aggregation and insolubility risk**"* (PEP-Patch), compared against **full-PDB
+reference distributions** rendered with *"custom green-yellow-orange color
+scales corresponding to optimal, neutral, and sub-optimal regions of the
+distribution"*. So a community tool **colour-codes a low exposed-hydrophobic-
+patch fraction as "optimal"**.
+
+**2. They measured the deficit we measured, and reported it as success.** Of
+361 accepted de novo designs: *"The distributions of these descriptors for the
+361 de novo designs showed overall improved sequence-based solubility, **lower
+fractions of hydrophobic-patch surface area**, and slightly lower net charge at
+pH 7.4. Collectively, these results indicate that expression and solubility
+patterns are comparable to those observed in natural proteins."* The section is
+titled *"Charge and solubility analysis shows similarity to well-behaved
+natural proteins."*
+
+**3. It has experimental support, which our functional argument does not.**
+On clinical-stage monoclonal antibodies with measured pre-developability
+assays, Ovo reports *"a good correlation between Hydrophobic SAP score and HIC
+retention time (hydrophobic interaction chromatography, Spearman's ρ = 0.58)"*,
+because *"HIC retention increases with exposed hydrophobicity, since proteins
+with larger hydrophobic patches bind more strongly to the nonpolar HIC resin
+and elute later."* Separately, the SAP score *"evaluates exposed
+hydrophobicity, positive scores implying a greater aggregation risk."*
+**Note that this is patch *size*, wet-lab-anchored** — so our patch-size
+statistic is not unopposed either.
+
+**4. The field removes these patches deliberately, as a default.** BindCraft,
+one of the two pipelines Ovo wraps, *"performs a sequence redesign that
+resamples non-interface positions with **SolubleMPNN (default)** or
+ProteinMPNN to improve expression and solubility."* ProteinMPNN's own paper
+says that in Rosetta design *"hydrophobic amino acids are often restricted on
+the protein surface as they can stabilize undesired multimeric states."* The
+suppression we measured is, in the design world, the intended behaviour.
+
+**What this does and does not refute.** It refutes any framing in which the
+deficit is self-evidently a *defect*, and it forbids us from using
+"distributional realism" as the justification. It does not refute the measured
+facts, and three distinctions survive:
+
+- **Different object.** Ovo measures patch **surface fraction / area** on
+  **361 accepted designs** — and acceptance is brutal (*"typically, only
+  ~0.1–1% of RFdiffusion outputs are accepted"*), from pipelines whose explicit
+  job is to minimise exposed hydrophobicity. That is a selection effect
+  measured on a filtered population, not a property of a generator's
+  unconditional distribution. The same caveat applies to La-Proteina's J.4,
+  computed on co-designable samples.
+- **Different claim.** Ovo's claim is about **monomeric developability**:
+  expression, solubility, aggregation. Ours is about **functional capability** —
+  our own measured OR 2.385 [1.918, 2.925] enrichment of exposed hydrophobics
+  at annotated functional sites. These are not contradictory; they are the two
+  halves of the sentence the de novo SARS-CoV-2 binder work already wrote:
+  surface hydrophobicity is *"a limited design resource that must be carefully
+  distributed rather than simply minimized or maximized"*
+  (<https://pmc.ncbi.nlm.nih.gov/articles/PMC13753715/>), where active binders
+  kept their hydrophobic surface **concentrated at the interface**. Huang,
+  Boyken & Baker put the same tension in *Nature* in 2016: proteins that bind
+  other proteins *"usually have hydrophobic residues on their surface and are
+  therefore more prone to aggregation"*, and adding functional sites *"will
+  compromise this ideality"*.
+- **Different failure mode across eras.** Rosetta-era design produced patches
+  *too large* (Jacak, Leaver-Fay & Kuhlman, *Proteins* 2012, whose `hpatch`
+  term exists to penalise exactly that). We claim modern latent generators
+  overshot in the other direction. Both can be true, and saying so is more
+  defensible than claiming a monotonic "more is better".
+
+**The consequence for the write-up, which I recommend adopting.** Do not
+frame the paper as "the deficit is a bug". Frame it as the *distribution
+versus placement* distinction: generators do not merely reduce exposed
+hydrophobic surface, they **fail to produce the spatially clustered exposed
+hydrophobic patches that interfaces and pockets are built from, anywhere** —
+including where function requires them. And the protocol's §6 aggregation
+caveat must be reported as a first-class result, not a footnote: if an arm
+recovers patches, its total exposed hydrophobic SASA and largest patch area go
+in the same table, labelled as the aggregation-risk proxy they are, with
+Ovo's ρ = 0.58 HIC anchor cited as the reason that proxy is taken seriously.
 
 ### Published results that predict our method fails
 
@@ -426,6 +607,32 @@ This is the part that should change what we do next.
   obstacle is that FASPR is non-differentiable so no gradient reaches CA
   coordinates — which a frozen differentiable decoder does remove, and is the
   one honest technical argument in our favour.
+
+### Survivor audit: which of the four diagnostic claims still stand
+
+The coordinator asked for a blunt ruling on the four survivors I listed, after
+A-CODE and J.4. Here it is, claim by claim.
+
+| claim | verdict | why |
+|---|---|---|
+| **1. Burial-stratified composition** | **STANDS** | A-CODE does composition only, vs PDB, with no burial / SASA / RSA breakdown. La-Proteina J.4 does global composition only, vs UniProt, and the words burial, SASA, solvent accessibility and surface do not appear in Appendix J at all. Reidenbach et al. have none of these terms anywhere. HyperMPNN has the burial-stratified method but applies it to inverse folding and measures the charged-surface side. Nobody has run it on an all-atom generator. **But the headline must change:** we cannot claim first observation that La-Proteina's composition is skewed, nor that the latent decoding is the mechanism (A-CODE §4.1), nor that temperature trades realism for co-designability (J.4). The claim is now specifically *the skew is burial-structured*, which is a narrower and more defensible statement than the one in our current notes. |
+| **2. Patch-size statistic on an all-atom generator** | **STANDS, WEAKENED** | No paper reports an exposed-hydrophobic-patch **size** distribution for a generative model's output. But it is weakened at both ends: the metric has a 1996 lineage (Lijnzaad et al.), a 2012 Rosetta `hpatch` ancestor, and a standard descriptor name (MolPatch LHP); and Ovo already reports patch **surface fraction** on 361 accepted designs with the deficit in the same direction, plus a wet-lab HIC anchor at ρ = 0.58 for patch size as a *liability*. We are first to measure it on an all-atom generator's unconditional output. We are not first to measure it, nor first to care about it. |
+| **3. The direction (deliberately raising exposed hydrophobicity)** | **STANDS as unoccupied, but is now CONTESTED** | Still no paper that tries to raise it. But after reading Ovo in full, "nobody has tried this" and "this is a good idea" are clearly different statements, and the honest reason nobody has tried it is that the design field considers it harmful and has partial experimental grounds for that. The direction survives only if the justification moves from *distributional realism* to *functional-site capability*, carried by our own OR 2.385 result — and even then it must be reported alongside the aggregation proxy. |
+| **4. Chemical-diversity guidance as an objective** | **STANDS, but it is now the weakest of the four** | Still no precedent found in any protein generator. But it was always the hardest to motivate physically, and it is an *objective* for a method we are recommending be abandoned. If arm B3 goes, this survivor goes with it unless it is re-homed in a baseline such as Particle Guidance. Treat it as contingent. |
+
+**Blunt answer: two and a half of the four survive, and none of them is the
+method.** The diagnostic contribution is not dead, but it is now one
+specific sentence rather than a story: *the composition skew that La-Proteina's
+authors and A-CODE both report globally is **burial-structured**, and its
+sharpest consequence is the near-total absence of spatially clustered exposed
+hydrophobic patches — configurations enriched 2.4x at annotated functional
+sites — in unfiltered unconditional output.* Every clause in that sentence is
+load-bearing: drop "burial-structured" and A-CODE has it; drop "unfiltered"
+and J.4 and Ovo both have a version of it; drop "functional sites" and Ovo's
+developability argument wins the framing.
+
+**Not a duplicate, then — but a much smaller paper than we were planning, and
+it is a measurement paper.**
 
 ### Recommendation
 
@@ -565,6 +772,15 @@ across 0.0 / 0.35 (`configs/generation/validation_local_latents.yaml`) and use
 0.15 / 0.05 for long proteins (`configs/inference_ucond_notri_long.yaml`). So
 "La-Proteina has no guidance" is false, and "nobody tuned the noise scale" is
 false. Arm B1 must be described as reproducing the authors' own practice.
+
+And `sc_scale_noise` is not merely *like* the paper's η — it **is** η, as
+`rdn_flow_matcher.py:370` makes explicit
+(`std_eps = sqrt(2 * gt * sc_scale_noise * dt)` against the paper's
+`√(2β(t)η) dW`). Write it as η in the paper, cite §3.4 and Table 1 for the
+authors' own sweep, and state plainly what is new in ours: **they vary η_x
+with η_z pinned at 0.1 and only raise η_z jointly, to 0.9, in Appendix J; we
+vary η_z alone to 1.0 and measure a surface-chemistry outcome they never
+measure.** That is a defensible difference. "We tuned the noise scale" is not.
 
 ---
 
@@ -935,7 +1151,9 @@ after a second, adversarial sweep (bodies read where quoted):
 - Lisanza, Gershon, … Baker, *ProteinGenerator*, *Nat. Biotechnol.* 2024 — <https://doi.org/10.1038/s41587-024-02395-w>
 - Reidenbach, Cao, Zhang, Didi, Geffner, … Kreis, *Consistent Synthetic Sequences Unlock Structural Diversity in Fully Atomistic De Novo Protein Design* — <https://arxiv.org/abs/2512.01976>
 - Geffner et al., *Proteina*, ICLR 2025 oral — <https://arxiv.org/abs/2503.00710>
-- Prihoda et al., *Ovo*, *Commun. Biol.* 9:1336 (2026) — <https://doi.org/10.1038/s42003-026-10497-1>
+- Prihoda et al., *Ovo, an open-source ecosystem for de novo protein design*, *Commun. Biol.* 9:1336 (2026) — <https://doi.org/10.1038/s42003-026-10497-1>; open full text at <https://europepmc.org/articles/PMC13658209> (PMID 42321544), which is what I read
+- Cheng, Guan, Ren, Gong, Liu, Chen, Liu & Xiao, *A-CODE: Fully Atomic Protein Co-Design with Unified Multimodal Diffusion* — <https://arxiv.org/abs/2605.03360> (bias claim in §4.1 after Fig. 3; loss weighting in §3.2.1 and App. B.2)
+- La-Proteina, Appendix J.1–J.4, §3.4 and Table 1 — <https://arxiv.org/html/2507.09466v2>; the η / `sc_scale_noise` identity verified against `vendor/la-proteina/proteinfoundation/flow_matching/rdn_flow_matcher.py:370`
 - Stam & Wood, *DE-STRESS*, *PEDS* 2021 — <https://doi.org/10.1093/protein/gzab029>
 - Jacak, Leaver-Fay & Kuhlman, *Proteins* 80 (2012) — <https://doi.org/10.1002/prot.23241>
 - van Gils et al., *MolPatch / LHP*, *Bioinformatics Advances* 2:vbac002 (2022) — <https://doi.org/10.1093/bioadv/vbac002>
@@ -949,14 +1167,17 @@ after a second, adversarial sweep (bodies read where quoted):
 - Barnett et al., *Benchmarking Generative AI Protein Models*, *Genomics Proteomics Bioinformatics* 24(2):qzag014 (2026) — <https://doi.org/10.1093/gpbjnl/qzag014>
 - Lu & Huang, *The physical foundation beneath protein generative modeling* — <https://arxiv.org/abs/2609.04465> (a reviewer could cite this as "the idea is articulated here")
 
-Flagged as **unverified or to re-check before citing**: *A-CODE*
-(<https://arxiv.org/abs/2605.03360>), whose claim that La-Proteina "relies on
-latent codes to decode the residue type and thus has an inductive bias towards
-more frequent amino acids" is the only published mechanistic version of our
-diagnosis and was seen only at snippet level; *GPCRLMD*
+**Now read in full, and no longer flagged** (see §1): *A-CODE*
+(<https://arxiv.org/abs/2605.03360>, §4.1 after Fig. 3); *La-Proteina*
+Appendix J, §3.4 and Table 1 (<https://arxiv.org/html/2507.09466v2>);
+*Reidenbach et al.* (<https://arxiv.org/html/2512.01976v1>, both halves);
+*Ovo* (Europe PMC `PMC13658209`, full text).
+
+Still flagged as **unverified or to re-check before citing**: *GPCRLMD*
 (<https://arxiv.org/abs/2602.03902>); *MODS*
 (<https://arxiv.org/abs/2610.28943>); *MoMST* (ICML 2026, PMLR v306
-`yang26du`); and the Foldseek `alntmscore` bug report
+`yang26du`); Lu & Huang's review (<https://arxiv.org/abs/2609.04465>, PDF
+extraction failed); and the Foldseek `alntmscore` bug report
 (<https://arxiv.org/abs/2604.21809>). Also: there is **no biomolecular paper
 called "EnergyDiff"** — if that name is in our notes it is wrong.
 
