@@ -215,3 +215,110 @@ The diversity and physics half needs **zero refolds**. I will request refolds
 for `rand_comp` **only if** it matches MPNN on the patch metric, since that is
 the branch where designability becomes the deciding evidence — and that is
 exactly the C1d test. Budget request in that case: n=10, seed 0, 10 refolds.
+
+## 3. CONTROL 1 RESULT — MPNN *is* required, but the headline metric cannot show it
+
+n=30 high-noise parents (`noise_global_1.0`, seeds 0/1/2), 3 independent
+shuffles per protein averaged, all FASPR-packed with the sequence assertion.
+`scripts/a4_resequence.py`, `results/a4_resequence.parquet`.
+
+**Independent reproduction first:** my pipeline gives `mpnn` patch_free
+**10.3667** and `ld1` **7.6667** against Agent 5's 10.37 and 7.667. The
+headline arm reproduces exactly in a separately written scorer.
+
+| arm | patch_free | surf_ratio_free | clash/res | clash30 | H-bonds | SAP_max | unsat | ident to MPNN | gates |
+|---|---|---|---|---|---|---|---|---|---|
+| `ld1` (parent) | 7.667 | 0.652 | 0.0083 | 0.799 | 0.357 | 0.590 | 0.084 | 0.385 | **ALL PASS** |
+| `mpnn` | **10.367** | 0.657 | **0.0086** | 0.757 | 0.322 | **0.465** | **0.071** | 1.000 | **ALL PASS** |
+| `rand_class` | **10.367** | 0.657 | **0.1305** | 1.232 | 0.289 | 0.818 | 0.090 | 0.214 | **FAIL V2'** |
+| `rand_comp` | **17.478** | **0.996** | **0.1370** | 1.327 | 0.406 | 1.131 | 0.135 | 0.114 | **FAIL V2'** |
+
+Natural references: crystal patch_free 11.100 / surf_ratio_free 0.695, AFDB
+16.200 / 0.805, `clash30` natural p99 0.801, SAP_max natural [0.143, 1.433].
+
+### All four registered predictions confirmed
+
+- **C1a (deduction) CONFIRMED.** `rand_class` is bit-identical to `mpnn` on
+  every identity-free metric: max |difference| **0.000e+00** for patch_free,
+  hyd_frac and n_exposed_hyd_free, 1.1e-16 for surf_ratio_free. As registered,
+  this is a property of the metric, not a result.
+- **C1b (deduction) CONFIRMED.** `rand_comp` surf_ratio_free **0.9958**
+  [0.9451, 1.0130] against the predicted 1.000 — overshooting crystal's 0.695
+  and AFDB's 0.805.
+- **C1c CONFIRMED.** `rand_comp` patch_free **17.478** > crystal 11.100 >
+  `mpnn` 10.367.
+- **C1d CONFIRMED.** Physics, not the patch metric, separates MPNN from the
+  shuffles.
+
+### Finding 1 — "fraction of the gap closed" is maximised by randomness
+
+With baseline B0 = 3.967 and crystal = 11.100:
+
+| arm | patch_free | "gap closed" | **|deviation from crystal|** |
+|---|---|---|---|
+| `ld1` | 7.667 | 51.9% | 3.433 |
+| `mpnn` | 10.367 | 89.7% | **0.733** |
+| `rand_class` | 10.367 | 89.7% | **0.733** |
+| `rand_comp` | 17.478 | **189.4%** | 6.378 |
+
+**A uniform shuffle "closes" 189% of the gap.** Any fraction-of-gap-closed
+statistic is therefore maximised by destroying the sequence, and it cannot be
+the headline number — not at 66.1%, not at 89.7%, not at any baseline choice.
+The metric has an **optimum at the natural value, not a maximum**, so the
+defensible summary is **|deviation from natural|**, under which MPNN (0.733)
+ranks first and a random sequence ranks last *by overshooting*.
+
+(Note for Agent 5: I get 89.7% where the commit message says 66.1%, which is a
+baseline/reference choice rather than a disagreement about the measurement —
+patch_free itself reproduces exactly. The point above is independent of which
+baseline is used.)
+
+### Finding 2 — the decisive paired contrast, and it rescues the headline
+
+`rand_class` vs `mpnn` is as clean as a control gets: **identical backbone,
+identical composition, identical per-position hydrophobic/polar pattern.** Only
+the choice of *which* hydrophobic and *which* polar sits at each position
+differs. Paired over the same 30 proteins:
+
+| | difference (rand_class - mpnn) | 95% CI |
+|---|---|---|
+| clash/res | **+0.1219 (15.2x)** | [+0.0961, +0.1532] |
+| SAP_max | **+0.3535** | [+0.2728, +0.4286] |
+| buried unsat polars | +0.0197 | [+0.0100, +0.0295] |
+| H-bonds/res | -0.0328 | [-0.0602, -0.0010] |
+
+**Proteins failing the V2' clash gate: `mpnn` 1/30, `rand_class` 21/30,
+`rand_comp` 21/30, `ld1` 0/30.**
+
+So ProteinMPNN's contribution is **not** choosing where the hydrophobics go —
+a within-class shuffle keeps that exactly and scores identically on the
+headline metric. Its contribution is choosing **which residue** goes at each
+position so that the side chains actually pack. That is a real, specific,
+measurable mechanism, and nothing else in the comparison supplies it.
+
+### What this does to the headline
+
+**Survives, with its justification replaced.**
+
+- **Weakened:** the diversity gain cannot be claimed from the identity-free
+  patch metric alone. That metric is blind to a within-class shuffle (ties
+  exactly) and actively rewards a uniform shuffle (17.5 vs nature's 11.1).
+- **Strengthened:** MPNN is the only resequencing tested that reaches
+  near-natural surface chemistry **and** passes every gate — and it is the only
+  arm whose SAP_max (**0.465**) is *below the unredesigned parent's* (0.590),
+  i.e. it reduces predicted aggregation propensity while raising the patch
+  metric ~35%. Both shuffles move SAP the wrong way (0.818, 1.131).
+
+**The claim must stay joint and must be stated as a joint claim**: MPNN
+resequencing of high-noise LD1 backbones lands closest to natural surface
+chemistry *while* keeping clashes at parent level, SAP below parent, and
+designability at scTM 0.965. Any one of those numbers alone is gameable by a
+shuffle.
+
+### Refold request: NONE
+
+Pre-registered policy was to request refolds for `rand_comp` only if it matched
+MPNN on the patch metric. It does not match — it **overshoots** — and both
+shuffles already fail the V2' physical gate at 21/30, so they are rejected
+before designability is consulted. **Zero refolds spent on control 1**, and
+none requested. The 20-refold pilot allocation is free for other use.
