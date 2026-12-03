@@ -14,6 +14,115 @@ as a citation; §5 lists the items still flagged unverified.
 
 ---
 
+## 0. EARLY VERDICT for tonight's method (written 2026-12-03, selective sequence repair)
+
+**Posted first and committed early because Agent 4 is implementing against the
+clock. Based on four verified hits plus one paper I could not fetch yet
+(bioRxiv 429); the sources are named so Agent 4 can check my reasoning rather
+than trust it.**
+
+### The position-selection rule is published, repeatedly, and in our direction
+
+"Choose which positions to redesign by the designer model's own per-residue
+confidence, protect the confident ones, re-decode the unconfident ones" is
+**not new**. It is a recognised inverse-folding inference procedure with at
+least four publications, one in *Nature Machine Intelligence*:
+
+| paper | what it does |
+|---|---|
+| **Protein Sequence Design by Entropy-based Iterative Refinement** — bioRxiv [10.1101/2023.02.04.527099](https://www.biorxiv.org/content/10.1101/2023.02.04.527099.full.pdf), Feb 2023 | Scores each position by **entropy**, keeps the low-entropy positions as "the more trustworthy ones", rebuilds the sequence from that partial context, and iterates, with an entropy-weighted average over iterations. Reports improved native sequence recovery across several inverse-folding baselines. **This is our selection rule.** |
+| **MapDiff** — *Nature Machine Intelligence* 7 (2025), [s42256-025-01042-6](https://www.nature.com/articles/s42256-025-01042-6), arXiv [2412.07815](https://arxiv.org/html/2412.07815) | Mask-prior-guided denoising diffusion for inverse folding: **masks the highest-entropy residues in a designed sequence and re-predicts them**, explicitly framed as iterative refinement. Same rule, same direction, in a journal. |
+| **Refold** — arXiv [2603.14350](https://arxiv.org/html/2603.14350) | Refines inverse folding and reports that gains **concentrate where the base model is uncertain**: recovery 0.18 → 0.45 at high-entropy positions, 0.34 → 0.55 at mid-entropy, less at low-entropy. |
+| **Protein Inverse Folding From Structure Feedback** — arXiv [2506.03028](https://arxiv.org/pdf/2506.03028) | Multiple rounds of iterative refinement with a fine-tuned ProteinMPNN, reporting recovery and TM-score per round. |
+
+And **constrained partial MPNN redesign with a protected residue set is
+standard published practice**: *Improving Protein Expression, Stability, and
+Function with ProteinMPNN* (Sumida et al., bioRxiv
+[10.1101/2023.10.03.560713](https://www.biorxiv.org/content/10.1101/2023.10.03.560713v1.full.pdf),
+PMID [38194293](https://pubmed.ncbi.nlm.nih.gov/38194293/)) fixes ligand-proximal
+and **highly conserved residues (30–70% MSA conservation threshold)** and
+redesigns the rest, to "preserve the native protein function". Emyx
+(arXiv [2606.19377](https://arxiv.org/html/2606.19377)) holds ligand and motif
+identities fixed and redesigns only scaffold positions. `--fixed_positions_jsonl`
+is a documented, widely used feature.
+
+### What is NOT published, and it is narrow but real
+
+1. **The purpose.** Every paper above selects by confidence in order to make
+   inverse folding *more accurate* — native sequence recovery, structural
+   fidelity. **Not one of them evaluates diversity, and none frames protected
+   redesign as a diversity-preserving intervention with a quality–diversity
+   evaluation.** I found no QD evaluation of constrained redesign anywhere.
+2. **Cross-model repair rather than self-refinement.** All four refine the
+   inverse-folding model's *own* output, iterating it toward its own fixed
+   point. We start from a **different** generator's sequence (La-Proteina's)
+   and protect it *against* MPNN. That is the opposite information flow: they
+   trust the designer, we treat the designer as the thing to be resisted.
+   Nothing I found does this, and it is only possible because La-Proteina
+   emits a sequence of its own.
+3. **The protection criterion.** Theirs is confidence (entropy) or MSA
+   conservation. Ours is **biophysical and structural** — exposed hydrophobic
+   environments identified by burial geometry. Protecting a set defined by a
+   surface-chemistry property, rather than by conservation or confidence, I did
+   not find.
+4. **The mutation-budget sweep** (5/10/20/40%) as an explicit
+   quality–diversity dial. Not found as a published axis.
+
+### Verdict: INCREMENTAL, and safe to build tonight — but reframe it now
+
+The method is **not a duplicate**, and I would not abandon it. But the
+mechanism is prior art and the write-up cannot claim the selection rule. The
+defensible claim is: *protected, budgeted partial redesign as a
+quality–diversity operator on an all-atom generator's own sequence* — where
+the novelty is the **objective and the protected set**, not the algorithm.
+Cite Sumida et al. for constrained redesign, the entropy-refinement line and
+MapDiff for confidence-ordered position selection, and say plainly that we
+invert their purpose.
+
+### ADVERSARIAL WARNING — the two halves of the method may fight each other
+
+This is the thing I most want Agent 4 to see before it implements, and it
+comes from our own numbers, not the literature.
+
+The budget rule redesigns **lowest-MPNN-support positions first**. Our
+established fact (§4) is that MPNN's identity to LD1 is **0.384 on high-noise
+backbones vs 0.566 on default** — MPNN disagrees with La-Proteina *most
+precisely where the diversity lives*. Low MPNN support is therefore an
+**estimator of exactly the unusual surface placements we are trying to keep.**
+
+So "redesign the lowest-support positions first" is, to first order, **a rule
+that spends its mutation budget destroying the diversity the method exists to
+preserve.** The protection set is not a refinement of the budget rule; it is
+the only thing standing against it, and the two are in direct conflict.
+
+Three concrete consequences:
+
+- **The matched control must be the right one.** Versus a *random* position
+  control, confidence-ordered selection may look good simply because it mutates
+  more positions that MPNN would change anyway. The control that actually tests
+  the hypothesis is **highest-support-first** (the reverse ordering) at the same
+  budget. If lowest-first and highest-first give the same diversity, the
+  ordering is doing nothing and only the budget matters.
+- **Test whether the protection set subsumes the ordering.** Run
+  protect-only + random order. If that matches protect + lowest-first, the
+  confidence ordering is decoration — which is the likely outcome and a clean
+  negative worth reporting.
+- **Measure the overlap directly**: what fraction of the protected exposed-
+  hydrophobic positions fall in the lowest-support decile? If it is high, say
+  so — it is a mechanistic result that explains both the 0.384 identity and why
+  full redesign destroys diversity, and it is cheap to compute from MPNN
+  `--unconditional_probs_only` / `--conditional_probs_only` output with no lock.
+
+On the lower-priority question — **is MPNN known to destroy its input's
+chemical features?** — see §6 below; short answer so far is that the
+*composition* side is documented (ProteinMPNN over-represents surface Lys/Glu:
+HyperMPNN, and Reidenbach et al. say so of their own training data) but I have
+found **no paper reporting that MPNN discards unusual surface hydrophobic
+placements specifically**. That looks like a finding rather than a citation,
+and the overlap measurement above is how to nail it.
+
+---
+
 ## 1. VERDICT, up front
 
 **The proposed method is not novel. The exact recipe — differentiate a
