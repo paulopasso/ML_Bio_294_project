@@ -16,8 +16,11 @@ Data: `results/a5_proteins.parquet` (616 protein-arm rows),
 `largest_patch_free` selected on `hyd & (nb <= cut)`: burial is identity-free
 but the SELECTION READS THE SEQUENCE, so the metric was immune to repacking
 (verified) and never to relabelling (never tested), which is what MPNN does to
-62% of residues. The combination's +3.533 HYD9 gain over B4 becomes **-0.367
-strong residues** and **+0.820 Phe-equivalents**. Alanine is the mechanism: the
+62% of residues. The combination's +3.533 HYD9 gain over B4 **vanishes into noise**
+under both corrections: strict-set -0.367 CI [-1.467, +0.700], weighted +0.820
+CI [-0.539, +2.154], against a between-protein sd of 2.07. Per amendment 28 it
+is a vanishing, not a reversal -- quoting the point estimate as a defeat would
+be the original error with the sign flipped. Alanine is the mechanism: the
 arm carries 14.3% ALA against crystals' 7.5%, ALA scores a full unit while
 carrying 0.232 Phe-equivalents, and HYD6 and mean weighted hydrophobicity
 barely differ between arms while HYD9 swings 37% to 51%. Agent 6 found it; I
@@ -30,12 +33,18 @@ more exposed hydrophobicity. So exposed hydrophobic surface is not a quality
 metric in ANY formulation and must always be read CONDITIONAL ON FOLDING.
 (b) My "gain is in contiguity not enrichment" caveat was BACKWARDS -- both
 contiguity metrics are n.s., both amount metrics are significant. (c) **The
-noise knob ALONE beats the combination on every weighted metric** (HYD6 4.97 vs
-3.83, wexp/res 0.1197 vs 0.1067, weighted enrichment 0.624 vs 0.572, closest of
-any arm to natural at 0.096 vs 0.148), closing ~87% of the weighted deficit
-with no resequencing and therefore no relabelling caveat. **MPNN makes the
-weighted chemistry worse.** The project's thesis about the knob survives; the
-arm we built does not.
+noise knob ALONE exceeds the combination on three of five weighted metrics,
+significantly at both sequence draws** -- strict-set patch +1.13 and +1.07,
+weighted exposed/res +0.013 and +0.018, weighted enrichment +0.053 and +0.076;
+indistinguishable on weighted contiguity and SAP. I first wrote "every weighted
+metric" without computing those intervals, which was the amendment-28 error in
+a new place, and the corrected claim is narrower. **The retracted HYD9 metric is
+the ONLY one on which the combination beats B1** -- the single measurement that
+made MPNN look like an improvement is the broken one. Against B0, B1 is
+significant on all four weighted and strict metrics (HYD6 +1.63, wpatch +2.42,
+wexp/res +0.050, enrichment +0.240) while **the combination's strict-set gain
+over B0 vanishes (+0.500, ns)**. The project's thesis about the knob survives;
+the arm we built does not.
 
 **Also read section 3.14 before 3.13.** A random permutation of MPNN's own
 sequence, on the same backbones, packed identically, **beats MPNN, beats the
@@ -1492,8 +1501,10 @@ sequences directly:
 (30.5–31.8%) and mean weighted hydrophobicity moves hardly at all
 (0.2998–0.3191), while HYD9 swings 37.1% → 51.3%. ALA scores a full unit in
 HYD9 while carrying **0.232 Phe-equivalents**. The combination arm's HYD6
-fraction, 30.6%, is actually *below* B4's 31.8% — which is exactly why it loses
-under the strict set.
+fraction, 30.6%, is actually *below* B4's 31.8% — which is why its strict-set
+gain **vanishes**. Amendment 28 is right that "loses" would be the original
+error inverted: the strict-set interval contains zero, so the metric shows
+nothing there, not a defeat.
 
 #### The weighted replacement, and the sensitivity amendment 25 asks for
 
@@ -1523,9 +1534,13 @@ The retracted contrast, combination minus B4, under every metric:
 | weighted enrichment | +0.090 [+0.036, +0.141] SIG | +0.076 SIG |
 | SAP_max | +0.164 SIG | +0.177 SIG |
 
-**+3.533 HYD9 residues becomes −0.367 strong residues and +0.820
-Phe-equivalents.** The coordinator's summary sentence is confirmed: the metric
-moved and the physical quantity did not — at least not in the patch.
+**+3.533 HYD9 residues becomes a strict-set difference indistinguishable from
+zero (−0.367, CI [−1.467, +0.700], against a between-protein sd of 2.07) and a
+weighted difference also indistinguishable from zero (+0.820, CI [−0.539,
++2.154]).** The coordinator's summary sentence is confirmed with amendment 28's
+correction applied: the metric moved, and the physical quantity **vanished into
+noise** rather than reversing. Quoting −0.367 as a loss would repeat the
+original error with the sign flipped.
 
 **I must correct my own caveat, which has been quoted.** I wrote that the gain
 was "concentrated in patch size and contiguity rather than overall exposed
@@ -1557,7 +1572,19 @@ That is a true physical statement about a sequence that would not fold.
 
 **So the conclusion is not "use a weighted metric". It is that exposed
 hydrophobic surface is not a quality metric in ANY formulation**, because its
-maximum is a non-folding sequence. Every such metric — mine, the weighted
+maximum is a non-folding sequence.
+
+**Agent 4 reached the same place by a route I did not take, and it limits my
+weighted metric too.** I weighted with ONE scale (Black & Mould, because SAP
+already uses it). Agent 4 pre-registered the weighted-rescue hypothesis and
+refuted itself across **three** published scales: binary and weighted
+selections are both sign-inconsistent between them, so weighting moves the
+arbitrary choice from the alphabet to the threshold rather than removing it.
+**My weighted metric therefore inherits a scale dependence I never tested, and
+Agent 4's three-scale result supersedes my suggestion that weighting is the
+fix.** What weighting buys is an honest null, not a stable sign — and that is
+still worth having, because the honest null is what shows the patch gain
+vanishing. Every such metric — mine, the weighted
 replacement, and SAP — must be read **conditional on folding**. U1 and U2 are
 not auxiliary filters next to the chemistry; they are what make any chemistry
 number mean anything. For Agent 7's joint metric the implication is direct: the
@@ -1565,8 +1592,32 @@ chemistry term must be *conditioned*, never summed, with the folding terms.
 
 #### WHERE THE RESULT ACTUALLY LIVES, and this is a positive finding
 
-Read the weighted columns again. **The noise knob alone beats the combination
-arm on every physically weighted metric:**
+Read the weighted columns again. **The noise knob alone exceeds the combination
+arm on three of five weighted metrics, significantly and consistently at both
+sequence draws** — and I had to correct myself here, because I first wrote
+"every weighted metric" without computing the intervals, which is precisely the
+amendment-28 error in a new place. The computed contrasts, B1 minus
+combination:
+
+| metric | mpnn_i = 0 | mpnn_i = 1 |
+|---|---|---|
+| HYD6 patch (strict) | **+1.133 [+0.100, +2.100] SIG** | **+1.067 [+0.067, +2.067] SIG** |
+| weighted exposed/res | **+0.013 [+0.0001, +0.026] SIG** | **+0.018 [+0.004, +0.031] SIG** |
+| weighted enrichment | **+0.053 [+0.012, +0.092] SIG** | **+0.076 [+0.036, +0.114] SIG** |
+| weighted patch | −0.035 [−1.334, +1.226] ns | +0.184 ns |
+| SAP_max | +0.125 [−0.021, +0.286] ns | +0.154 ns |
+| *HYD9 patch (the retracted one)* | *−2.700 [−5.368, −0.233] **SIG*** | *−1.267 ns* |
+
+So B1 exceeds the combination on exposed hydrophobic **amount**, **enrichment**
+and the **strict-set patch**; the two are **indistinguishable** on weighted
+contiguity and on SAP. The `wexp_per_res` lower bound at mpnn_i = 0 is +0.0001,
+which is marginal on its own — the pair of draws together is what carries it.
+
+**And note the last row.** The retracted HYD9 metric is the *only* one on which
+the combination beats B1. The single measurement that made MPNN look like an
+improvement is the broken one.
+
+The underlying levels:
 
 | | HYD6 patch | wexp/res | weighted enrichment | distance from natural |
 |---|---|---|---|---|
@@ -1580,6 +1631,30 @@ arm on every physically weighted metric:**
 and it is **the closest of any generated arm to natural weighted enrichment**
 (0.096, against the combination's 0.148). **MPNN makes the weighted chemistry
 worse, not better.**
+
+**The contrast that matters most, and the strongest surviving result in my
+work — does the knob do anything, measured against B0 on metrics amendment 25
+cannot touch:**
+
+| B1 minus B0 | difference |
+|---|---|
+| HYD6 patch (strict) | **+1.633 [+0.600, +2.700] SIG** |
+| weighted patch | **+2.422 [+1.195, +3.691] SIG** |
+| weighted exposed/res | **+0.050 [+0.035, +0.065] SIG** |
+| weighted enrichment | **+0.240 [+0.189, +0.291] SIG** |
+
+**Every one is significant and none is marginal.** Compare the same contrasts
+for the combination arm:
+
+| combination minus B0 | difference |
+|---|---|
+| HYD6 patch (strict) | **+0.500 [−0.368, +1.433] ns** |
+| weighted exposed/res | +0.037 [+0.022, +0.051] SIG |
+| weighted enrichment | +0.188 [+0.138, +0.239] SIG |
+
+**The combination's strict-set patch gain over B0 vanishes; B1's does not.**
+That is the cleanest statement of the whole retraction: the arm we built cannot
+show a patch gain in physical units, and the arm we already had can.
 
 And B1's gain is not itself an alanine artifact, which is the obvious
 objection: its ALA does rise (5.0% → 9.0%), but its **HYD6** patch rises
