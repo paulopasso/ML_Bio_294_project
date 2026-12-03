@@ -5,7 +5,32 @@ physical objective applied inside LD1's 400-step Euler integration, with no
 retraining.
 
 Scripts: `scripts/a4_guide.py` (mechanism + objective),
-`scripts/a4_feasibility.py` (gates). Results: `results/a4_*`.
+`scripts/a4_feasibility.py` (gates), `scripts/a4_projection.py` (the
+projection operator), `scripts/a4_sweep.py` (arms), `scripts/a4_analyse.py`
+(scoring). Results: `results/a4_*`.
+
+## 0. Headline
+
+**Cost is not the reason to reject gradient guidance here.** Measured
+end-to-end at L=128, n=8, 400 steps, 245 guided steps: **1.81x** the unguided
+runtime (43.5 -> 78.6 s/sample). Not 10x, not 100x. Three papers predict
+training-free guidance is too expensive to be practical; on this model and
+this hardware that prediction is **wrong**, because one decoder
+forward+backward (1.0 s at B=8) is cheaper than one flow-network step. We
+abandon the method for novelty (it is already published) and for two
+mechanistic reasons below — *not* for cost. Getting this right is the
+difference between rejecting it for the right reason and rejecting it for a
+reason that happens to be false.
+
+The two mechanistic findings:
+
+1. **Gradient guidance structurally cannot reach residue identity**, which is
+   ~43% of the deficit under study. Not "the gradient is small" — the
+   objective is *locally constant*. Section 2, GATE 1x.
+2. **Closed-form projection cannot survive inside the sampling loop**: one
+   decoder pass gives back 110% of its gain. It is post-processing, and it is
+   excellent at that (15 ms/protein, 83-94% fewer clashes, no diversity cost).
+   Section 3.
 
 ---
 
@@ -122,6 +147,50 @@ The only usable handle is the **raw logit margin**,
 `logsumexp(l_hyd) - logsumexp(l_nonhyd)`, which is unsaturated: gradient norm
 42, and the linear prediction is accurate (eps=0.01 predicted +0.420, observed
 +0.422).
+
+#### "The gradient is small" is the weak claim. The strong claim is that the objective does not move at all.
+
+These are different statements and only the second rules the channel out,
+because a small gradient is fixable with a larger step size and a constant
+function is not. The evidence for the strong claim:
+
+* Stepping along the normalised softmax-objective gradient by eps = 0.01, 0.05
+  **and 0.2** changes `sum_i P(hyd_i)` by **exactly 0.0000** each time. In
+  float32 the objective is numerically *constant* in a neighbourhood of `z`.
+* The objective's value is an **exact integer**: 41.000 over L=128. The softmax
+  output is numerically a one-hot vector, not a sharp distribution.
+* 0 of 128 residues have max-prob below 0.99; the minimum max-prob is
+  0.999999.
+
+So the softmax identity channel is not poorly conditioned. It is flat.
+
+#### Is the saturation an artifact of the objective, or a property of the decoder?
+
+It is a property of the decoder, and the discriminating test is already above:
+the **logit margin objective has no saturating nonlinearity at all** — it is
+the best-conditioned member of this family — and it still needs a ~20%
+relative latent displacement to flip an identity (GATE 1y). The barrier is the
+~16-logit margin sitting in *the model's own logits*, not a vanishing
+derivative in *our* objective. Concretely, `mean ||d margin / d z_i|| = 3.045`
+against ~16 logits to cross, i.e. a required `||dz_i|| ~ 5.26 = 2.18 x
+||z_i||` by the naive linear estimate, and 0.21 x `||z_i||` in practice once
+the nonlinearity helps.
+
+Routes considered and rejected, with reasons, since a reviewer will ask:
+
+| route | why rejected |
+|---|---|
+| `softmax(seq_logits)` objective | numerically constant (above). Tested, not assumed. |
+| **temperature** on the logits, `softmax(l/T)` | rescales the gradient magnitude but not its direction — it is the same Jacobian times 1/T. It cannot shrink the ~16-logit margin that has to be crossed, so it buys conditioning, not reach. Taking T -> large is the limit in which the objective *becomes* the logit margin, which is what we did instead. |
+| **straight-through estimator** through the argmax | (i) the atom mask is indexed by the argmax, so the decoded geometry genuinely does not change until an identity actually flips; an STE gradient would report progress the structure does not show. (ii) what is needed is a *bigger step*, not a smoother surrogate, and STE supplies neither. (iii) STE is a training-time trick for learning weights; here the weights are frozen and we optimise the input, where the discontinuity is real rather than an optimisation obstacle. |
+| guiding **`bb_ca`** to change identity indirectly | the decoder's identity is a function of (z, Ca), so this is in principle open. Measured and closed: a corrected Ca trace with ~1.0-1.5 A of displacement changed **0 of 100 identities**. |
+| a large in-loop step on the margin (`grad_mar`, alpha_z = 1e-2) | run as a comparison arm rather than rejected a priori. The line search bounds what it can achieve: a 42% latent displacement does flip 78/128 identities but takes clash/residue to 0.227, failing gate V2 (<= 0.10). |
+
+The consequence for the project's accounting: the ~43% of the surface deficit
+that earlier work attributes to **identity assignment** is unreachable by
+gradient guidance through this decoder, at any step size that keeps the
+structure inside the validity gates. That is a statement about La-Proteina's
+autoencoder, not about guidance in general.
 
 ### GATE 1y — how far must the latent move to flip an identity?
 
@@ -349,6 +418,33 @@ novelty is claimed for it, and it is retained here only as a **comparison
 arm** against the projection.
 
 ---
+
+## 4b. Handover of the projection operator to Agent 5
+
+The coordinator has placed Ca projection beside Agent 5's repackers and asked
+us to agree who runs the comparison against FASPR. **Proposal: Agent 5 runs
+it**, because it owns the refinement arm, already has FASPR/SCWRL installed,
+and a single owner keeps the comparison internally matched. We do not run it.
+
+Entry point, stable and dependency-free apart from torch/numpy:
+
+```python
+from a4_projection import project_one      # scripts/ on sys.path
+new_ca_ang, coords_ang_corrected, atom_mask = project_one(X, aa, "atom")
+```
+
+`X` is (L, 37, 3) in Angstrom, `aa` is (L,) OpenFold `restype_order`. Returns
+the corrected structure; the sequence is **unchanged**, so a designability
+comparison against the unprojected structure is matched by construction.
+Frozen settings are the defaults (section 3). Cost 15 ms/protein, single
+thread. Two cautions for whoever runs it:
+
+* It is **not** a repacker. It translates whole residues rigidly and never
+  changes a rotamer, a chi angle or an identity, so it cannot fix the H-bond
+  and salt-bridge losses that the greedy chi1 repacker causes — and equally
+  cannot cause them. It should be read as a complement to FASPR, not a rival.
+* Gate **V6** (the peptide-bond test this agent's near-miss produced) must be
+  applied to the repackers too, not only to this operator.
 
 ## 5. Samples for Agent 2
 

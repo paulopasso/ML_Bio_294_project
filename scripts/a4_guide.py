@@ -420,12 +420,12 @@ class ProjectionHook:
 
     def __init__(self, cap, mode="ca", beta=1.0, window=(0.15, 1.0), every=1,
                  ae=None, tau=3.4, ca_tau=4.5, bond=3.81, iters=3, damp=0.5,
-                 chain_iters=16):
+                 chain_iters=16, clamp_ang=0.5):
         assert mode in ("ca", "atom")
         if mode == "atom":
             assert ae is not None, "mode='atom' needs the autoencoder"
         self.cap, self.mode, self.beta, self.ae = cap, mode, beta, ae
-        self.window, self.every = window, every
+        self.window, self.every, self.clamp_ang = window, every, clamp_ang
         self.kw = dict(tau=tau, ca_tau=ca_tau, bond=bond, iters=iters,
                        damp=damp, chain_iters=chain_iters)
         self.log = []
@@ -455,11 +455,24 @@ class ProjectionHook:
             else:
                 ex = {}
             new[b] = project_ca(ca1[b], dres, **self.kw, **ex)
-        delta_nm = (new - ca1) * 0.1 * self.beta
+        raw = (new - ca1) * self.beta                    # Angstrom
+        raw_max = float(raw.norm(dim=-1).max())
+        # DECLARED SAFEGUARD, part of the frozen config, not tuned. A steric
+        # correction has no business moving a Ca by more than `clamp_ang` in
+        # one of ~245 integration steps, and an early clean prediction that is
+        # still poor can otherwise demand a displacement of tens of Angstrom
+        # (measured: 150 A at a deliberately coarse 6-step schedule). Without
+        # the clamp a single bad step could wreck the trajectory and confound
+        # the pre-registered test of whether the correction persists.
+        if self.clamp_ang is not None:
+            n = raw.norm(dim=-1, keepdim=True)
+            raw = raw * torch.clamp(self.clamp_ang / (n + 1e-8), max=1.0)
+        delta_nm = raw * 0.1
         x["bb_ca"] = x["bb_ca"] + delta_nm
         self.log.append(dict(
             step=step, t=t, mode=self.mode,
             dnorm_bb_ca=float(delta_nm.flatten(1).norm(dim=1).mean()),
-            max_shift_ang=float((new - ca1).norm(dim=-1).max()),
+            max_shift_ang=float(raw.norm(dim=-1).max()),
+            raw_max_shift_ang=raw_max, clamped=float(raw_max > self.clamp_ang),
             n_viol=viol / ca1.shape[0]))
         return None
