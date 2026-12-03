@@ -179,7 +179,25 @@ def _save_preds(arm, store, quiet=False):
     if not SAVE_PRED or not store:
         return
     path = REPO / "results" / f"a2_pred_{arm.replace('.', '_')}.npz"
-    np.savez_compressed(path, **store)
+    # MERGE, never overwrite. Each run holds only its own proteins in `store`,
+    # so a plain savez silently deleted every protein folded by an earlier run:
+    # the recovery's 30 canonical B0 predictions were destroyed by a later
+    # scale-up write, and the scale-up's s3 predictions by the recovery. These
+    # files are now load-bearing for Agent 4's recomputation on folded
+    # structures, so losing them costs refolds nobody has budget for.
+    merged = {}
+    if path.exists():
+        with np.load(path) as old:
+            merged = {k: old[k] for k in old.files}
+        n_before = len(merged) // 3
+        merged.update(store)
+        if not quiet:
+            print(f"[a2] merging {len(store) // 3} new into {n_before} existing "
+                  f"predicted structures in {path.name}", flush=True)
+    else:
+        merged = dict(store)
+    np.savez_compressed(path, **merged)
+    store = merged
     if not quiet:
         print(f"[a2] saved {len(store) // 3} predicted structures -> {path.name}",
               flush=True)
@@ -266,7 +284,8 @@ MPNN_ARMS = {
     # rep_hyd6 protects the 15 exposed HYD6 positions and redesigns the rest.
     # Pre-registered by Agent 4 BEFORE this refold: scTM 0.90-0.95, below
     # rep_full's ~0.965; above 0.95 clears the method in full.
-    "rep_hyd6": {"keys": {0: "noise_global_1.0"},
+    "rep_hyd6": {"keys": {0: "noise_global_1.0", 1: "noise_global_1.0_s1",
+                          2: "noise_global_1.0_s2"},
                  "seq_file": "a4_seqs.parquet",
                  "pairs_with": "highnoise_global_1.0"},
     # rep_full is full redesign at T=0.1 with zero alanine bias -- the SAME

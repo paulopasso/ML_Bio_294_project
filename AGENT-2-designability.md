@@ -786,8 +786,15 @@ sequence.
 | | scTM | pLDDT >= 70 | usable (U1&U2) |
 |---|---|---|---|
 | natural, own sequence (n=12) | **0.9341** (median 0.9679) | 83.3% | — |
-| B0_default (n=30) | 0.933 | — | 86.7%, CP [69.3, 96.2] |
-| highnoise_global_1.0 = B1 (n=30) | **0.791** | — | **53.3%, CP [34.3, 71.7]** |
+| B0_default (**n=100**) | 0.933 | — | **92/100 = 92.0%**, CP [84.8, 96.5] |
+| highnoise_global_1.0 = B1 (**n=100**) | **0.791** | — | **53/100 = 53.0%**, CP [42.8, 63.1] |
+
+**Final, at matched n=100 per arm across seeds 0-9: difference +39.0 points,
+95% bootstrap CI [+28.0, +50.0], Fisher exact p = 4.5e-10**, with the intervals
+separated by 21.8 points. **The knob is lower in every single one of the ten
+seeds** (B0/B1: 9/6, 10/5, 7/5, 9/3, 10/6, 9/6, 9/2, 10/7, 10/7, 9/6). The n=40
+estimate was +40.0 [+22.5, +57.5], so scaling tightened the interval without
+moving the point — which is what an unbiased estimate does.
 
 Two readings, one of which is the cost side of the headline:
 
@@ -842,6 +849,19 @@ proteins in both paths**, so a crash cannot discard a whole arm. Verified by a
 model-free write/round-trip smoke test before spending further lock time.
 Cost: 18 refolds.
 
+**A third item, and the sharpest.** The files were ultimately destroyed not by
+the missing merge but by the **cleanup handler written to protect them**. After
+the merge fix was in place, killing the previous run made the dying process
+execute its `finally: _save_preds(...)` block using the **old unmerged code
+already loaded in memory**, writing a 2-protein store over the full file.
+Editing a file on disk does not fix a process that has already imported it, and
+a kill is precisely when that stale code runs. Recovery was possible only
+because a backup had been taken before any of it.
+
+The general form, which is the one worth carrying: **a guard that checks an
+action occurred is not a guard that checks the state is correct.** I had
+verified that predictions were *written*, never that earlier ones *survived*.
+
 **The pattern.** This is the third instance in one session of the same failure
 mode, and they are not unrelated slips:
 
@@ -857,6 +877,45 @@ artifact rather than the report — the filesystem, the row count, the sequence
 composition. I applied that discipline to two other agents' work before applying
 it to my own. The general statement, which belongs in the methods: **"the script
 printed success" is not evidence that the script did the thing.**
+
+## 7c. The knob's problem is yield, not fidelity
+
+Agent 5 reported that B1's hydrophobic patches do not merely fail to survive
+folding but **inflate** (`largest_patch_h6` +4.30 [+1.6, +7.4], overshooting
+crystals), which would have meant the folded structure is not what the chemistry
+was computed on. I flagged before that recomputation ran that this must not be
+reported as evidence independent of my column:
+
+> B1's scTM of 0.76 and 47.5% usable are the measurement of that failure, not a
+> separate fact about it. Agent 5 says the folded structure has different
+> chemistry from the designed one; I say it has low agreement with the designed
+> one. **B1's low scTM is why its patches do not survive.** Nobody should
+> present "the knob's chemistry" and "the knob's designability cost" as
+> independent lines of evidence -- they are the same deficiency measured twice,
+> and double-counting them would overstate the case against the knob exactly as
+> the retracted headline overstated the case for it.
+
+The recomputation confirmed this quantitatively. **The patch inflation tracks the
+arm's failure rate, not its chemistry:**
+
+| arm usable | patch inflation |
+|---|---|
+| 48% | +3.575 |
+| 88% | +1.089 |
+| 97% | −0.355 |
+| 100% | −0.186 |
+
+**Conditioned on U1&U2, every arm goes n.s., the knob included (+0.351
+[−0.175, +0.882]).** Compactness was refuted as an explanation (rho = −0.015,
+p = 0.885). Agent 5 retracted the claim in full, direction and magnitude.
+
+So B1's refolded population is roughly half near-failures, and **the inflation
+and the low scTM were one failure counted twice.** The knob's deficiency is
+yield, which is my column, and not fidelity. This is the one prediction I made
+in advance tonight that was both non-obvious and correct, and it is worth
+contrasting with the several I got wrong: it came from asking what a second
+metric could possibly be measuring that the first was not, rather than from
+checking an artifact.
 
 ## 8. What of my own work survives the retraction
 
