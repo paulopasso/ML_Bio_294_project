@@ -86,8 +86,9 @@ def main():
     ax.set_xlabel("deviation from the length-matched natural anchor  "
                   "(exposed apolar Å² per residue; arm and anchor "
                   "bootstrapped jointly)")
-    ax.set_title("Redesign of a low-noise backbone falls short of natural.\n"
-                 "The latent-noise knob alone reaches it — with no redesign.",
+    ax.set_title("PROVISIONAL — measured on the GENERATED backbone.\n"
+                 "Redesign of a low-noise backbone falls short of natural; "
+                 "the knob alone reaches it.",
                  fontsize=12)
     ax.grid(axis="x", alpha=.22, zorder=0)
     for sp in ("left", "right", "top"):
@@ -95,7 +96,12 @@ def main():
     ax.text(0.5, -0.30, "A BOUND, NOT A RANKING: every arm sits at or below "
             "natural, so \"closest to natural\" collapses into \"most exposed "
             "hydrophobicity\" —\nand a permuted null wins any such reading "
-            "(fig5). Only the arms whose interval excludes zero are claimed.",
+            "(fig5). Only the arms whose interval excludes zero are claimed.\n"
+            "AND SEE AMENDMENT 51: the knob\u2019s patches do NOT survive folding "
+            "(largest patch +4.30, sap_max +0.238, both significant), so part of "
+            "its position here\nis an artifact of scoring a structure ESMFold does "
+            "not reproduce. The redesigned arms are stable under folding; the knob "
+            "is not.",
             transform=ax.transAxes, ha="center", fontsize=8.2,
             color="#444444", style="italic")
     fig.subplots_adjust(left=.03, right=.97, top=.86, bottom=.30)
