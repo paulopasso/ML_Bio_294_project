@@ -146,15 +146,74 @@ Commit your own files only, on `latent-knob`, message ending:
 - Multiple comparisons: Bonferroni over the number of arms compared against
   the baseline. State the corrected alpha in your output.
 
-## 4. The five benchmark arms (coordinator assembles; agents feed them)
+### AMENDMENT 4 (coordinator, after Agent 1's literature verdict) — B3 IS DEAD AS A NOVELTY CLAIM
+
+Agent 1's review found our proposed intervention already published. **Nobody
+may describe training-free physical guidance on decoded structures as our
+contribution.** Full detail in `AGENT-1-literature.md`; the load-bearing
+citations:
+
+| prior work | what it already does |
+|---|---|
+| **GOLD** (Si et al., arXiv:2610.22992, NeurIPS 2026 Spotlight) | *our exact proposal*: training-free gradient guidance decoding sequence + side-chain geometry to structures during sampling, `s̃ = s − γ∇_z E`, `E_clash = ½Σ max(0, τ−D_ab)²`. For RNA inverse folding. Pre-reports our failure mode: dominant clash weight "can distort the latent manifold". |
+| MPGD-LDM (ICLR 2024), Universal Guidance §4.1, FreeDoM, PSLD | the generic recipe, published 4x since Feb 2023; MPGD-LDM Alg. 2 is our update rule line-for-line |
+| ProtScape | the decoder-Jacobian pullback `∇_z U = J_dec^T ∇_x U(g_dec(z))` with AMBER14/OpenMM |
+| Yim et al. (arXiv:2504.09374) | guides a protein latent diffusion model via the decoder's output on the denoised latent |
+| **ProteinZen** (La-Proteina's direct predecessor) | wrote "a clash loss on decoder outputs" down as **future work** |
+| Proteina-Complexa (ICLR 2026 Oral) | reuses La-Proteina's AE unmodified and chose **gradient-free** search |
+
+Three independent results predict our family LOSES, which is why B3 is demoted
+to a comparison arm and **projection becomes the primary proposed arm**:
+Diffeomorphic Optimization (arXiv:2607.00947) finds base-space optimisation
+with real Rosetta energy "significantly outperforms guidance" and that guidance
+"can pull trajectories off manifold"; Inference-Time Projection / AtomSteer get
+physical validity with "no network evaluations, gradients, or importance
+sampling"; ConfDiff abandoned OpenMM energy guidance for "significant numerical
+volatility".
+
+**Our diagnostic finding also shrank.** La-Proteina's **own Appendix J.4**
+reportedly already contains composition drift vs UniProt and the temperature
+trade-off, with co-designability **90% → 54% → 11%** as the knob rises toward
+UniProt-matching composition — i.e. "noise recovers diversity at a cost" may be
+the authors' own published result. **Ovo** (*Commun. Biol.* 2026) already
+measured the hydrophobic-patch surface deficit in de novo designs **and argued
+it is a virtue**, which is a direct counter-position to our framing and must be
+stated at full strength, not buried. Rosetta's `hpatch` (2012) is our patch
+metric's ancestor, where the classical failure was patches *too large*.
+**A-CODE** (arXiv:2605.03360) claims La-Proteina "has an inductive bias towards
+more frequent amino acids" — the published mechanistic version of our
+diagnosis. Agent 1 is verifying A-CODE and J.4; treat our diagnostic novelty as
+**unresolved** until that lands.
+
+Claimed survivors, pending that verification: burial-*stratified* composition
+(not plain composition), the patch-**size** statistic on an all-atom generator
+(verified absent from SHAPES, Protein FID, Scaffold-Lab, Proteina's own
+metrics, and the 13-model GPB 2026 benchmark), the direction of the effect, and
+chemical-diversity guidance.
+
+Also: **Reidenbach et al. (arXiv:2512.01976) retrain La-Proteina for +54%
+diversity and +27% co-designability.** We cannot run it, and it must be
+acknowledged as the "why not just retrain" answer from the model's own authors.
+
+**Metric warning:** Foldseek `alntmscore` was buggy before v10 and
+La-Proteina's Appendix J.1 is titled "Novelty Results with Newer Foldseek
+Version". Any TM-based diversity number quoted from a pre-v10 paper is suspect.
+
+## 4. The benchmark arms (coordinator assembles; agents feed them) — REVISED
 
 | arm | definition | owner |
 |---|---|---|
 | **B0** default | shipped settings, `local_latents.sc_scale_noise = 0.1` | Agent 3 |
 | **B1** tuned noise | best independent backbone/latent noise found by sweep | Agent 3 |
 | **B2** high noise + established refinement | B1-or-higher noise then FASPR/SCWRL/Rosetta | Agent 5 |
-| **B3** high noise + physical guidance | our training-free guidance in the hook | Agent 4 |
-| **B4** literature baselines | e.g. MPNN redesign, best-of-N / noise search | Agents 1, 3 |
+| **B3a** high noise + **closed-form projection** | projection on the decoded predicted clean structure, no decoder backward pass. **Now the primary proposed arm** | Agent 4 |
+| **B3b** high noise + gradient guidance | demoted to a COMPARISON arm, sized minimally: does the gradient buy anything over B3a at matched compute? | Agent 4 |
+| **B4** literature baselines | ProteinMPNN plain redesign; compute-matched best-of-N; FK/SMC steering on the identical objective (the only arm that isolates what the *gradient* buys); Temporal Score Rescaling; Particle Guidance (ICLR 2024 — verified never applied to protein structure generation, needs no decoder, and targets mode coverage, which is our actual problem) | Agents 1, 3, 4 |
+
+Agent 1 demoted the amino-acid-composition-bias sub-arm: Goverde et al.
+(*Nature* 630) found a sampling-time composition bias "improved solubility
+slightly, however the number of successful designs generated was low" — which
+is also a warning against our own temptation to force natural frequencies.
 
 Our existing greedy chi1 repacker (`scripts/baseline_repack.py`) is the **weak**
 baseline, included for reference only — it is already known to destroy H-bonds
