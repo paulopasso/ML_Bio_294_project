@@ -619,6 +619,16 @@ Arms present, all L = 128:
 2. `ph_proj_c_s0/1/2` vs `hinoise_s0/1/2` — does a free -72% clash reduction
    change yield at all? Expect no change; worth confirming because it is free.
 
+If the `place_*` keys are missing from the bank (the run that writes them was
+queued behind the compute lock), regenerate them with
+
+```
+.venv/bin/python scripts/a4_placement.py --src hinoise --seed 0 --n 8
+```
+
+which takes ~70 s, needs no flow model, and is deterministic given
+`hinoise_s0_z` — it reproduces the numbers in section 6.5 exactly.
+
 ---
 
 ## 6. Results
