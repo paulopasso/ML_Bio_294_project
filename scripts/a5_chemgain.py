@@ -149,13 +149,36 @@ def verdict(lo, hi):
 
 
 def pop_masks(df):
-    """The three populations, as boolean masks on the folded rows."""
+    """The four populations, as index sets on the folded rows.
+
+    The last two matter because rank-matching and quality-matching answer
+    DIFFERENT questions and neither alone is enough. Cutting each arm to its
+    own top 53% equalises how hard each arm was filtered, but B0's top half is
+    absolutely better folded than B1's, so a quality effect could still drive
+    the contrast. Restricting both arms to the band of folding quality they
+    actually share equalises absolute quality instead, at the cost of throwing
+    away B0's best proteins. If the gain is real it should appear under both.
+    """
     f = df[df.side == "refold"]
     q53 = 1.0 - 0.53
+    both = f[f.arm.isin([B0, B1]) & f.usable.fillna(False)]
+    if len(both):
+        lo_s = max(both[both.arm == a].scTM_indexed.min() for a in (B0, B1))
+        hi_s = min(both[both.arm == a].scTM_indexed.max() for a in (B0, B1))
+        lo_p = max(both[both.arm == a].plddt_mean.min() for a in (B0, B1))
+        hi_p = min(both[both.arm == a].plddt_mean.max() for a in (B0, B1))
+        band = f.index[f.usable.fillna(False)
+                       & f.scTM_indexed.between(lo_s, hi_s)
+                       & f.plddt_mean.between(lo_p, hi_p)]
+        lab = (f"common quality support (scTM {lo_s:.2f}-{hi_s:.2f}, "
+               f"pLDDT {lo_p:.0f}-{hi_p:.0f})")
+    else:
+        band, lab = f.index[:0], "common quality support"
     return {
         "all refolded": f.index,
         "usable only (U1&U2)": f.index[f.usable.fillna(False)],
         "matched top 53% by quality": f.index[f.qrank >= q53],
+        lab: band,
     }
 
 
