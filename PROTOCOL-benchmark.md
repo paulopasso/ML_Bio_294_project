@@ -141,6 +141,19 @@ reclaimed. **If you wrote your own lock helper, apply both fixes** — a killed
 process currently costs everyone an hour, and the ESMFold slot is now a single
 point of failure for the whole benchmark.
 
+**AMENDMENT 11 — SLOT `a` IS RESERVED FOR ESMFold.** Agent 2 has now been
+lock-blocked twice at 0% CPU while holding the column every other agent's
+Pareto row depends on. Reserving a slot is the structural fix, since Agent 2 is
+both the critical path and the sole ESMFold executor:
+
+- **Slot `a`: ESMFold (Agent 2) only.** No other agent may occupy it. If no
+  refolding is pending, it stays idle — idle capacity is cheaper than a stalled
+  critical path.
+- **Slot `b`: everyone else, one at a time.** Generation agents now share a
+  single slot and must queue. This halves generation throughput on purpose.
+- RAM check: ESMFold 16.26 GB + one LD1 generation 6.7 GB = ~23 GB of 36 GiB.
+  Safe. Two generations plus ESMFold would not be.
+
 Hold a slot only while a model is actually running. Analysis, writing and
 reading need no lock. **Report your measured wall-clock per sample** — runtime
 is one of the reported metrics.
@@ -615,6 +628,45 @@ failure at scTM 0.447, so it inflates nothing. "B0 is bimodal" is **retracted**:
 deciles run 0.783 -> 0.989 with IQR ~0.022, i.e. unimodal and tight with a
 ~13% failure tail; the gap that triggered the label sat between the two lowest
 values, at 3% of the mass.
+
+### AMENDMENT 12 — THE PATCH GAIN SURVIVES FILTERING (the claim holds)
+
+The decisive join from amendment 10 is done, and it falls **in the claim's
+favour**. This was the test most likely to sink the practical result.
+
+| filter | delta surf_ratio [95% CI] | n (HN vs B0) |
+|---|---|---|
+| unfiltered | **+0.326** [+0.253, +0.397] | 30 vs 30 |
+| scTM >= 0.8 | **+0.316** [+0.219, +0.413] | 18 vs 26 |
+| pLDDT >= 70 | **+0.310** [+0.207, +0.416] | 16 vs 28 |
+
+**~95% of the effect is preserved under both pre-registered filters, and all
+three CIs exclude zero.** Mean largest patch goes +2.80 unfiltered to **+3.09**
+under scTM >= 0.8 — it *increases*. At the contested k=6, 6/30 vs 0/30
+(p = 0.0237) becomes **5/18 vs 0/26** co-designable (**p = 0.0079**): the
+proportion rises from 0.20 to 0.28 and the test strengthens. **B0 stays at
+exactly 0 for every k >= 5 under every filter**, so the qualitative contrast is
+filter-robust, not threshold-dependent.
+
+Contingency, of the 6 patch-bearing high-noise proteins: **5/6 pass
+scTM >= 0.8** (CP [0.359, 0.996]) against a 0.600 base rate — patch-bearers
+pass *more* often (odds 4.23); 3/6 pass pLDDT >= 70 against 0.533,
+indistinguishable (odds 0.85). Mechanism is near-zero coupling: largest patch
+vs scTM Spearman **+0.099** (p=0.60), vs pLDDT +0.118 (p=0.53), surf_ratio vs
+scTM -0.133 (p=0.48).
+
+**The honest limit, which must travel with this result.** The thresholded cells
+are 5 and 3 — single digits, **underpowered**, and their Fisher nulls (p=0.357,
+p=1.000) are **not evidence of absence**. The conclusion rests on the
+**continuous** metrics, which are the well-powered part. The permitted wording
+is: *"no evidence the gain is confined to the low-confidence tail, and the
+continuous effect is quantitatively preserved"* — **not** "proven independent of
+designability".
+
+So the practical claim is: **the suppression is recoverable by a one-line
+existing knob, the recovery survives co-designability filtering, and it costs
+0.142 of scTM.** Whether that trade is worth making is the Pareto question, and
+whether it beats the strongest existing baseline (B4/MPNN) is still open.
 
 ## 7. Known pitfalls, paid for already
 
