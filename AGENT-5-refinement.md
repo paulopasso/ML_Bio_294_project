@@ -12,7 +12,26 @@ Data: `results/a5_proteins.parquet` (616 protein-arm rows),
 
 ## 0. Headline
 
-**TONIGHT'S HEADLINE (section 3.13): the objectives compose.** MPNN redesign
+**READ SECTION 3.14 BEFORE 3.13.** A random permutation of MPNN's own
+sequence, on the same backbones, packed identically, **beats MPNN, beats the
+noise knob and beats deposited crystals** on the identity-free patch metric I
+nominated as U4 (16.42 vs 10.37 vs 11.10). It is not a clustering artifact —
+random placement simply puts more hydrophobics on the surface, which is what
+real proteins and MPNN both avoid. The null pins the metric's no-information
+point: **`surf_ratio_free` is 1.001 under random placement and 0.750 in natural
+proteins**, so it must be read as *distance from natural*, not "higher is
+better". Consequently **U4 and U5 are passed more often by random sequences
+(98.3%, 81.7% jointly) than by any real arm or by crystals (63.3%, 56.7%)** —
+they are conditional chemistry filters that mean something only given that the
+protein folds, and it is U1/U2 that save the joint criterion. ProteinMPNN is
+still required, but for *natural-like placement* (best of everything measured
+on distance-from-natural, 0.093 against the nulls' 0.251) and for foldability,
+**not** for a bigger patch number. This strengthens the SAP result — the nulls
+reach SAP 1.159 by coating the surface, exactly Ovo's disaster — and it narrows
+the patch claim.
+
+**TONIGHT'S HEADLINE (section 3.13), as qualified by 3.14: the objectives
+compose.** MPNN redesign
 on **high-noise** backbones was predicted to destroy the exposed hydrophobic
 placements that made those backbones interesting — MPNN's identity to LD1 is
 only 0.384 there, so it disagrees most precisely where the diversity lives.
@@ -1094,6 +1113,118 @@ resequenced*. And `surf_ratio_free` is already at parent level (+0.006): the
 combination's gain is concentrated in **patch size and contiguity**, not in the
 overall exposed-hydrophobic enrichment, which the noise knob had already
 delivered.
+
+### 3.14 THE NULL THAT QUALIFIES EVERYTHING ABOVE: a random sequence beats MPNN on my own headline metric
+
+`scripts/a5_null.py`, `results/a5_null.parquet`. Asked whether ProteinMPNN is
+actually required or whether any composition-matched sequence plus FASPR
+reaches `patch_free` ~10, I permuted MPNN's own sequences on the same
+high-noise parents — exactly MPNN's composition, none of MPNN's placement —
+and packed them identically. **This is reported against my own result and it
+is the most important thing I found tonight.**
+
+| sequence on the same high-noise parents | hyd frac | patch_FREE | surf_r_FREE | patch SASA | SAP_max | H-bond |
+|---|---|---|---|---|---|---|
+| **MPNN (the combination arm)** | 0.4964 | **10.37** | **0.658** | 6.50 | 0.465 | 0.3221 |
+| LD1 parent | 0.4547 | 7.67 | 0.652 | 4.23 | 0.590 | 0.3573 |
+| **MPNN composition, SHUFFLED** | 0.4964 | **16.42** | **1.001** | **15.47** | 1.159 | 0.4227 |
+| LD1 composition, shuffled | 0.4547 | 13.28 | 1.002 | 9.98 | 1.085 | 0.4789 |
+| natural composition, random | 0.4327 | 11.57 | 1.001 | 9.05 | 1.022 | 0.4803 |
+| crystal | 0.4225 | 11.10 | 0.695 | 5.53 | 0.667 | 0.4159 |
+| AFDB | 0.4482 | 16.20 | 0.805 | 8.67 | 0.928 | 0.3580 |
+
+MPNN minus shuffled, bootstrapped: largest patch FREE **−6.05 [−9.00, −2.93]**,
+largest patch SASA **−8.97 [−12.58, −5.55]**, both significant. **A random
+permutation beats MPNN, beats the noise knob, and beats deposited crystals on
+the metric I nominated as U4.**
+
+#### Why, and it is not a clustering artifact
+
+The largest-patch-to-exposed-hydrophobic ratio is near-constant across every
+arm — 0.42 for the combination, 0.39 for crystals, 0.45 for shuffled — so
+single-linkage is not percolating. What differs is the **number of exposed
+hydrophobics**: 36.4 for shuffled against 24.5 for MPNN and 28.3 for crystals.
+
+The mechanism is simple once stated. A permutation places hydrophobics
+**without regard to burial**, so roughly the composition fraction of *exposed*
+positions come out hydrophobic. MPNN and real proteins do the opposite: they
+put hydrophobics in the core. That is exactly what `surf_ratio_free` measures,
+and the null pins its no-information point:
+
+* **random placement drives `surf_ratio_free` to 1.001**
+* **natural proteins sit at 0.750**
+
+Real proteins *deliberately deplete* hydrophobics at exposed positions.
+**So `surf_ratio_free` is not "higher is better" — it must be read as distance
+from natural, and anything above ~0.75 is overshooting, not improving.** The
+same applies to the patch count, whose unconstrained maximum is a random
+sequence.
+
+#### This is a real problem with U4 and U5, and it needs saying plainly
+
+Pass rates on the two criteria I own:
+
+| arm | U4 (patch_free >= 6) | U5 (SAP in range) | U4 and U5 |
+|---|---|---|---|
+| B0+FASPR | 23.3% | 43.3% | 13.3% |
+| B4 MPNN | 53.3% | 83.3% | 50.0% |
+| B1 noise+FASPR | 66.7% | 100% | 66.7% |
+| **combination** | **73.3%** | 96.7% | **70.0%** |
+| *crystal* | *63.3%* | *93.3%* | *56.7%* |
+| *AFDB* | *96.7%* | *93.3%* | *90.0%* |
+| **MPNN comp, shuffled** | **98.3%** | 83.3% | **81.7%** |
+| **natural comp, random** | **93.3%** | 100% | **93.3%** |
+
+**Random sequences pass U4 and U5 jointly more often than any real arm and far
+more often than deposited crystals.** U4 and U5 are therefore **not quality
+criteria on their own.** A SAP of 1.159 also sits inside the natural range, so
+U5 does not catch it either.
+
+**What saves the frozen criterion is U1 and U2.** A shuffled sequence folds to
+nothing — it would fail scTM >= 0.8 and pLDDT >= 70 catastrophically — so the
+joint criterion U1 and U2 and U4 and U5 remains sound, and the combination
+arm's 20/30 stands. But the logic must be stated correctly: **U4 and U5 are
+conditional metrics that mean something only given that the protein folds.**
+They are a chemistry filter applied to foldable designs, not a quality score.
+Anyone reading U4 alone, or ranking arms by patch count, will rank a random
+sequence first. I nominated these metrics and this is the caveat they need.
+
+#### So is ProteinMPNN required? Yes — but not for the reason I claimed
+
+The question was whether the gain is "FASPR plus composition" rather than
+ProteinMPNN. On the raw patch metrics the nulls do not merely match MPNN, they
+**exceed** it — so **the patch numbers are not evidence of anything specific to
+ProteinMPNN.** What MPNN uniquely delivers is two things the nulls cannot:
+
+1. **Natural-like placement.** On `surf_ratio_free` read as distance from
+   natural, MPNN is the **best of everything measured**: |0.658 − 0.750| =
+   **0.093**, against the LD1 parent's 0.098 and **0.251 for all three nulls**.
+   The nulls are not close. MPNN places hydrophobics in a natural-like
+   burial pattern; permutation by definition does not.
+2. **Foldability**, which the nulls forfeit entirely, and which is what makes
+   the chemistry worth having at all.
+
+And MPNN's SAP of 0.465 against shuffled's 1.159 — a −0.694 [−0.799, −0.589]
+difference — says the same thing from the aggregation side: the nulls buy their
+patches by coating the surface in hydrophobics, which is precisely the
+developability disaster Ovo warns about. **The combination arm's SAP result is
+strengthened by this null, not weakened: it shows the low SAP is a real
+achievement rather than an accident of having few patches.**
+
+#### Correcting my own framing
+
+My 3.13 headline said the combination "closes 66.1% of the patch gap". That
+remains arithmetically true and the arm remains below natural on every patch
+metric, so it is approaching natural from the correct side. But the phrase
+"closes the gap" implies the gap is the thing to close and that more is better,
+and **the null shows the metric's maximum is a random sequence.** The defensible
+claim is narrower and should replace it:
+
+> The combination arm reaches **natural-like** exposed-hydrophobic chemistry —
+> 93.4% of the crystal patch value and the closest of any arm to the natural
+> `surf_ratio_free` — **while remaining foldable and while keeping SAP in the
+> lower half of the natural range.** No null achieves the second or third of
+> those, and nothing in the study overshoots natural.
 
 ## 4. The verdict asked for
 
