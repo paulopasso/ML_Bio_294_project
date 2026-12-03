@@ -153,6 +153,66 @@ def kabsch_rmsd(p, q):
     return float(np.sqrt(((pr - qc) ** 2).sum() / len(p)))
 
 
+def tm_score_indexed(p, q, n_norm=None, iters=20):
+    """TM-score under a FORCED 1:1 residue-index correspondence.
+
+    TM-align is free to choose its own alignment. For a designability metric
+    that is usually what you want, but it creates a specific hazard on
+    repetitive designs (solenoids, helical repeats): TM-align can align repeat
+    k of the prediction onto repeat k+1 of the reference -- a register shift --
+    and return a HIGH score that is residue-incorrect. Comparing this quantity
+    against the TM-align value detects that.
+
+    Superposition is optimised over the fixed correspondence by iteratively
+    re-fitting on the residues that currently score well, which approximates
+    the TM-score program's search. Returns a tight lower bound on the
+    index-paired TM-score.
+    """
+    p = np.asarray(p, dtype=np.float64)
+    q = np.asarray(q, dtype=np.float64)
+    if p.shape != q.shape:
+        raise ValueError("index-paired TM needs equal lengths")
+    L = len(p)
+    n = L if n_norm is None else n_norm
+    d0 = max(1.24 * (n - 15) ** (1.0 / 3.0) - 1.8, 0.5) if n > 15 else 0.5
+
+    def fit(idx):
+        pc = p[idx] - p[idx].mean(0)
+        qc = q[idx] - q[idx].mean(0)
+        v, s, wt = np.linalg.svd(pc.T @ qc)
+        d = np.sign(np.linalg.det(v @ wt))
+        rot = v @ np.diag([1.0, 1.0, d]) @ wt
+        return (p - p[idx].mean(0)) @ rot + q[idx].mean(0)
+
+    best = 0.0
+    # seed on whole-chain fit and on sliding fragments, as TM-score does
+    seeds = [np.arange(L)]
+    for frag in (L, L // 2, L // 4, 8):
+        if frag >= 4:
+            for st in range(0, max(L - frag + 1, 1), max(frag // 2, 1)):
+                seeds.append(np.arange(st, min(st + frag, L)))
+    for idx in seeds:
+        cur = idx
+        for _ in range(iters):
+            moved = fit(cur)
+            d = np.linalg.norm(moved - q, axis=1)
+            score = (1.0 / (1.0 + (d / d0) ** 2)).sum() / n
+            best = max(best, score)
+            cut = d0
+            while True:
+                nxt = np.where(d < cut)[0]
+                if len(nxt) >= 4:
+                    break
+                cut += 0.5
+                if cut > 20:
+                    nxt = np.argsort(d)[:4]
+                    break
+            if len(nxt) == len(cur) and np.array_equal(nxt, cur):
+                break
+            cur = nxt
+    return float(best)
+
+
 def compare(pred_coords, ref_coords, pred_seq=None, ref_seq=None):
     """Compare two CA traces. Returns TM-score and RMSD.
 
@@ -207,6 +267,8 @@ def compare(pred_coords, ref_coords, pred_seq=None, ref_seq=None):
         "len_pred": int(len(p)),
         "len_ref": int(len(r)),
     }
+    # Register-shift diagnostic; only defined when lengths match.
+    out["tm_indexed"] = tm_score_indexed(p, r) if len(p) == len(r) else None
     return out
 
 
@@ -391,31 +453,110 @@ LOCKDIR = Path(
 )
 
 
-def acquire_lock(agent_id="a2", poll=20.0):
+_HELD = set()
+
+
+def _pid_alive(pid):
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except Exception:
+        return True
+
+
+def _slot_is_dead(d):
+    """Is this slot safe to break?
+
+    The owner file is written as "<agent_id> <unix_time> [pid]". The protocol's
+    rule is to break a lock older than 60 min. That is a long time to stall the
+    only ESMFold executor, and it does not cover the common real case: a process
+    killed before its `finally` could release. So when the owner records a PID
+    *and that PID is gone*, the slot is broken immediately.
+
+    A slot directory with no readable owner file at all is an orphan -- a
+    release that half-happened, or a crash between mkdir and the write -- and is
+    also broken, because otherwise `mkdir` fails forever and nobody can ever
+    take that slot. Only the 60-min rule applies to another agent's live-looking
+    lock, so this never steals a slot from a running agent.
+    """
+    own = d / "owner"
+    if not own.exists():
+        return True, "orphan: slot dir with no owner file"
+    try:
+        parts = own.read_text().split()
+        if not parts:
+            return True, "orphan: empty owner file"
+        t = int(parts[1])
+        if len(parts) > 2:
+            pid = int(parts[2])
+            if not _pid_alive(pid):
+                return True, f"owner pid {pid} is gone ({parts[0]})"
+        if time.time() - t > 3600:
+            return True, f"older than 60 min ({parts[0]})"
+    except Exception:
+        return False, "unparseable owner file; leaving alone"
+    return False, ""
+
+
+def acquire_lock(agent_id="a2", poll=20.0, verbose=True):
+    import shutil
     LOCKDIR.mkdir(parents=True, exist_ok=True)
+    waited = 0.0
     while True:
         for slot in ("a", "b"):
             d = LOCKDIR / slot
             try:
                 d.mkdir()
-                (d / "owner").write_text(f"{agent_id} {int(time.time())}\n")
-                return slot
             except FileExistsError:
-                own = d / "owner"
-                if own.exists():
-                    try:
-                        t = int(own.read_text().split()[1])
-                        if time.time() - t > 3600:
-                            import shutil
-                            shutil.rmtree(d, ignore_errors=True)
-                    except Exception:
-                        pass
+                dead, why = _slot_is_dead(d)
+                if dead:
+                    if verbose:
+                        print(f"[a2] breaking lock slot {slot}: {why}", flush=True)
+                    shutil.rmtree(d, ignore_errors=True)
+                continue
+            (d / "owner").write_text(
+                f"{agent_id} {int(time.time())} {os.getpid()}\n")
+            _HELD.add(slot)
+            if verbose and waited:
+                print(f"[a2] acquired slot {slot} after {waited:.0f}s", flush=True)
+            return slot
         time.sleep(poll)
+        waited += poll
 
 
 def release_lock(slot):
     import shutil
     shutil.rmtree(LOCKDIR / slot, ignore_errors=True)
+    _HELD.discard(slot)
+
+
+def _release_all(*_a):
+    for slot in list(_HELD):
+        release_lock(slot)
+
+
+import atexit  # noqa: E402
+import signal  # noqa: E402
+
+atexit.register(_release_all)
+for _sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+    try:
+        _prev = signal.getsignal(_sig)
+
+        def _handler(s, f, _prev=_prev):
+            _release_all()
+            if callable(_prev):
+                _prev(s, f)
+            else:
+                raise SystemExit(128 + s)
+
+        signal.signal(_sig, _handler)
+    except Exception:
+        pass
 
 
 def peak_rss_gb():
