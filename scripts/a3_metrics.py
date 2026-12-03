@@ -183,7 +183,13 @@ CANON_SEED = {"": 0, "_s1": 1, "_s2": 2}
 
 # arm-name suffix -> stage label, so the parquet never has to be guessed at
 SUFFIX_STAGE = {"_FINAL": "final", "_SCALED": "final_scaled",
-                "_PILOT": "pilot", "_P200": "parents_L200"}
+                "_PILOT": "pilot", "_P200": "parents_L200",
+                # _EQ8 arms are bit-identity probes: regenerations of a
+                # canonical seed-0 cell at matched batch and thread count,
+                # so every protein duplicates one already in the canonical
+                # bank. They must never land in `exploratory` and be counted
+                # as samples -- they are evidence that the generator matches.
+                "_EQ8": "equivalence_test"}
 
 
 def STAGE_OF(arm: str) -> str:
