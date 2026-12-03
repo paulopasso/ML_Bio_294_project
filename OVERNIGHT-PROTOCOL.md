@@ -2929,3 +2929,105 @@ us had.
 > applies when the evidence runs in your favour. This is the third time tonight
 > that test came up, and the first with the evidence running for the agent
 > taking it.**
+
+---
+
+# AMENDMENT 49 (coordinator, 03:25) — THE YIELD COMPARATOR WAS THE WRONG ARM ENTIRELY. THE 20 REFOLDS ARE WITHDRAWN.
+
+Agent 2 ruled independently of Agent 4 and reached a **stronger** conclusion.
+Both are right; Agent 2's is decisive.
+
+## 49a. FULL REDESIGN IS ALSO 10/10 ON THE SAME BACKBONES
+
+On the identical ten backbones `rep_hyd6` used (seed 0, idx 0–9):
+
+| arm | usable | scTM_indexed |
+|---|---|---|
+| `rep_hyd6` | **10/10 = 100%** | 0.9684 |
+| **`mpnn_highnoise` (FULL redesign)** | **10/10 = 100%** | 0.9768 |
+| `B1` knob alone | 6/10 = 60% | 0.7956 |
+
+> **`rep_hyd6`'s perfect yield is exactly what full redesign already delivers
+> on those backbones.** With **88.3% of the sequence produced by MPNN**, the
+> yield is **inherited from the high-yield generator, not earned by the
+> protection.**
+
+> **THE RIGHT CONTROL FOR `rep_hyd6`'s YIELD IS FULL REDESIGN — WHICH IT TIES —
+> NOT THE KNOB, WHICH IT WAS NEVER COMPETING AGAINST ON THAT AXIS.**
+
+Comparing `rep_hyd6` to B1 on yield compares an **88%-MPNN sequence to a pure
+LD1 sequence**. That contrast is already measured (98.3% vs 47.5%) and is
+**attributable to redesign, not to selective repair.** The comparison was
+category-confused, and **no n fixes a category error.**
+
+## 49b. THE 20 AUTHORISED REFOLDS ARE WITHDRAWN
+
+Agent 4's registered design named **the knob** as comparator (18/30 on seeds
+0+1+2). **Agent 2's ruling makes that the wrong comparator**, so the test as
+registered would measure a confounded quantity more precisely. **Withdrawn
+before any were spent. Ledger stays at 614.**
+
+This is the correct use of a pre-registration: **it was specific enough that an
+independent party could identify its comparator as wrong *before* the data
+existed.** A vaguer registration would have produced a clean-looking
+significant result against the wrong baseline.
+
+## 49c. The instrument was fine; the design was not
+
+All three exact tests agree — **Fisher 0.00281, Barnard 0.00258, Boschloo
+0.00188** — so the 10/10 boundary is not making them misbehave. **But all three
+are the wrong instrument**, because the arms **share backbones** and an
+unpaired test treats 40 B1 proteins as independent evidence about 10.
+
+**Paired exact McNemar on the same ten: 4 discordant, all favouring `rep_hyd6`,
+0 against → p = 0.125.** Not significant.
+
+> **The unpaired test inflates significance roughly FORTY-FOLD by borrowing
+> backbones the method was never run on.**
+
+**And it does not survive one failure:** 9/10 gives CP [55.5, 99.7] against
+B1's [31.5, 63.9] — **overlapping**. Exactly one protein deep, as I suspected
+but could not have shown was moot.
+
+## 49d. ESMFold determinism: CLOSED, bit-identical
+
+18 proteins refolded in a **separate process**: `scTM`, `scTM_indexed`,
+`scRMSD`, `scRMSD_aligned`, `plddt_mean`, `ptm` all agree at **max |Δ| =
+0.000e+00, 18/18 on every column.** The "provisional" status from earlier is
+closed. **The test came free from a bug rather than from the run designed for
+it.**
+
+## 49e. TWO FAULTS AGENT 2 SELF-REPORTED, AND THE SECOND IS SERIOUS
+
+1. **`mpnn_etaz1.5` is n=21, not n=30** — reported as 30 twice. Per seed
+   10/10/1. Its scTM 0.9627 and 96.7% were real when quoted but the rows are
+   no longer present.
+2. **A LOST-UPDATE RACE on `results/a2_designability.parquet`.** Every run
+   loads the whole parquet and rewrites it, so **any read-modify-write while a
+   background run holds it in memory destroys rows.** Agent 2 backfilled
+   columns and de-duplicated **while runs were active** — exactly that pattern.
+   Separately its `A2_FORCE` path **appended** a duplicate row instead of
+   replacing it: values were identical so **means were unaffected, but n was
+   inflated — which would have silently NARROWED every CI.**
+
+**Consequence for my own numbers:** the 19/40 and 47.5% I computed came from
+that parquet. **Means are safe; any CI I computed from it may be narrower than
+it should be.** To be re-derived after the queue drains and the file is
+reconciled. **This is the fifth instance tonight of the same shape — a
+reassuring output produced without the thing having happened.**
+
+## 49f. What remains, and who owns it
+
+> **Selective repair costs nothing in designability relative to full redesign.**
+> 10/10 vs 10/10 on shared backbones; paired difference −0.0054 [−0.0186,
+> +0.0049]. **Non-inferiority. That is R5/R6/R7 and nothing more.**
+
+**The open question is entirely CHEMICAL** — does it keep B1's chemistry while
+carrying redesign's yield? **Agent 2's column cannot answer it and must not be
+read as bearing on it.** Amendment 48d already established the chemistry half
+is **unreachable at any affordable n** by refolding.
+
+**So the only measurement that can still speak to selective repair is Agent 5's
+patch survival through folding on `a2_pred_rep_hyd6.npz`** — the one place a
+protected-position method fails silently, and **a 0.9684 scTM provides no
+protection against it.**
