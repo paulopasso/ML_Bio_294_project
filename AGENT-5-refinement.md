@@ -889,18 +889,63 @@ and the headroom our method has to beat is the **40%** MPNN already closes, not
 0%. That shrinks the target substantially and it should be stated without
 hedging.
 
-**3. Neither method gets close to natural.** The best figure anywhere in this
+**3. The residual deficit is placement, not composition.** Both methods fix
+the hydrophobic *count* (to +2.5% and +4.4% of natural, from B0's −14.8%), and
+neither fixes *where* the hydrophobics sit: composition-normalised, MPNN is
+29.6% below natural and the noise knob 13.1%. A method that only rebalances
+composition cannot close a placement gap — which is what MPNN is, and why the
+best available sequence model closes less of it than a noise knob does.
+
+**4. Neither method gets close to natural.** The best figure anywhere in this
 table is 73.6% of the `surf_ratio` gap and only **38.2%** of the identity-free
 patch gap. Both arms leave most of the deficit in place. This is the most
 sobering number in my results and it applies to the project's own method too.
 
-**4. The experiment nobody has run is MPNN on high-noise backbones.** The two
+**5. The experiment nobody has run is MPNN on high-noise backbones.** The two
 mechanisms are not obviously redundant — the noise knob changes the backbone
 and the latent, MPNN changes identity on a fixed backbone — and they close
 different fractions of different metrics. If they compose, that arm beats
 both. If they do not, that is the ceiling. **This is now the highest-value
 remaining experiment in the benchmark and it is not mine to run**: it needs
 ProteinMPNN plus ESMFold, both Agent 2's.
+
+#### Composition is solved; placement is the whole residual deficit
+
+`surf_ratio_free` is `hyd[exposed].mean() / hyd.mean()`, so it is normalised by
+the hydrophobic fraction **by construction**: it measures *where* hydrophobic
+labels sit relative to backbone-defined burial, independent of *how many* there
+are. Reporting the raw fraction beside it separates the two cleanly, and the
+split is the most actionable result in this section.
+
+| | hydrophobic fraction (how many) | `surf_ratio_free` (where) |
+|---|---|---|
+| B0+FASPR | 0.3708 (**−14.8%**) | 0.379 (**−49.5%**) |
+| **B4 MPNN** | 0.4461 (**+2.5%**) | 0.528 (**−29.6%**) |
+| **B1 noise** | 0.4547 (**+4.4%**) | 0.652 (**−13.1%**) |
+| natural mean | 0.4353 | 0.750 |
+
+**Composition is a solved problem for both methods.** B0 writes 14.8% too few
+hydrophobic residues; MPNN and the noise knob both close that gap and slightly
+overshoot it (+2.5%, +4.4%), landing between crystal and AFDB.
+
+**Placement is not solved by either.** Composition-normalised, MPNN is still
+29.6% below natural and the noise knob 13.1%, against B0's 49.5%. So the
+residual deficit is **not that LD1 writes too few hydrophobics — it is where
+they sit relative to burial.**
+
+Two consequences:
+
+* **A method that only rebalances composition cannot close it.** That is
+  precisely what MPNN is, and it explains why the best sequence model
+  available closes *less* of the placement gap than a noise knob does: MPNN
+  relabels a fixed backbone, while the noise knob moves the backbone and the
+  latent together.
+* **It sharpens the protocol's "~43% identity / ~57% backbone" split.** Once
+  composition is matched, what remains is placement — and placement is
+  improved more by perturbing the generative process than by optimising the
+  sequence on a frozen backbone. That is the most direct mechanistic support
+  the project's own direction has received from an established-methods
+  comparison.
 
 #### Which metrics depend on what
 

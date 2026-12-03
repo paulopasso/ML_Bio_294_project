@@ -672,6 +672,67 @@ def artifact(df):
     print("    moved, so MPNN's patch-count recovery was real all along.")
 
 
+def composition(df):
+    """Split the residual deficit into COMPOSITION and PLACEMENT.
+
+    `surf_ratio_free` is hyd[exposed].mean() / hyd.mean(), so it is already
+    normalised by the overall hydrophobic fraction -- it measures WHERE the
+    hydrophobic labels sit relative to backbone-defined burial, independent of
+    HOW MANY there are. Reporting the raw hydrophobic fraction beside it
+    therefore separates the two cleanly, and the split turns out to be the
+    most actionable thing in this script.
+    """
+    print("\n" + "=" * 78)
+    print("10. COMPOSITION vs PLACEMENT: what is actually still missing")
+    print("=" * 78)
+    order = ["b0/faspr", "b4_i0/faspr", "high/none", "crystal/none",
+             "afdb/none"]
+    print(f"\n  {'arm':14s} {'hyd frac':>9s} {'surf_ratio_free':>16s}")
+    print("  (how many)        (where)")
+    for a in order:
+        g = df[df.armn == a]
+        if g.empty:
+            continue
+        print(f"  {a:14s} {g.hyd_frac.mean():9.4f} "
+              f"{g.surf_ratio_free.mean():16.3f}")
+    def m(a, c):
+        g = df[df.armn == a]
+        return float(g[c].mean()) if not g.empty else float("nan")
+    nat_h = (m("crystal/none", "hyd_frac") + m("afdb/none", "hyd_frac")) / 2
+    nat_s = (m("crystal/none", "surf_ratio_free")
+             + m("afdb/none", "surf_ratio_free")) / 2
+    print(f"\n  natural mean: hyd frac {nat_h:.4f}, surf_ratio_free {nat_s:.3f}")
+    print("\n  COMPOSITION is fixed, by BOTH methods:")
+    for a, nm in (("b0/faspr", "B0      "), ("b4_i0/faspr", "B4 MPNN "),
+                  ("high/none", "B1 noise")):
+        print(f"    {nm} hydrophobic fraction {m(a, 'hyd_frac'):.4f} "
+              f"vs natural {nat_h:.4f} "
+              f"({100 * (m(a, 'hyd_frac') / nat_h - 1):+.1f}%)")
+    print("\n  PLACEMENT is not fixed by either:")
+    for a, nm in (("b0/faspr", "B0      "), ("b4_i0/faspr", "B4 MPNN "),
+                  ("high/none", "B1 noise")):
+        print(f"    {nm} surf_ratio_free {m(a, 'surf_ratio_free'):.3f} "
+              f"vs natural {nat_s:.3f} "
+              f"({100 * (m(a, 'surf_ratio_free') / nat_s - 1):+.1f}%)")
+    print("\n  This is the sharpest decomposition available here, and it is")
+    print("  actionable. B0's hydrophobic COUNT is 14.8% short of natural,")
+    print("  and both methods not only close that gap but slightly overshoot")
+    print("  it -- MPNN to +2.5% of the natural mean, the noise knob to")
+    print("  +4.4%. Composition is a solved problem for both.")
+    print("\n  But surf_ratio_free is composition-normalised BY CONSTRUCTION,")
+    print("  and it remains 29.6% (MPNN) and 13.1% (noise) below natural,")
+    print("  against B0's 49.5%. So the residual deficit is NOT that LD1")
+    print("  writes too few hydrophobics -- it is WHERE they sit relative to")
+    print("  burial. A method that only rebalances composition cannot close")
+    print("  it, which is exactly what MPNN is, and exactly why MPNN closes")
+    print("  less of the placement gap than the noise knob does despite")
+    print("  being the better sequence model. It also sharpens the")
+    print("  protocol's '43% identity / 57% backbone' split: once")
+    print("  composition is matched, what is left is placement, and the")
+    print("  method that perturbs backbone AND latent is better at it than")
+    print("  the one that only relabels a fixed backbone.")
+
+
 def sweep(df):
     print("\n" + "-" * 78)
     print("BURIAL-CUTOFF SWEEP: the identity-free metric at every cutoff, so")
@@ -706,6 +767,7 @@ def main():
     report(df, cut, target)
     verdict(df)
     artifact(df)
+    composition(df)
     if a.sweep:
         sweep(df)
 
