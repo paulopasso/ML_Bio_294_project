@@ -61,6 +61,7 @@ sys.path.insert(0, str(HERE))
 
 import a5_refine as A5                                       # noqa: E402
 import a5_sap as SAP                                          # noqa: E402
+import a5_hpatch as HP                                        # noqa: E402
 import audit_structural as AUD                                # noqa: E402
 from laprot import knob                                       # noqa: E402
 from diag_hydrophobic_patches import rsa_of                    # noqa: E402
@@ -263,6 +264,14 @@ def row_for(X, am, aa, arm, protein, ref, nbr_cut, geom, sapref):
             for c in range(ncomp):
                 best = max(best, float(w[idx[lab == c]].sum()))
         row[f"wpatch_{thr:g}".replace(".", "p")] = best
+
+    # ---- hpatch: the PUBLISHED area-based statistic (Jacak 2012) ---------
+    # Alphabet-free and area-scored, so neither the alanine loading nor the
+    # 9-set/6-set choice can move it. See scripts/a5_hpatch.py.
+    try:
+        row.update(HP.hpatch_grid(X, am, aa))
+    except Exception as e:                                       # noqa: BLE001
+        row["hpatch_error"] = str(e)[:80]
 
     # ---- identity-free burial: cannot move under relabelling -------------
     # NOTE (amendment 25): `nb` IS identity-free, but this selection reads the
