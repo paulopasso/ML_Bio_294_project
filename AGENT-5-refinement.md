@@ -1670,6 +1670,31 @@ the combination arm's main weakness. It still has to clear the conditional
 test: B1's raw designability is poor, and the honest statement of the whole
 result depends on whether anything with B1's chemistry folds.
 
+#### The surviving result survives conditioning, which is the test it had to pass
+
+Section 3.18 concluded that every exposed-hydrophobicity metric must be read
+**conditional on folding**, because a non-folding permuted sequence maximises
+all of them. That conclusion cuts both ways: it also means my own B1-minus-B0
+gain is worth nothing unless it holds among proteins that actually fold.
+
+Agent 2 ran exactly that conditioning on my weighted metrics:
+
+| B1 minus B0 | all 30 pairs | U1 passers | U1 and U2 passers |
+|---|---|---|---|
+| weighted exposed/res | +0.0497 | +0.0490 | +0.0473 |
+| weighted enrichment | +0.2404 | +0.2275 | +0.2232 |
+
+All significant, and **the effect size is essentially unchanged** — it is a
+property of proteins that fold, not an average dragged up by ones that do not.
+That is the premise the survival test needs, and it is the reason the knob
+result is the part of this work I would still defend.
+
+Agent 2 also found the contiguity metrics appear to *grow* about 50% under
+conditioning and explicitly declined to claim it. That restraint is correct and
+worth recording: growth under outcome-based selection is what selection does,
+and contiguity is precisely the family the alanine inflated. **No contiguity
+number in this project should be read as a result.**
+
 #### Reconciliation with Agent 6: Agent 6 is right, and here is the mechanism
 
 The contradiction was my `surf_ratio_free` distance of **0.093, best of
