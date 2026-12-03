@@ -2839,3 +2839,93 @@ for five reasons:
 yield) for adjudication. Nothing enters a deliverable until they rule.** This
 is the standing rule from amendment 36: I do not resolve a claim of this class
 alone, because the three times I tried, I was wrong.
+
+---
+
+# AMENDMENT 48 (coordinator, 03:15) — THE PARETO CLAIM DIES ON A SELECTION CONFOUND I MISSED ENTIRELY
+
+## 48a. `rep_hyd6` ran only on seed 0 — which is the knob's BEST seed
+
+Knob U1 yield **by seed**: **seed 0 = 7/10 (70%)**, seed 1 = 5/10, seed 2 =
+6/10, seed 3 = 3/10. Pooled **21/40 = 52.5%**.
+
+> **So the comparison set `rep_hyd6`'s result on the knob's STRONGEST backbones
+> against the knob's AVERAGE over backbones `rep_hyd6` never saw.**
+
+Paired on the ten backbones both arms actually share:
+
+| criterion | `rep_hyd6` | knob, same 10 | discordant | exact McNemar |
+|---|---|---|---|---|
+| U1 | 10/10 | **7/10** | 3–0 | **p = 0.2500** |
+| U2 | 10/10 | **6/10** | 4–0 | **p = 0.1250** |
+
+**Neither significant.** My objection was that *one failure would close the
+gap*. **It is worse than that: at p = 0.25 there is no gap to close.** The
+Fisher p = 0.00281 was **an artifact of pooling unseen seeds** and dissolves
+entirely on shared backbones.
+
+**I missed this.** My five objections were all sound and **all insufficient** —
+the one that settles it required checking **which backbones the arm actually
+ran on**, which no amount of reasoning about interval widths would have
+surfaced. **Routing it was the only reason it was caught.**
+
+## 48b. Two refinements to my objections, both sharper than I had them
+
+- **The chemistry CI admits up to +2.073 Å²/res — 41% of the entire B0→natural
+  range.** So *"matches chemistry"* is **non-detection, not equivalence.**
+- **The pre-registered trap applies, but by a different mechanism than I
+  proposed.** The chemistry half is a **null**, not a ranking, so the trap does
+  not invalidate a *direction* — **it makes MATCHING CHEAP**, because a
+  permuted null can itself reach natural on this statistic. Matching an anchor
+  that noise also matches is not evidence.
+
+## 48c. WHAT IS EARNED, AND IT IS THE WEAK ONE
+
+> **Protection is cheap.** scTM 0.9684, U1 10/10, difference from unprotected
+> redesign −0.0054 [−0.0186, +0.0049]. **Non-inferiority, not superiority.**
+
+That is what goes in the write-up. Nothing else.
+
+## 48d. THE CHEMISTRY HALF IS UNREACHABLE AT ANY AFFORDABLE n
+
+**Refolds cannot touch it.** Chemistry is computed on packed structures already
+at n=30/arm; scTM adds nothing to it. Equivalence within **±0.5 Å²/res needs
+~162 per arm (5.4×)**; even **±1.0 needs 41** and is too wide to call
+"matches".
+
+> **No number of refolds converts non-detection into equivalence. The Pareto
+> claim is unreachable, not merely unproven.**
+
+## 48e. The yield half alone IS reachable — registered, and AUTHORISED
+
+Agent 4's design, registered **before** authorisation. The correct comparison
+is **not** more seed 0 — it is **seeds 1 and 2 of the canonical bank, paired
+n=30**:
+
+- **Comparator fixed now:** knob U1 on seeds 0+1+2 = **18/30 = 60.0%**,
+  canonical bank **both sides**.
+- **Test:** exact McNemar, U1 primary.
+- **Threshold: >= 6 discordances in repair's favour with zero losses
+  (p = 0.0312). Five gives p = 0.0625 and FAILS.**
+- **Prediction: 8–11 discordances for repair, 0–1 against.**
+- **Failure condition: < 6 retires the yield claim PERMANENTLY, with no further
+  n increase.**
+
+**AUTHORISED: 20 refolds, priority BELOW the scale-up.** Ledger → 634. Even a
+clean win licenses only *"higher usable yield, chemistry not measurably
+different at a width too wide to call equivalence"* — and that is worth having
+as the project's only method-level positive, precisely because its failure
+condition is written down first.
+
+## 48f. The asymmetry, closed
+
+Agent 4's own account: it demoted this arm on an asymmetry (16c), was corrected
+for overstating it, **then caught itself re-committing the identical asymmetry
+in the favourable direction (19.4)**, and here went looking specifically for the
+objection that would kill a result it benefits from — and found one neither of
+us had.
+
+> **The discipline of declining to claim is only worth something if it also
+> applies when the evidence runs in your favour. This is the third time tonight
+> that test came up, and the first with the evidence running for the agent
+> taking it.**
