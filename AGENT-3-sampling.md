@@ -534,3 +534,109 @@ where seed 0 at n=8 gave 6.38 for the identical config: **the seed alone does
 not pin the sample once n changes**, because the batch draw changes. Matched
 comparisons therefore have to match n as well as seed, which is why B1 was
 regenerated at n=10 rather than reusing the n=8 tuning run.
+
+## 10. Secondary check at L=200 — the effect holds, and it is bigger there
+
+Seed 0, n=8 per arm, L=200, frozen config unchanged. Measured **83.0
+s/sample** for B0 and **112.0 s/sample** for B1 (the latter under a load
+average of 28 while five other agents were running, so treat it as an upper
+bound rather than a property of the configuration). Labelled exploratory: this
+is a generalisation check at n=8, not a benchmark arm.
+
+| arm | L | n | mean largest patch | area A^2 | expSASA | surf_ratio | chi1H | TVD | clash | Rg | RSA | pep | gates |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| B0 (0.1, 0.1) | 200 | 8 | 2.12 | 176 | 496 | 0.104 | 1.099 | 0.109 | 0.036 | 2.09 | 0.245 | 1.317 / 0.999 | PASS |
+| B1 (0.1, 1.5) | 200 | 8 | **10.75** | **855** | 2678 | **0.651** | 1.339 | 0.062 | 0.056 | 2.07 | 0.249 | 1.331 / 0.996 | PASS |
+
+Differences at L=200: mean largest patch **+8.63 [+4.88, +14.13]**,
+`surf_ratio` **+0.547 [+0.416, +0.682]**, chi1 entropy +0.240 [+0.142, +0.340].
+All gates pass for both arms.
+
+Two things worth noting:
+
+1. **The gain is larger at L=200 than at L=128** (+0.547 vs +0.418 in
+   `surf_ratio`) — but mostly because **B0 is worse at L=200**: its
+   `surf_ratio` falls 0.161 -> 0.104 and its mean RSA 0.276 -> 0.245. That
+   matches the already-established finding that the deficit worsens with
+   length. B1 is roughly length-stable (0.579 -> 0.651), so it closes a wider
+   gap rather than performing better in absolute terms.
+2. At L=200, B1's `surf_ratio` of 0.651 and patch area of 855 A^2 land almost
+   exactly on the AFDB references (0.65 and 847 A^2). Its clash rate is 0.056
+   against B0's 0.036 — the largest physical cost seen for the frozen config
+   anywhere in this report, still well inside V2's 0.10, but the direction to
+   watch if anyone pushes the latent knob further at long lengths.
+
+## 11. The trade-off curve, stated plainly
+
+On the clean axis (backbone at default), measured at L=128:
+
+| eta_z | mean largest patch | area A^2 | surf_ratio | chi1H | TVD | Rg | clash | near-clash |
+|---|---|---|---|---|---|---|---|---|
+| 0.1 (B0) | 1.53 | 168 | 0.161 | 1.139 | 0.100 | 2.12 | 0.029 | 1.00x |
+| 0.5 | 3.12 | 278 | 0.361 | 1.166 | 0.094 | 2.12 | 0.035 | 1.00x |
+| 1.0 | 4.33 | 366 | 0.487 | 1.297 | 0.074 | 2.11 | 0.033 | 1.03x |
+| **1.5 (B1)** | **8.67** | **706** | **0.579** | **1.337** | **0.069** | **2.09** | **0.041** | **1.05x** |
+| 2.0 | 9.38* | 756* | 0.744* | 1.319* | 0.065* | 2.10* | 0.061* | 1.15x* |
+
+(*seed-0 n=8 only; the 0.1 / 1.0 / 1.5 rows are 30 proteins.)
+
+**The shape: diversity rises steeply and monotonically; compactness does not
+move at all; the physical cost is flat until eta_z = 1.5 and then starts to
+bite.** There is no quality/diversity trade-off visible *on the metrics I can
+measure* until eta_z = 2.0, where clashes double. That is a real and slightly
+uncomfortable finding — it means **the knee I selected is defined by a rising
+clash rate, not by any measured loss of designability**, because designability
+is Agent 2's and was not available to me. If designability degrades earlier
+than clashes do, the right B1 is lower than 1.5, and the sweep in
+`results/a3_noise_sweep.parquet` contains everything needed to re-pick without
+regenerating anything.
+
+## 12. Handoff: joining designability onto these exact proteins
+
+`results/a3_samples.npz` stores every protein generated here, keyed
+`<arm>|L<len>|s<seed>|<field>` with fields `X` (coords_ang, (n, L, 37, 3)),
+`aa` (aatype, (n, L)), `z` (local latents, (n, L, 8)), `ca` (bb_ca in nm) and
+`m` (mask). Row `idx` in `results/a3_noise_sweep.parquet` is the index along
+the first axis, so a designability column joins on
+`(arm, L, seed, idx)` with no re-generation.
+
+The frozen B1 arm is `bb0.1_lat1.5_FINAL` at `L128`, seeds 0/1/2, 10 proteins
+each. Agent 2 needs **the model's own sequence**, which is `aa` — not an MPNN
+redesign — per the protocol's primary designability definition.
+
+Reproducing B1 from scratch:
+
+```bash
+OMP_NUM_THREADS=6 MKL_NUM_THREADS=6 .venv/bin/python scripts/a3_gen.py \
+    --spec bb=0.1,lat=1.5 --L 128 --seeds 0,1,2 --n 10 --suffix _FINAL
+OMP_NUM_THREADS=3 .venv/bin/python scripts/a3_metrics.py
+.venv/bin/python scripts/a3_analyze.py --L 128 --seeds 0,1,2 \
+    --bank correction_samples,a3_samples --stage canonical,final \
+    --arms bb0.1_lat0.1,bb0.1_lat1,bb0.1_lat1.5_FINAL --final
+```
+
+Bit-exactness is not expected: this is an SDE sampler and `NOTES-local.md`
+records that a different thread count flips a minority of samples. Everything
+here ran at 6 threads.
+
+## 13. Limitations, and what would change the answer
+
+1. **No designability.** The single largest gap. B1 was selected on diversity
+   subject to physical-validity gates and a near-clash guard, not on scTM.
+   If scTM falls off between eta_z 1.0 and 1.5, B1 should be 1.0 — which is
+   already measured on the canonical bank (section 5.1) and needs no new
+   compute. This is the one result in this report that could reverse.
+2. **Three seeds, and between-seed spread is large** (mean largest patch
+   5.40 / 8.80 / 11.80). Direction certain, point estimate soft.
+3. **n=8 tuning cells are noisy**, demonstrated rather than asserted: the
+   frozen config's tuning estimate missed `surf_ratio` by 0.108 and patch size
+   by 2.3 in opposite directions (section 9.1).
+4. **The aggregation question is answered only by proxy.** B1's patch area of
+   706 A^2 is AFDB-like, and no sequence-based aggregation predictor is
+   installed, so "does this raise aggregation risk" remains open — exactly as
+   the protocol instructs it be labelled.
+5. **L=200 is n=8, seed 0 only.** A generalisation check, not an arm.
+6. **The backbone knob was swept only to 1.0** and only jointly at
+   {0.25, 0.35, 0.5}. Since it fails V3 at 1.0 and blunts the latent knob at
+   0.25, I do not think finer backbone resolution would change B1, but it was
+   not exhaustively mapped.
