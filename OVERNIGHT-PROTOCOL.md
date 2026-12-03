@@ -167,3 +167,87 @@ composite can never hide a failure.
   position. Verify packed coordinates correspond to the redesigned sequence.
 - `main` untouched. No pushes. No paid services. Do not kill unrelated
   processes.
+
+
+---
+
+# AMENDMENT 21 (coordinator, 01:00) — THE COMBINATION ARM WINS, AND THE PLANNED METHOD IS DEAD
+
+## 21a. The result
+
+**Arm: La-Proteina at raised LATENT noise (eta_z = 1.0, backbone noise left at
+0.1), generated sequence DISCARDED and redesigned with ProteinMPNN, then
+FASPR-packed.**
+
+Joint usable-design yield, frozen criterion U1+U2+U4+U5 (**U3 pending Agent
+6**, so all counts can only fall):
+
+| arm | usable | patch_free | SAP_max | scTM_indexed |
+|---|---|---|---|---|
+| **COMBINATION** | **20/30 = 0.667** [0.500, 0.833] | **10.37** | 0.465 | 0.9577 |
+| B4 MPNN on default backbones | 14/30 = 0.467 [0.300, 0.667] | 6.83 | 0.301 | 0.9642 |
+| high noise alone | 10/30 = 0.333 | 7.67 | 0.590 | 0.7784 |
+| B0 default La-Proteina | **2/30 = 0.067** | 3.97 | 0.168 | 0.9319 |
+| *crystal (U4,U5 only)* | *17/30 = 0.567* | *11.10* | *0.667* | — |
+| *AFDB (U4,U5 only)* | *27/30 = 0.900* | *16.20* | *0.928* | — |
+
+Closes **66.1%** of the identity-free gap to natural; previous best anywhere was
+**38.2%**. **SAP FALLS to 0.465 from the parent's 0.590 while patch rises ~40%**
+— more exposed hydrophobic clustering at *lower* aggregation propensity, the
+strongest evidence against the Ovo position anywhere in this project. MPNN's
+H-bond cost, significant on default parents (-0.098 [-0.142, -0.058]), is **not
+significant here** (-0.035 [-0.073, +0.001]).
+
+## 21b. WHAT IS AND IS NOT ESTABLISHED
+
+**Significant:** the continuous diversity advantage over B4,
+**+3.53 patch [+1.00, +6.27], MWU p = 0.0073** — but only for `mpnn_i`=0;
+`mpnn_i`=1 gives **p = 0.0998**. The significance is **not stable across the
+two sequences per backbone** and must be reported that way.
+
+**NOT significant:** the joint yield advantage. **Fisher 20/30 vs 14/30,
+OR 2.29, p = 0.19.** The pooled 39/60 vs 27/60 gives p = 0.043 but the rows are
+**not independent** (2 sequences per backbone), so that p is anti-conservative
+and **is not quoted**. Power analysis: **n ~ 95 per arm** resolves it. Agent 3
+is generating +65 parents; scaled arms use **1 sequence per backbone** to keep
+rows independent.
+
+**Unverified:** `scripts/coord_joint_yield.py` joins Agent 5's table to Agent
+2's **by order**. Agent 6 is checking against `src_key`. The headline rests on
+it.
+
+## 21c. THE PLANNED PRIMARY METHOD IS DEAD, AND ITS PREMISE WAS THE FALSE PART
+
+Selective sequence repair assumed **full redesign destroys the unusual chemical
+environments responsible for diversity.** Agent 5 tested it directly and found
+the **opposite**: full redesign *improves* the chemistry on high-noise parents.
+So there is nothing to protect, and preserving LD1's residues at those
+positions should make things worse. **The budget sweep was not built.** On
+high-noise backbones **LD1's own sequence is the weak component, not the asset.**
+
+Agent 4 is redirected to the control that now decides whether the headline is
+interesting: **is ProteinMPNN specifically required, or does any
+composition-matched resequencing plus FASPR reach ~10 patch_free?** If random
+matched sequences suffice, the gain is FASPR-plus-composition and the result is
+much smaller.
+
+## 21d. THE NEW OPEN QUESTION, which the result itself raises
+
+Designability falls monotonically in eta_z (0.933 / 0.791 / 0.635 at 0.1 / 1.0
+/ 1.5), and **that is why eta_z = 1.5 was rejected** under amendment 20. But
+MPNN lifts high-noise parents from 0.778 to **0.965** — so **the knob's ceiling
+was set by a designability cost a downstream designer can absorb.** If MPNN
+also rescues eta_z = 1.5 or 2.0, the optimal parent noise for the *combination*
+is **higher** than for raw generation. Agent 3 is piloting 1.5 and 2.0 parents
+at n=10. Note Agent 3's own finding that clashes double at 2.0, so 2.0 may
+simply be broken.
+
+## 21e. FRAMING THAT MUST SURVIVE TO THE WRITE-UP
+
+MPNN **relabels 62% of residues** on these parents. The honest description is
+**"LD1 backbones at high latent noise, resequenced"** — *not* "La-Proteina plus
+a knob". Both Agent 5 and I insist on this. And the sharper scientific claim it
+licenses, which Agent 1 is checking for novelty: **an all-atom co-design
+model's own sequence is worse than redesigning its backbone with a
+fixed-backbone model.** That is a pointed claim about all-atom co-design as a
+paradigm and may be the most publishable thing here.
