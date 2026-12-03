@@ -1812,3 +1812,106 @@ than waiting for the audit to produce it. I note that the five objections
 offered were all sound and all insufficient: the one that settles it required
 looking at which backbones the arm actually ran on, which no amount of
 reasoning about CI widths would have surfaced.
+
+## 21. PRE-REGISTRATION — the anchor comparison recomputed on folded structures
+
+My own anchored result is the thing being tested. Registered before any folded
+area is computed.
+
+### 21.1 (c) Provenance and populations, checked myself rather than taken on trust
+
+| prediction file | keys | seed | bank | n | mean pLDDT |
+|---|---|---|---|---|---|
+| `a2_pred_rep_hyd6` | `s0_00..s0_09` | 0 | correction_samples | 10 | **86.6** (min 77.6) |
+| `a2_pred_mpnn_highnoise` | `s0..s2_*` | 0,1,2 | correction_samples | 30 | **87.2** (min 66.1) |
+| `a2_pred_B0_default` | `s0..s1_*` | 0,1 | correction_samples | 30 | **84.4** (min 65.7) |
+| `a2_pred_highnoise_global_1_0` | **`s3_00..s3_09`** | **3 only** | **a3_samples (scaled)** | 10 | **62.5** (min 39.6) |
+
+**Confirmed: the knob's predictions are seed 3 from Agent 3's scaled bank.**
+Two consequences the coordinator's framing does not yet contain:
+
+1. **Seed 3 is the knob's WORST seed** — U1 3/10 (30%) against 70/50/60% for
+   seeds 0/1/2, scTM 0.635. So any inflation measured there is measured on the
+   knob's weakest sample and is likely an **upper bound** on the effect, not a
+   typical value.
+2. **My generated-backbone chemistry for the knob is seeds 0,1,2 of the
+   canonical bank** (`a4_sulfur.parquet`, n=30/arm, all arms seeds 0-2). The
+   folded knob is seed 3 of a different bank. **There is therefore no valid
+   paired design-vs-folded comparison for the knob in my existing data**, and I
+   will not manufacture one by differencing across banks. I will recompute the
+   generated-backbone chemistry **for seed 3 specifically** so the pairing is
+   within-sample, and report cross-arm folded levels separately with the
+   seed/bank confound named.
+
+**On hazard (c), the foldability conditioning.** It does **not** bite within
+seed 3: predictions exist for all 10 samples, usable or not (3/10 U1). So
+"has a prediction" is not "folded well" here. The population each number
+describes:
+
+- **generated-backbone, seeds 0-2, n=30/arm** — the full generated set,
+  conditioned on nothing.
+- **folded, knob** — all 10 of seed 3, scaled bank, conditioned on nothing
+  within that seed but **not representative of the knob's canonical seeds.**
+- **folded, other arms** — n=10-30 of the canonical bank, conditioned on
+  nothing.
+
+### 21.2 A confound in the delta that must be removed first
+
+My generated-backbone areas are computed on **FASPR-packed** side chains.
+ESMFold predictions carry **their own** side chains. Differencing them
+directly would mix *structure change* with *side-chain-method change*, and SASA
+is driven almost entirely by side chains. **So I will repack every ESMFold
+backbone with FASPR using the same sequence**, making the comparison
+same-packer / different-backbone. Any delta I report is then attributable to
+the backbone, which is the question. I will also report the unrepacked version
+to show how much the packer alone contributes.
+
+### 21.3 (d) My expectation, which differs from the coordinator's in a testable way
+
+The coordinator expects **B1 to move toward or past natural, demoting my
+result**. I expect something different, for a specific reason:
+
+**E1 — the knob's per-residue apolar AREA will move only modestly, |delta| <
+0.8 A^2/res, despite `largest_patch_h6` inflating by +4.30.** Reason:
+`largest_patch_h6` is a **count of clustered residues**; per-residue apolar area
+is **total exposure**. Patches coalesce when a structure loosens without total
+exposed area changing much — one 9-residue patch instead of two 4-residue
+patches is a +5 count change at constant area. Agent 5's own `rg` delta
+(+0.075) implies an area change of well under 1%. **So I predict the patch
+result and the area result are measuring different things and will not agree in
+magnitude.** Direction: slight increase.
+
+**E2 — the redesigned arms move less than 0.4 A^2/res**, consistent with
+Agent 5's ns results across five statistics.
+
+**E3 — registered in advance, symmetrically: whatever the knob's folded area
+shows, it is uninterpretable at pLDDT 62.5.** Side-chain placement in a
+prediction ESMFold itself scores at 62.5 (min 39.6) is not reliable, and SASA
+is a side-chain quantity. I am registering this **before** seeing the number
+precisely so it cannot function as an excuse afterwards, and I am registering
+it **symmetrically**: if the folded area rises (supporting the coordinator) it
+is equally uninterpretable as if it falls (supporting me). **I will not claim
+the fall as support if it falls.**
+
+**E4 — the honest expected outcome is a third position, not mine or the
+coordinator's.** I expect the conclusion to be that **the knob's chemistry is
+not measurable by either route at acceptable confidence**: the generated
+backbone is not what the sequence folds to (scTM 0.635), and the folded
+structure is not something ESMFold believes (pLDDT 62.5). If that is what
+lands, then my anchored result's *knob column* should be withdrawn as
+unmeasurable rather than confirmed or refuted — which **demotes my headline**,
+since "the knob reaches natural and low-noise redesign does not" depends on the
+knob's number being real.
+
+**E5 — what survives either way.** The comparison that does **not** depend on
+the knob is **`mpnn_b0` (low-noise redesign) at -2.687 [-3.582, -1.802] below
+natural**, computed on arms with pLDDT 84-87 whose structures are reproduced.
+I predict that survives the recomputation unchanged, because those arms are
+exactly the ones Agent 5 found stable.
+
+**Decision rule, registered.** If E1 holds (knob area moves < 0.8) then the
+patch-inflation finding does **not** transfer to the area statistic and my
+anchored result is not inverted by it — but E3/E4 still apply, so the knob
+column is withdrawn on confidence grounds regardless. If E1 fails and the area
+moves >= 0.8, then **Agent 5's inversion does transfer, my anchored result
+overstated the knob, and I will say so plainly.**
