@@ -150,6 +150,26 @@ item in other people's related work:
   predictor and denoiser at every step**."* The entire paper exists to avoid
   doing what we proposed to do.
 
+### The protein-side architectural precedent: PLAID
+
+Worth knowing because it is the closest protein analogue of our *setting*, not
+our method. PLAID — *All-Atom Protein Generation with Latent Diffusion*
+(<https://doi.org/10.1101/2024.12.02.626353>, code
+<https://github.com/amyxlu/plaid>) — is a latent diffusion model sampling in a
+pretrained predictor's latent space, whose samples are decoded to all-atom
+coordinates by **frozen** heads (the CHEAP decoder, then ESMFold's frozen
+structure decoder). That is structurally the same situation as ours: a latent,
+a frozen decoder, all-atom output. But PLAID controls generation with
+**classifier-free** guidance on Gene Ontology and organism prompts, not with
+gradients through the decoder.
+
+So in proteins specifically, the remaining unoccupied square is "PLAID- or
+La-Proteina-style latent-plus-frozen-decoder architecture + MPGD-LDM's
+update". That is a square, not a contribution: both halves are published and
+the join is mechanical. Note also PLAID's own stated limitation — its structure
+decoder is deterministic — which is equally true of La-Proteina's decoder given
+`(z, CA)`, and is the reason the latent is the only lever we have.
+
 ### The one narrow gap, and why it is not defensible
 
 The precise combination *latent **flow matching** + frozen decoder* is not yet
@@ -589,6 +609,7 @@ Primary, read directly (abstract page or body as noted):
 - Goverde et al., soluble membrane-protein analogues, *Nature* 2024 — <https://www.nature.com/articles/s41586-024-07601-y>
 - de novo SARS-CoV-2 binders, surface hydrophobicity as a limited design resource — <https://pmc.ncbi.nlm.nih.gov/articles/PMC13753715/>
 - Amalga — <https://doi.org/10.1101/2023.11.07.565939>
+- Lu et al., *All-Atom Protein Generation with Latent Diffusion* (PLAID) — <https://doi.org/10.1101/2024.12.02.626353>, <https://github.com/amyxlu/plaid>
 - NOS, *Protein Design with Guided Discrete Diffusion*, NeurIPS 2023 — <https://arxiv.org/abs/2305.20009>
 - RosettaSearch, ICML 2026 — <https://arxiv.org/abs/2604.17175>
 - ProteoCraft — <https://arxiv.org/abs/2611.03963>
