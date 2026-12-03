@@ -18,6 +18,9 @@ single linkage). What is added here, and only here:
     list to `patches()` on every protein.
   * `exposed_hyd_sasa` -- as in diag_hydrophobic_patches.
   * `nearclash` -- heavy-atom pairs < 3.0 A per residue (protocol section 5).
+  * V6 (protocol amendment): peptide bond C(i)-N(i+1) -- `pep_mean` and
+    `pep_frac_ok`, the fraction within 0.1 A of 1.329 A. Measured, not assumed,
+    even though pure noise changes should not touch it.
   * chemical diversity: 3-state chi1 rotamer entropy (bits), total variation
     distance of the chi1 rotamer distribution against AFDB
     (`results/audit_afdb.parquet`), mean within-well sd of chi1, and the
@@ -59,6 +62,8 @@ RES = Path("results")
 NPZ = RES / "a3_samples.npz"
 OUT = RES / "a3_noise_sweep.parquet"
 iCA, iCB = ATOM37_INDEX["CA"], ATOM37_INDEX["CB"]
+iN, iC = ATOM37_INDEX["N"], ATOM37_INDEX["C"]
+PEP_IDEAL, PEP_TOL = 1.329, 0.1
 ROT = ("m", "p", "t")
 
 
@@ -114,6 +119,16 @@ def chi1_diversity(X, aa) -> dict:
     return out
 
 
+def peptide_bond(X) -> dict:
+    """V6: C(i)-N(i+1) peptide bond length."""
+    d = np.linalg.norm(X[1:, iN] - X[:-1, iC], axis=-1)
+    d = d[np.isfinite(d) & (d > 0)]
+    if not len(d):
+        return dict(pep_mean=np.nan, pep_frac_ok=np.nan)
+    return dict(pep_mean=float(d.mean()),
+                pep_frac_ok=float((np.abs(d - PEP_IDEAL) <= PEP_TOL).mean()))
+
+
 def nearclash(X, aa) -> float:
     aa = np.clip(np.asarray(aa), 0, 20)
     am = rc.restype_atom37_mask[aa].astype(bool)
@@ -148,6 +163,7 @@ def extras(X, aa) -> dict:
         nearclash=nearclash(X, aa),
         xcheck_largest=sizes[0] if sizes else 0,
     )
+    out.update(peptide_bond(X))
     out.update(chi1_diversity(X, aa))
     return out
 
@@ -155,14 +171,40 @@ def extras(X, aa) -> dict:
 AFDB_ROT = afdb_rot_reference()
 
 
+# Canonical B0 bank (protocol amendment 9a): results/correction_samples.npz is
+# CANONICAL for B0, 30 proteins over seeds 0/1/2 at n=10, L=128. Agent 2's
+# designability runs against it, so every benchmark row must come from it.
+# `noise_global_1.0` in the same file is the latent-only eta_z=1.0 arm on the
+# same canonical footing, which makes it a free matched reference.
+CANON = RES / "correction_samples.npz"
+CANON_ARMS = {"baseline": "bb0.1_lat0.1", "noise_global_1.0": "bb0.1_lat1"}
+CANON_SEED = {"": 0, "_s1": 1, "_s2": 2}
+
+
+def canonical_rows():
+    """Yield (arm, L, seed, X, aa) for the canonical B0/eta_z=1.0 bank."""
+    if not CANON.exists():
+        return
+    z = np.load(CANON, allow_pickle=True)
+    for raw, arm in CANON_ARMS.items():
+        for suf, seed in CANON_SEED.items():
+            kx, ka = f"{raw}{suf}_X", f"{raw}{suf}_aa"
+            if kx in z.files and ka in z.files:
+                yield arm, 128, seed, z[kx], z[ka]
+
+
 def main() -> None:
     print(f"AFDB chi1 rotamer reference m/p/t = {np.round(AFDB_ROT, 4)}")
     z = np.load(NPZ, allow_pickle=True)
     keys = sorted(k[:-2] for k in z.files if k.endswith("|X"))
+    jobs = [(k.split("|")[0], int(k.split("|")[1][1:]), int(k.split("|")[2][1:]),
+             z[f"{k}|X"], z[f"{k}|aa"], "a3_samples", "exploratory")
+            for k in keys]
+    jobs += [(arm, L, s_, X, A, "correction_samples", "canonical")
+             for arm, L, s_, X, A in canonical_rows()]
     rows = []
-    for key in keys:
-        arm, Lk, sk = key.split("|")
-        X, A = z[f"{key}|X"], z[f"{key}|aa"]
+    for arm, Lv, seed, X, A, bank, stage in jobs:
+        key = f"{bank}:{arm}|L{Lv}|s{seed}"
         for i in range(len(A)):
             m = measure(X[i], A[i])
             if m is None:
@@ -172,8 +214,9 @@ def main() -> None:
             assert e["xcheck_largest"] == m["largest_patch"], key
             bb = float(arm.split("_")[0][2:])
             lat = float(arm.split("_")[1][3:])
-            rows.append(dict(arm=arm, bb_noise=bb, lat_noise=lat,
-                             L=int(Lk[1:]), seed=int(sk[1:]), idx=i,
+            rows.append(dict(arm=arm, bank=bank, stage=stage,
+                             bb_noise=bb, lat_noise=lat,
+                             L=Lv, seed=seed, idx=i,
                              **m, **{k: v for k, v in e.items()
                                      if k != "xcheck_largest"}))
         print(f"  {key}: {len(A)} proteins", flush=True)
