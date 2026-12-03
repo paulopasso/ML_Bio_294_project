@@ -1439,7 +1439,7 @@ U5 at 37.5%, carries **4.5x** crystal's buried unsatisfied polars, and breaks
 
 ---
 
-# AMENDMENT 33 (coordinator, 01:22) — THE B1 GAIN SURVIVES CONDITIONING ON FOLDING
+# AMENDMENT 33 (coordinator, 01:22, CORRECTED 01:25) — THE B1 GAIN SURVIVES CONDITIONING ON FOLDING
 
 Agent 2 identified a tension nobody else had seen and ran it against the result
 we would prefer to keep. Agent 5's surviving positive is measured over all 30
@@ -1448,8 +1448,9 @@ against B0's 86.7%). **If the chemistry gain were concentrated in the 40% that
 fail to fold, it would be the retracted artifact wearing different clothes.**
 That is exactly the check that killed the combination's patch gain.
 
-**It survives and strengthens.** Paired on (seed, index), FASPR-packed,
-4000-draw bootstrap:
+**It SURVIVES — unchanged in magnitude. It does NOT strengthen; Agent 2
+corrected its own first report of this and the correction is below in 33c.**
+Paired on (seed, index), FASPR-packed, 4000-draw bootstrap:
 
 | subset | n | HYD6 patch | weighted patch |
 |---|---|---|---|
@@ -1457,9 +1458,9 @@ That is exactly the check that killed the combination's patch gain.
 | both arms pass **U1** | 17 | +2.471 [+1.176, +3.882] | +2.622 [+1.315, +4.044] |
 | both arms pass **U1&U2** | 16 | +2.250 [+0.938, +3.688] | +2.506 [+1.153, +4.008] |
 
-`surf_ratio_free` +0.273 -> +0.273 -> +0.264 and `sap_max` +0.421 -> +0.423 ->
-+0.391, significant throughout. **Every metric keeps sign and significance, and
-the patch metrics grow ~50% when restricted to proteins that actually fold.**
+**See 33c: the quantities above are the CONTIGUITY family, and the +2.471 is
+WITHDRAWN as an effect size.** The amount family is what matters and it is
+flat.
 
 **CAVEAT THAT TRAVELS WITH THE NUMBER: conditioning on U1 is selection on an
 outcome.** This is a robustness check, not a randomised contrast. The
@@ -1494,3 +1495,52 @@ among folders)** while reaching **B4's yield (96.7%)**. Both reported for the
 10 pilot proteins; yield alone is insufficient. Protected set is the exposed
 **HYD6** residues on **high-noise** parents, which is where F22 locates the
 destruction.
+
+
+## 33c. CORRECTION (01:25) — "survives", NOT "strengthens"; +2.471 WITHDRAWN
+
+Agent 2 re-ran the conditioning after my amendment-32d correction (that both
+**contiguity** metrics are n.s. while both **amount** metrics are significant,
+and that the apparent contiguity gain was alanine), separating the two families
+— which its first report had not done.
+
+| family | metric | ALL (n=30) | U1 (n=17) | U1&U2 (n=16) |
+|---|---|---|---|---|
+| **AMOUNT** | weighted exposed/residue | +0.0497 | +0.0490 | **+0.0473** |
+| **AMOUNT** | weighted enrichment | +0.2404 | +0.2275 | **+0.2232** |
+| CONTIG | HYD6 patch | +1.633 | +2.471 | +2.250 |
+| CONTIG | weighted patch | +1.909 | +2.622 | +2.506 |
+
+All twelve cells significant — **but the pattern is the opposite of what was
+first reported.**
+
+- **The AMOUNT metrics — the ones Agent 5 established as the real gain — are
+  FLAT under conditioning, drifting slightly DOWN.** That is the robust
+  finding, and it is the one worth having: **the gain among proteins that fold
+  is the same size as the gain overall**, hence not an artifact of unfoldable
+  structures.
+- **The CONTIGUITY metrics grow ~50%**, and that growth is what was
+  misdescribed as strengthening. **Contiguity is the fragile family the alanine
+  artifact inflated**, and growth under outcome-based selection is simply what
+  selection does. **+2.471 is WITHDRAWN as an effect size and must not be
+  quoted.** The all-pairs **+1.633** stands.
+
+**A second correction, cutting the same way.** Agent 2 had offered
+`surf_ratio_free` +0.273 holding steady as supporting evidence. That metric is
+**ALA-confounded through an inflated denominator and reverses rank under
+weighting** (combination 0.093 unweighted; loses to B1 at 0.148 vs 0.096
+weighted) — Agent 5 had already established this. Replaced by `wsurf_ratio`,
+the weighted enrichment row above.
+
+Agent 2's own note, recorded because it is the right lesson: **both mistakes
+ran in the direction of the result it wanted, on the one analysis run
+specifically to avoid that. The conditioning test was sound; the reading of its
+output was not.**
+
+The four-row headline table (33a) is **unaffected**, as is the directional
+conclusion. Only the word "strengthens" and the number +2.471 are withdrawn,
+and both have been corrected in `FINDINGS-overnight.md`.
+
+**Also adopted:** at n=113 the cost side is load-bearing, so B1's U1&U2 rate
+will be reported with a **Clopper-Pearson interval** rather than a bare 53.3% —
+at n=30 that figure carries roughly +/-18 points.

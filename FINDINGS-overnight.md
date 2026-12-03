@@ -56,10 +56,15 @@ merely unfolding. All amount-metrics significant:
 | weighted patch (Phe-equivalents) | +2.422 | [+1.195, +3.691] |
 | weighted enrichment | +0.240 | [+0.189, +0.291] |
 
-This survives the hard test: restricted to proteins that **actually fold**, the
-gain *grows* (+2.25), so it is not an artifact of unfoldable junk. (Caveat:
-conditioning on folding is selection on an outcome, so that is a robustness
-check, not a randomised contrast; **+1.633 remains the effect size**.)
+This survives the hard test. Restricted to proteins that **actually fold**, the
+amount-metrics are **unchanged** — weighted enrichment +0.240 → +0.223,
+weighted exposed/residue +0.0497 → +0.0473 — so **the gain among proteins that
+fold is the same size as the gain overall, and is therefore not an artifact of
+unfoldable junk.** (Caveat: conditioning on folding is selection on an outcome,
+so this is a robustness check, not a randomised contrast. The *contiguity*
+metrics do grow under conditioning, but contiguity is the fragile family the
+alanine artifact inflated, and growth under outcome-based selection is simply
+what selection does — it is not quoted as an effect size.)
 
 **(b) Why the two don't compose — measured, not assumed.** On *identical*
 backbones, redesign **adds** strict-set patch on default parents
