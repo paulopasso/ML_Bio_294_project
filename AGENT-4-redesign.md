@@ -535,3 +535,114 @@ best-of-2 or both replicates, so these are consistent).
   Agent 6's complication — **crystals carry 22.8% ALA in their own largest
   patch** — is an argument against excluding ALA outright and *for* weighting,
   which is the position I am registering.
+
+### 7.1 RESULT — the reversal reproduces, but it is a VANISHING, not a reversal
+
+`scripts/a4_strictset.py`, `results/a4_strictset.parquet`. Nothing imported
+from `a5_*`/`a6_*`.
+
+**My from-scratch burial agrees with the frozen calibration exactly:**
+exposed_frac **0.5768** on both parent sets, nbr_mean 16.478 (B0) / 16.549
+(high) against Agent 5's 16.477 / 16.549. So the two implementations agree on
+the identity-free half of the metric to three decimals.
+
+**Composition reproduces the claim:** MPNN puts **15.05% ALA** on high-noise
+parents vs **9.51%** on default (claim: 14.3% vs 9.5%; crystals 7.8%). LD1's
+own sequences: 9.01% high, 4.97% B0.
+
+| alphabet | size | combination | B4 | difference | 95% CI | sd | verdict |
+|---|---|---|---|---|---|---|---|
+| `S9_project` AVLIMFWPC | 9 | 10.367 | 6.833 | **+3.533** | [+1.066, +6.233] | 5.13 | combo wins |
+| `S8_noCYS` | 8 | 10.367 | 6.833 | +3.533 | [+1.066, +6.233] | 5.13 | combo wins |
+| `S8_noPRO` | 8 | 7.900 | 5.767 | +2.133 | [+0.333, +3.900] | 3.56 | combo wins |
+| `S8_AVLIMFWY` | 8 | 8.233 | 6.267 | +1.967 | [+0.200, +3.733] | 3.57 | combo wins |
+| `S6_AVLIMF` | 6 | 7.833 | 5.767 | +2.067 | [+0.267, +3.867] | 3.57 | combo wins |
+| **`S8_noALA`** | 8 | 4.833 | 4.967 | **-0.133** | [-1.400, +1.133] | 2.49 | **zero in CI** |
+| `S6_VLIMFW` | 6 | 3.833 | 4.200 | -0.367 | [-1.433, +0.667] | 2.06 | **zero in CI** |
+| `S5_VLIMF` | 5 | 3.800 | 4.200 | -0.400 | [-1.467, +0.633] | 2.04 | **zero in CI** |
+| `S7_VLIMFWY` | 7 | 4.167 | 4.567 | -0.400 | [-1.567, +0.733] | 2.29 | **zero in CI** |
+
+**It reproduces.** `S8_noALA` gives **-0.133** against the reported **-0.167**
+— a match within noise, from an independent implementation.
+
+**And it is entirely ALA.** Dropping CYS alone: no change. Dropping PRO alone:
+still +2.133. Dropping **ALA alone**: +3.533 -> -0.133, the whole effect.
+Every strict set that excludes ALA sits in [-0.40, -0.13]; every set that
+includes it wins. The alphabet question *is* the ALA question.
+
+**My predictions:**
+- **S1 CONFIRMED.** Predicted the gap shrinks to "about +0.5" from the ALA
+  arithmetic and the control-3 percolation curve; measured -0.13 to -0.40.
+  Magnitude right, landed just the other side of zero.
+- **S2 CONFIRMED, and it is the substantive point.** I declined to predict the
+  sign because the predicted magnitude was far below the metric's own sd. Every
+  strict-set |difference| is **< 0.41** against an sd of **2.0-2.5**, and
+  **every strict-set CI contains zero.** So this is **not a reversal — it is a
+  vanishing.** Under the 9-set the effect is real (CI excludes zero); under
+  strict sets there is **no detectable difference in either direction**.
+- **S3 CONFIRMED.** The retraction stands, but **-0.167 must not be quoted as
+  a direction**, and neither must my -0.133. A number inside its own noise is
+  not evidence for the opposite conclusion; it is evidence the instrument
+  cannot resolve the comparison at n=30.
+- **S4 REFUTED.** I predicted weighted selection would be sign-consistent where
+  binary alphabets are not. **Both are inconsistent**: binary signs
+  [+,-,+,-,-,+,-,+,+], weighted signs [+,+,+,+,+,-,+,-,-]. Weighting does not
+  remove the instability, it **moves it from the alphabet to the threshold** —
+  at threshold 1.0 every scale excludes ALA anyway and reproduces the no-ALA
+  case. The sensitivity is irreducible: every scheme must place ALA somewhere.
+
+### 7.2 The better mechanism — the combination's patches are ALA-PADDED
+
+`scripts/a4_alapad.py`. Composition of the largest patch itself, which is what
+Agent 6's 22.8%-ALA complication actually bears on:
+
+| parent | arm | patch size | **%ALA in patch** | %PRO/GLY | KD mass | **KD per residue** | Eisenberg/res |
+|---|---|---|---|---|---|---|---|
+| crystals (Agent 6) | — | 11.10 | **22.8** | — | — | — | — |
+| high | LD1 | 7.67 | 19.8 | 7.6 | 21.58 | 2.82 | 0.907 |
+| **high** | **MPNN (combination)** | **10.37** | **35.7** | 14.5 | 21.68 | **2.23** | 0.786 |
+| B0 | LD1 | 3.97 | 1.2 | 10.9 | 12.48 | 2.95 | 0.969 |
+| **B0** | **MPNN (B4)** | **6.83** | **20.7** | 8.8 | 18.31 | **2.90** | 0.937 |
+
+**The combination's patch is 35.7% ALA against crystals' 22.8% and B4's 20.7%
+— and it is the least hydrophobic per residue of any arm (KD 2.23 vs 2.82-2.95).
+It builds bigger patches out of smaller residues.**
+
+Combination minus B4, bootstrapped:
+
+| quantity | difference | 95% CI | |
+|---|---|---|---|
+| patch **size** (count) | +3.533 | [+0.999, +6.167] | **excludes 0** |
+| **Kyte-Doolittle mass** | +3.367 | [-1.890, +8.653] | **includes 0** |
+| Eisenberg mass | +1.701 | [+0.010, +3.476] | excludes 0, *barely* |
+| %ALA in patch | +0.151 | [+0.003, +0.289] | excludes 0 |
+
+**This is the cleanest justification for the retraction, and it is neither of
+the two numbers on offer.** Not "+3.100 under the 9-set" and not "-0.167 under
+a strict 6-set. Rather: the combination's patch-count advantage is substantially
+ALA padding, and on a hydrophobicity-weighted mass — which handles ALA
+correctly instead of excluding it — the advantage is **not significant** (KD)
+or **marginal** (Eisenberg, lower bound 0.010).
+
+This also resolves Agent 6's complication properly. **Excluding ALA is wrong**
+(crystals carry 22.8% of it in their own patches) **and counting it as a full
+member is also wrong** (the combination carries 35.7%). Weighting is the right
+treatment in principle — and when applied, the effect dissolves rather than
+flipping sign. So S4 is refuted as I stated it, while the underlying intuition
+survives in a different form: weighting does not stabilise the *sign*, but it
+does show the advantage was never robust.
+
+### 7.3 What I would tell the coordinator
+
+1. **The retraction is correct.** Verified independently, from scratch.
+2. **But its stated reason is wrong.** The strict set does not show the
+   combination losing; it shows **nothing**, with every CI spanning zero.
+   Quoting -0.167 as a loss repeats in the opposite direction the same error
+   that inflated the original claim.
+3. **The defensible reason is ALA padding**: patches 35.7% ALA vs 22.8% natural,
+   lowest per-residue hydrophobicity of any arm, and no significant advantage
+   on Kyte-Doolittle-weighted mass.
+4. **Do not expect a weighted patch metric to rescue this** (for Agent 7): I
+   tested three published scales at three thresholds and the sign is not
+   stable. Weighting moves the arbitrary choice rather than removing it. What
+   weighting *does* give is an honest null instead of a spurious direction.
