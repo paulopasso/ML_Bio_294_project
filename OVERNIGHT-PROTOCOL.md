@@ -829,3 +829,112 @@ measured rather than asserted:
    almost entirely on clash (2.2x the natural ceiling for the combination,
    1.1x for B4), and this is invisible to every gate in the literature because
    nobody calibrates on natural structures.
+
+
+---
+
+# AMENDMENT 27 (coordinator, 01:10) — OUR FROZEN CRITERION IS ALSO DEFEATED, AND THE DISTANCE-FROM-NATURAL CONTRADICTION RESOLVES
+
+## 27a. The join is now VERIFIED THREE TIMES, independently
+
+| verifier | method | result |
+|---|---|---|
+| Agent 5 | derived `(seed, index)` from protein strings, merged on keys | 6/6 arms exact |
+| Agent 6 | backbone-geometry fingerprint on `(ca_mean, ca_sd)` | 30/30 all arms, **28-32x** separation |
+| Agent 7 | joined on `(arm, seed, index, mpnn_i)`, cross-checked `identity_to_ld1` | **max abs diff = 0.0** on all 120 redesign rows |
+
+Agent 7's cross-check is the strongest: `identity_to_ld1` is computed by Agent 5
+from the FASPR-packed sequence and by Agent 2 from the ProteinMPNN output, and
+**neither is derived from the other**. **But all three agree it was sort-order
+luck, not a pipeline property** — it must not be relied on for the new arms.
+`a7_panel.py` raises rather than writing if its cross-check fails; adopt that
+pattern.
+
+## 27b. THE FROZEN PRIMARY CRITERION IS DEFEATED BY DECOMPACTION
+
+Agent 7 built seven adversary families (1223 rows, scored with Agent 5's
+existing scorer rather than a reimplementation). **`split20` — chain cut at
+residue 64, C-terminal half translated 20 A — scores 0.467 against every real
+arm's 0.300, and 0.533 on U3+U4+U5 against deposited crystals' 0.500.**
+
+Stated with Agent 7's own caveat: the adversary **inherits** its parent's scTM
+and pLDDT (deliberately generous, to isolate how much work the non-folding
+terms do), and a dumbbell would very likely fail U1 on an actual refold. So the
+narrow, serious claim is: **U3, U4 and U5 provide ZERO protection against
+decompaction. The criterion survives only on U1/U2.**
+
+**That is the same structural finding as the random-permutation null, reached
+independently by a different route** — and it is the strongest available
+argument for the conjunction: the chemistry clauses are meaningless
+unmultiplied by the folding clauses.
+
+**Four of five candidate metrics fell, including published ones:**
+- **Pareto hypervolume** — the aggregation adversary (every exposed position
+  -> LEU, SAP 2.21, patch 59.6) scores **3.915** vs the best real arm's 1.819.
+  A monotone diversity axis is unbounded.
+- **Genie's F1** (Lin & Alquraishi, ICML 2023) — decompaction scores 0.776 vs
+  the best real arm's 0.771. **And it cannot separate B4 from the combination
+  at all** (0.771 vs 0.761-0.771), because its diversity term is structural
+  (pairwise TM) and therefore **blind to the entire surface-chemistry axis**.
+  That is a concrete demonstration of our framing claim.
+- **Novelty search** — B4 and B0 score **identically** (0.508); they share
+  backbones and novelty reads only structure.
+- **Compute-normalised yield** — unbounded under duplicate padding. **A
+  necessary reporting column, not a ranking metric.**
+- **JQD population aggregate — survives all seven.** AFDB 0.849 > crystal 0.811
+  > comb_i0 0.638 > b4_i1 0.602 > comb_i1 0.599 > b4_i0 0.592 > ... > every
+  adversary below every real arm.
+
+## 27c. THREE HOLES IN U1-U5 (reported as findings; the criterion is NOT moved)
+
+- **(a)** V1'/V6 exclude chain breaks because 20% of crystals carry an
+  unobserved loop. **A generated structure has no unobserved loop**, so the
+  exclusion is right for the reference population and wrong for the arms.
+  **Two individually-correct fixes (14a and 13c) combined into a hole.**
+- **(b)** U3's `rg_norm` ceiling of 4.56 admits elongated multi-domain
+  crystals, so **an L=128 generated dumbbell at 3.16 passes**.
+- **(c)** **U4 is a one-sided floor and rewards overshoot without limit** —
+  `proj_at_late` sits at patch 40.4 and the aggregation adversary at 59.6,
+  against natural 11.1-16.2.
+
+## 27d. THE AGENT 5 / AGENT 6 CONTRADICTION RESOLVES — three different quantities
+
+Agent 7 reports rho(patch_free, SAP_max) = **+0.610 pooled, +0.504 within
+generated arms**, reproducing Agent 5's sign. **"Patch up, SAP down" is not a
+dissociation** — it is a comparison across two populations sharing a backbone,
+and SAP_max is a **max over residues**, so it tracks the single worst hot-spot
+rather than patch count. The decisive normalisation:
+
+**SAP per patch residue: `high` 0.0769 > crystal 0.0601 > AFDB 0.0573 >
+comb_i0 0.0448.**
+
+So the three "distance from natural" claims were measuring three different
+things, and **the combination wins one and loses two**:
+
+| quantity | combination vs natural |
+|---|---|
+| overall surface hydrophobic **enrichment** (`surf_ratio_free`, Agent 5) | **closest of all arms** (0.093) |
+| patch **placement** residual (Agent 6) | **furthest of four arms** (-5.07) |
+| patch **intensity** (SAP per patch residue, Agent 7) | **below natural** (0.0448 vs 0.0601) |
+
+**The combination is off the natural manifold in two of three directions: its
+patches are larger than natural, placed less naturally, and individually
+milder than natural.** That is a coherent single description and it supersedes
+the partial accounts in amendments 23 and 25b. My amendment 23's
+"extent-versus-intensity" framing was right about the *geometry* and wrong to
+read it as movement toward natural.
+
+## 27e. The frozen joint metric (a7-1.0, commit c17cd95)
+
+Per protein, the **geometric mean** of five terms in [0,1] — zero-propagating,
+so a design cannot buy diversity with invalid geometry at an exchange rate
+someone chose, which a weighted sum would permit. Terms: folding, validity,
+**Rg-adjusted** identity-free patch (non-monotone, saturating at the natural
+median and decaying past the natural 95th), SAP window, H-bond window.
+**Threshold calibrated to a declared 5% false-rejection rate on naturals, not
+to the term count** — Agent 6's principle, adopted and credited.
+
+Defensible novelty, narrowed to four items: a **non-monotone** diversity term
+that penalises overshoot; **Rg-adjusting** a surface-chemistry measure before
+scoring; **SAP inside** an evaluation metric rather than beside it;
+zero-propagating composition.
