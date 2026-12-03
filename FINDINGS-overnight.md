@@ -73,7 +73,7 @@ B1, and each was computed on a different definition:
 > direction. **Three agents reached that seed independently — through yield,
 > confidence, and geometry.**
 >
-> **RESOLVED — and the answer exonerates the knob.** The inflation tracks
+> **RESOLVED — and the answer exonerates the knob.** **`figures/fig7_exoneration.png` plots it.** The inflation tracks
 > **the arm's failure rate**, not its chemistry and not compactness: 48% usable
 > → +3.575, 88% → +1.089, 97% → −0.355, 100% → −0.186. **Conditioned on U1&U2,
 > every arm goes n.s., the knob included (+0.351 [−0.175, +0.882]).**

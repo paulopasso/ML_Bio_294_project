@@ -62,6 +62,7 @@ Everything else below is navigation.
 | file | what it is |
 |---|---|
 | **`FINDINGS-overnight.md`** | **the summary for Abdullah and Prof.** Start here. |
+| **`figures/fig7_exoneration.png`** | **the subtlest result: the inflation was the failure tail, so the knob is exonerated on fidelity.** |
 | `figures/fig6_anchor.png` | **the positive result.** Low-noise redesign falls short of natural; the knob alone reaches it. |
 | `figures/fig5_suppression.png` | the measurement finding. Why "more exposed hydrophobicity" is never better. |
 | `RESULTS-table.md` | every headline number, its CI, its convention, and which agent owns it |
