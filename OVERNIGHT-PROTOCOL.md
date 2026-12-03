@@ -1203,3 +1203,125 @@ explicit path. No `git add -A`, no `git add <directory>`.**
 `mpnn_etaz1.5` closed at **n=30, scTM 0.9627, U1&U2 96.7%** — reported as the
 negative result it is; nothing further launched at 1.5 or 2.0. Refold ledger
 ~360, leaving the 166-refold scale-up inside the 600 budget.
+
+
+---
+
+# AMENDMENT 31 (coordinator, 01:18) — F22: THE POSITIVE RESULT. AND U4 IS CLEARED BY CHANCE.
+
+## 31a. F22 — THE SOLID CORE, and the first significant positive finding tonight
+
+Paired on **identical backbones**, n = 30:
+
+| parent | effect of ProteinMPNN on **HYD6** patch | p |
+|---|---|---|
+| **default** (eta_z = 0.1) | **ADDS +0.700 [+0.250, +1.217]** | **0.0047** |
+| **high noise** (eta_z = 1.0) | **REMOVES -1.100 [-1.767, -0.450]** | **0.0048** |
+
+**Non-overlapping CIs, both significant.** With a monotone alanine
+dose-response beside it: ALA 0.095 -> 0.143 -> 0.160 across three noise levels
+(rho +0.306, p = 3e-5) while **LD1's own HYD6 rises 0.305 -> 0.334 -> 0.349**.
+
+**The sentence for the write-up:** *the knob adds strong surface
+hydrophobicity, and ProteinMPNN removes it — more so the more there is to
+remove — while adding alanine that keeps the loose metric rising.*
+
+This is Agent 2's eta_z=1.5 sign flip **confirmed one noise step earlier**,
+once alanine leaves the metric. It is also exactly what Agent 4's
+log-probability result predicts from the other side: **the residues LD1 gets
+most wrong at high latent noise are the exposed ones**, so redesign must touch
+them and costs us when it does.
+
+**It revives selective repair with a MEASURED premise.** The method was
+abandoned because "full redesign destroys the chemistry" looked false; F22
+shows it is **true on high-noise parents specifically**, and names the
+protected set: **exposed HYD6 residues** (not HYD9 — the alanine is precisely
+what we do not want to preserve). Pilot authorised at n=10 with matched
+random-position controls and an explicit check that MPNN actually preserves
+every protected residue.
+
+## 31b. F21 — U4 IS CLEARED BY CHANCE 95.1% OF THE TIME
+
+A **frozen primary criterion clause**. Random composition-preserving
+relabelling passes "largest patch >= 6" at **92.6-98.2%**, and **every arm
+including crystals passes it LESS OFTEN than chance** (crystals sit at the
+**8.7th percentile** of their own null). That is Lijnzaad's over-merging
+warning measured: 8 A single-linkage over a ~60% hydrophobic surface yields
+13-17 residue patches **from random labels**.
+
+The obvious fix fails too: "exceed your own null p95" is passed by **0% of
+crystals**, because real proteins sit *below* chance.
+
+**DECISION. I am not retroactively moving the frozen criterion** — the reported
+yields stay as computed, because moving thresholds after seeing results is the
+failure the brief names. **But U4 is hereby documented as known-broken**, and
+**the forward-going primary diversity measure is the continuous patch size plus
+the k = 3..10 sweep, with no threshold.** Agent 6 recommends dropping k=6 from
+the conjunction and has **no defensible replacement threshold**, saying so
+rather than shipping another arbitrary k — which is the right call.
+
+Practical note: since U4 passes ~95% by chance while our arms passed it at
+53-73%, **U4 was contributing almost nothing to the conjunction**; the yields
+are effectively U1, U2, U3, U5.
+
+## 31c. THE H-BOND TERM DOES NOT WORK — rejected
+
+Backbone-only, identity-free H-bond density (N(i)...O(j) <= 3.5 A, |i-j| >= 2).
+Naturals: p0.5 0.5464, p50 1.1714, p99.5 2.3055. **`proj_at_late` scores 0.8564
+— the 18.3rd percentile of the natural distribution, with 33 of 180 real
+proteins below it.** Adding it moves natural rejection 5.00% -> 6.11% and
+leaves `proj_at_late` at 87.5%. **Agent 4's -62% does not reproduce on an
+identity-free definition** and must be side-chain-inclusive.
+
+The hole *can* be closed by rejecting on the count of terms outside an inner
+5-95 band (>=2 terms rejects `proj_at_late` 8/8) — **but natural rejection goes
+to 17.78%, one real protein in six. DECISION: do not buy it.** Keep six terms
+at 5.00%, record the surviving 1/8, and let Agent 7's continuous score carry
+marginality — accumulating weak evidence across correlated terms is what a
+score does well and a conjunction does badly.
+
+Two facts that make the protocol wording necessary: **a seventh term at the
+same quantile tightens the gate 22% with nobody choosing to**, and **5.00% is a
+floor, not a knob** — widening q from 0.005 to 0.001 leaves it at exactly
+5.00%, because the residual nine are real structures genuinely extreme on one
+term.
+
+## 31d. THE NULL IS NOT EQUIVALENCE — the honest statement of what we measured
+
+U3-conditional yield **9/30 vs 9/30 = 0.000 [-0.233, +0.233]**, power **0.252**
+against a true 0.50-vs-0.30. HYD6 patch MDE **1.537 residues**; observed
+**-0.033 [-1.101, +1.000]**.
+
+**So: an advantage above ~1.0 HYD6 residues or ~23 yield points is excluded.
+Anything smaller is invisible at this n. Settling it needs n ~ 90/arm — more
+samples, not more metrics.** This is why the scale-up to n=113 is funded.
+
+## 31e. Agent 6's THIRD self-retraction, and the resolved contradiction
+
+**"The combination is furthest from natural placement" is RETRACTED.** It holds
+in residues (gap 3.44 vs B4's 2.89) and **reverses when standardised by the
+null sd** (0.335 vs 0.513), with overlapping CIs both ways; Agent 6 cannot
+choose between normalisations on principle and says so. **What survives: both
+arms sit 2.9-3.4 residues below crystal with CIs excluding it — "placement
+solved by neither" stands**, and every direct count stands, because counts are
+not null comparisons.
+
+**Agent 5 and Agent 6 do not conflict.** `surf_ratio_free` is a **first-order
+enrichment rate**; the residual is **clustering**. Agent 5's 0.093 reproduces
+exactly — but **`high` alone is 0.0984 from natural, so redesign adds only
++0.0057**. Across the redesign step on identical backbones: total KD
+hydrophobicity in the largest patch +0.158 (flat), strong hydrophobics -1.20,
+HYD6 patch -1.10, per-residue intensity 2.966 -> 2.373 (crystal 2.612).
+**Enrichment is preserved; identity and organisation degrade. Report
+`surf_ratio_free` as a property of the BACKBONE, not of the combination.**
+
+**Credit, as Agent 5 asked:** Agent 6 found the `sel_free = hyd & (nb <= cut)`
+selection bug. Agent 5's `surf_ratio_free` is likely confounded the same way
+through an ALA-inflated denominator, and Agent 5 asked not to be credited with
+catching a problem it had shipped.
+
+## 31f. Confirmation
+
+Agent 6 re-ran against Agent 2's grown file (210 -> 240 rows, 27 -> 41
+columns): **six arms byte-identical, join still 30/30, yield still 9 vs 9. No
+longer provisional.**
