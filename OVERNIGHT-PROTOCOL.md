@@ -395,3 +395,88 @@ a direct counter-position to a joint metric. Agent 7 must engage it explicitly:
 our defence is that we report the **full frontier and every individual metric
 alongside** the composite, precisely so the composite cannot conceal a failure
 — but that defence has to be stated, not assumed.
+
+
+---
+
+# AMENDMENT 22 (coordinator, 01:05) — THE KNOB'S CEILING WAS A DESIGNABILITY COST, AND MPNN PAYS IT
+
+## 22a. The pilot result (PROVISIONAL, n=7)
+
+| parent | eta_z | parent scTM_idx | after MPNN | lift | %>=0.8 | %pLDDT>=70 |
+|---|---|---|---|---|---|---|
+| high noise | 1.0 | 0.778 | **0.965** (n=60) | +0.187 | 98.3% | 98.3% |
+| **higher noise** | **1.5** | **0.597** | **0.980** (n=7) | **+0.383** | **100%** | **100%** |
+
+**MPNN rescues eta_z = 1.5 MORE completely than it rescued 1.0**, and the
+redesigned 1.5 arm's designability is *higher* than the redesigned 1.0 arm's.
+
+## 22b. Why this matters
+
+Amendment 20 rejected eta_z = 1.5 **because its raw designability was 0.597**
+— 33.3% clearing scTM 0.8 and only 20.0% clearing pLDDT 70. That rejection was
+correct **for raw generation** and is now shown to be **wrong for the
+combination**: the ceiling on the latent-noise knob was a designability cost,
+and a downstream fixed-backbone designer absorbs it completely.
+
+Agent 3's parent-level measurement has eta_z = 1.5 carrying **more** chemical
+diversity than 1.0 (mean largest patch 8.67 vs 7.67). **If that survives
+redesign, the combination at eta_z = 1.5 beats our current headline arm**, and
+the correct method statement becomes: *push latent noise as high as the
+redesigner can absorb, not as high as raw designability allows.*
+
+## 22c. WHAT IS NOT YET ESTABLISHED — do not quote 22a as a result
+
+**n = 7.** No chemistry has been measured on this arm at all, so we do not know
+whether the extra parent diversity survives MPNN, and **the whole point of the
+combination is the chemistry, not the designability.** Agent 2's own monotonic
+finding cuts against us here: MPNN relabels **65.7%** of residues at eta_z =
+1.5 against 61.3% at 1.0, so there is *more* room for redesign to wash out what
+the noise created. It is entirely possible that 1.5 refolds beautifully and
+carries no more usable diversity than 1.0 — in which case the simpler arm wins
+and we say so.
+
+Required before this can be claimed: Agent 5's identity-free chemistry on
+`mpnn_etaz1.5`, n scaled to at least 30, and the same U1-U5 joint yield applied.
+Agent 3 is also piloting eta_z = 2.0, where its own measurement of doubled
+clashes may mean the parents are simply broken.
+
+## 22d. PRIOR ART — Scaffold-Lab does more of this than we assumed (Agent 1 sub-agent)
+
+**Scaffold-Lab**, Zheng et al., *PLoS Comput Biol* **2026**, 22, e1014290
+(**correction: 2026, not 2025**), PMID 42172287, PMCID PMC13225634,
+doi:10.1371/journal.pcbi.1014290. **It must be cited.** It does two things we
+believed were open:
+
+1. **A per-protein score fusing quality with a second axis.** Their Eq 3 adds
+   *"a penalty for poorly designable backbones when calculating the novelty
+   score"*: `S_novelty = pdbTM + (0.5 - w * mean_N(scTM))` when
+   `mean_N(scTM) < 0.5`, else `pdbTM`, with N = 3, w = 1. This is the closest
+   published precedent to a joint per-protein criterion.
+2. **A single joint number per method** combining designability, novelty,
+   diversity and efficiency, via **TOPSIS** weighted by **CRITIC**, giving a
+   relative-closeness coefficient and an integer rank. So "one number combining
+   quality and diversity for protein generative models" **exists and is
+   published** — but it is computed from per-method population averages, not
+   per protein.
+
+**Our claim survives, narrowed, and the narrowing is the sharp part.** Their
+second axis is **novelty**, which is a per-protein quantity (a structure's own
+max TM to the PDB). **Diversity is intrinsically set-level and cannot be put
+inside a per-protein score the way pdbTM can** — which is precisely why nobody
+has done it, and is the strongest available form of Agent 7's novelty argument.
+Agent 7 must state the claim at exactly this width and no wider.
+
+Also relevant: **ProteinBench** (arXiv:2409.06744) keeps its four axes
+deliberately apart and reports a wide table with no overall score, but
+**highlights novelty/diversity only for samples with scTM > 0.5** and re-reads
+novelty under scTM > 0.5 and > 0.8 gates. So **quality-gated reporting** of
+diversity is established practice (La-Proteina gates on the co-designable
+subset too) — gating, not joining. Our contribution cannot be "condition
+diversity on quality"; it has to be the per-protein conjunction.
+
+**One point in our favour on cost.** Scaffold-Lab's efficiency metric is mean
+wall-clock **seconds per backbone** — time per *sample*. The brief's requirement
+of successes **per 100 attempts, per hour and per refold** is cost per *usable
+design*, which that literature does not report. That accounting is a real
+differentiator and I am building it.
