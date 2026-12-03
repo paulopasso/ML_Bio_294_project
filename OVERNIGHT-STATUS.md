@@ -1,19 +1,17 @@
 # Overnight status — the entry point. Rewritten 01:45 PST, 2026-12-03.
 
-> ## COORDINATOR STOPPED AT 02:55 — USAGE LIMIT, NOT THE 09:00 DEADLINE
+> ## SESSION PAUSED 02:55–05:41 (usage limit), THEN RESUMED
 >
-> **The overnight session ended early and NOT at a planned stopping point.**
-> Work committed through this point is complete and audited. **Work in flight
-> was still running when coordination stopped**, and its results — if they
-> landed — are committed by the agents themselves but **were never integrated,
-> audited, or reconciled against the write-up.**
+> **The overnight session was interrupted by a usage limit and resumed at
+> 05:41.** Work continued to the planned 08:15 stop. The gap is recorded
+> because **the refold and generation jobs kept running through it while
+> coordination did not** — so artifacts timestamped in that window landed
+> without live oversight, though all have since been verified.
 >
-> **Treat any artifact newer than this note as UNREVIEWED.**
->
-> **In flight when I stopped:**
-> - **Agent 3** — generation at **90/113 matched**, seeds 9–11 remaining, ETA ~03:32.
-> - **Agent 2** — B1 canonical-30 recovery (ETA ~03:05), then scale-up, then the re-registered `rep_hyd6` vs `mpnn_highnoise` test.
-> - **Agent 5** — the folded-structure chemistry recomputation across all nine seeds. **This is the one that matters most.**
+> **Status at the pause, for the record:**
+> - **Agent 3** — generation at 90/113; **since completed to seeds 0–11**.
+> - **Agent 2** — B1 recovery and scale-up; **both since completed** — recovery restored 300 B1 structures, scale-up reached **matched n=100/arm**.
+> - **Agent 5** — the folded-structure recomputation. **DELIVERED: the knob is exonerated** (see below).
 > - **Agent 4** — **DEAD**, terminated by model safeguards mid-report. Work committed at `e7c6a84`.
 >
 > **RESOLVED after this note was written — Agent 5 landed the answer and it is
