@@ -1148,3 +1148,119 @@ matching `a2_mpnn_seqs.parquet`, paired 1:1 with `highnoise_global_1.0`.
 which is the only contrast that can close this. My expectation, stated as
 expectation: scTM between 0.90 and 0.95, below `rep_full`'s 0.965 — and if it
 holds above 0.95 the method clears the corrected target in full.
+
+---
+
+## 16. The sulfur test, and the anchored alphabet-free picture — which corrects section 15
+
+`scripts/a4_sulfur.py`, `scripts/a4_crystal_area.py`. n=30 per arm,
+FASPR-packed, per-atom Shrake-Rupley.
+
+### 16a. Sulfur: atom-level invariance is ROBUST, not merely observed
+
+Four conventions on the remaining atom-level choices — sulfur (CYS SG, MET SD)
+and backbone inclusion:
+
+| contrast | C | C+S | C_sc | C+S_sc | signs |
+|---|---|---|---|---|---|
+| combination - B4 | +159.2 **excl 0** | +164.5 **excl 0** | +82.9 incl 0 | +88.2 incl 0 | **STABLE** |
+| **`rep_hyd6` - `rep_full`** | +214.8 **excl 0** | +239.6 **excl 0** | +246.3 **excl 0** | +271.1 **excl 0** | **STABLE** |
+| parent - combination | +39.4 | +76.3 | +80.8 | +117.7 | **STABLE** |
+| high-noise - default parent | +497.3 **excl 0** | +535.6 **excl 0** | +419.3 **excl 0** | +457.6 **excl 0** | **STABLE** |
+
+**Every sign is stable across every convention.** Sulfur moves the total by
+0.5-1.6% (it is only in CYS at 0.39% of residues, and MET), and excluding the
+backbone moves it ~12% without flipping anything. So **atom-level invariance
+can be stated as robust**, with one precision: the *sign* is stable but
+*significance* is not universally so — the combination-vs-B4 contrast loses its
+CI exclusion under side-chain-only conventions, while mine holds under all four.
+
+### 16b. Agent 5's correction confirmed independently, and it refines my claim
+
+| ratio | measured here | Black & Mould |
+|---|---|---|
+| **ALA / PHE** exposed apolar area | **0.837** | 0.232 |
+| **LYS / LEU** | **2.485** | — |
+
+Agent 5 reports ALA/PHE **0.80** on crystals; I get **0.837** on generated
+structures. Confirmed. **Area weighting discounts alanine LESS than a
+hydrophobicity scale does**, because alanine's lone CB is maximally exposed
+while a phenyl ring's carbons bury one another — and it scores lysine's butyl
+chain as strongly apolar.
+
+**So my formulation needs a three-way split, not the two-way one I gave.**
+These are three *separate* properties and descending to atoms buys only the
+first:
+
+1. **Alphabet-invariance** — no arbitrary residue set. **Atoms achieve this**;
+   element polarity is canonical rather than chosen (16a).
+2. **Monotonicity** — "more is better". **Unachievable at any level**
+   (amendment 37a: the null beats the parent under area too).
+3. **Freedom from the alanine artifact** — **atoms do NOT achieve this.** They
+   make it *worse*: ALA/PHE rises from 0.232 to 0.837.
+
+Corrected statement, replacing what the coordinator adopted from me:
+
+> **Alphabet-invariance is achievable by descending below the residue level.
+> Monotonicity is not achievable at all. And freedom from the alanine artifact
+> is a third, independent property that the atom level does not deliver —
+> element polarity is canonical, but canonical is not the same as correct.**
+
+Lysine is the clean proof: elementally its butyl carbons *are* apolar, so any
+element-polarity rule must count them, yet functionally the charged amine
+dominates and lysine is not a hydrophobic residue. An invariant statistic and a
+correct statistic are different things, and we cannot have both at this level.
+
+### 16c. THE ANCHORED PICTURE — and it corrects my own section 15
+
+Exposed apolar area **per residue** (length-normalised, so our L=128 is
+comparable to crystals at mean L=205), convention C+S. **Natural anchor:
+27.037 A^2/res [25.441, 28.731]**, 60 crystals.
+
+| arm | A^2/res | **|dev from natural|** | position |
+|---|---|---|---|
+| **`ld1_high`** (the knob alone, no redesign) | 27.200 | **0.164** | on natural |
+| `mpnn_high` (combination) | 26.605 | 0.432 | below |
+| `rep_full` (MPNN on high) | 26.241 | 0.795 | below |
+| **`rep_hyd6`** (my arm) | 28.113 | **1.077** | **ABOVE — overshoots** |
+| `mpnn_b0` (B4) | 25.320 | 1.717 | below |
+| `ld1_b0` (B0 default) | 23.016 | **4.021** | far below |
+
+**This independently reproduces amendment 37c's ladder by a third route** —
+B0 23.016 < B4 25.320 < combination 26.605 < high-noise 27.200 ~ natural
+27.037, the same ordering as Agent 7's `sap_atom_max` (0.341 < 0.494 < 0.637 <
+0.805 < 0.866) on a different statistic with a natural anchor attached.
+
+**And it goes against my own result.** Per amendment 37 the target is a
+suppressed level, not a maximum, so **overshooting is a failure, not a win**.
+On this alphabet-free anchored statistic:
+
+- **The knob alone is the best arm in the project** (|dev| 0.164, inside the
+  natural CI).
+- **`rep_hyd6` overshoots natural** and ranks **behind the combination (0.432)
+  and behind unprotected redesign (0.795)**.
+
+So the three available readings of my arm disagree:
+
+| statistic / anchor | best arm | `rep_hyd6` |
+|---|---|---|
+| HYD6 count, natural **mean** 5.850 | **`rep_hyd6`** (0.150) | best |
+| HYD6 count, natural **median** 4.0 | `rep_full` (0.133) | **worst** |
+| alphabet-free area, natural 27.037 | **`ld1_high`** (0.164) | overshoots, 4th |
+
+**Two of the three put `rep_hyd6` behind doing nothing to the knob's output.**
+Section 15 stands as measured — the +0.733 above the deduced floor, the clean
+`rep_rexp` control, the improved clash, the 0-violation verification are all
+real — but **its interpretation as "closest to natural" does not survive the
+alphabet-free anchor**, and I am recording that against myself rather than
+leaving section 15 as the last word. The SAP_max rise I reported there
+(+0.1748) is the same signal seen from another side: protection adds genuine
+exposed apolar area, and real proteins suppress it.
+
+**What this leaves for selective repair.** Its case can no longer be
+chemistry — the knob alone has better chemistry on the invariant statistic. Its
+case must be **yield**: whether protecting the real hydrophobics lets a
+redesigned sequence keep near-natural chemistry *while* folding, which the
+knob alone does not do (scTM 0.778, 53% confident). That is precisely the
+`rep_hyd6` vs `rep_full` refold contrast, and it is now the only thing that
+can justify the method.
