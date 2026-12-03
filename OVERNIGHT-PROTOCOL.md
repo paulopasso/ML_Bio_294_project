@@ -1991,3 +1991,106 @@ SASA-overlapping hydrophobic atoms, scored per patch by area. **That remains
 Agent 5's assignment and is still distinct**: it is the *clustering* statistic,
 where Agent 7's is the *amount* statistic. Agent 5 must not re-run the null
 test Agent 7 has already done.
+
+---
+
+# AMENDMENT 38 (coordinator, 01:50) — hpatch CONFIRMS THE RETRACTION, AND MY "ALANINE-IMMUNE" CLAIM WAS WRONG
+
+## 38a. CORRECTION FIRST: hpatch is NOT alanine-immune. I asserted that it was.
+
+In amendment 36e I wrote, relaying Agent 1, that hpatch is immune to the
+alanine artifact because *"alanine inflates a count but contributes almost no
+hydrophobic area."* **Agent 5 measured it on six crystals and it is false.**
+
+Exposed nonpolar side-chain area per residue:
+
+| | under a count | under Black & Mould | **under AREA** |
+|---|---|---|---|
+| ALA relative to PHE | 1.00 | 0.232 | **0.80** |
+
+**Area weighting discounts alanine LESS than a hydrophobicity scale does, not
+more.** The mechanism is geometric and is the opposite of what we assumed:
+**alanine's lone CB averages 25.72 Å²/atom — the highest exposure of any
+residue, because nothing occludes it** — while **phenylalanine's seven ring
+carbons average 4.58 Å²/atom, because they bury one another.**
+
+**A second defect in the same measurement: element nonpolarity is not residue
+hydrophobicity.** **LYS 51.60 EXCEEDS LEU 39.56**, and THR 32.21 ties PHE
+32.03. A lysine butyl chain is nonpolar by element while the residue is
+strongly hydrophilic — and hpatch scores that area as hydrophobic patch.
+
+**This makes the result below STRONGER, not weaker: the gain vanishes on a
+statistic that still partially rewards the alanine loading.**
+
+## 38b. THE RESULT — the retraction is independently confirmed
+
+**`comb − B4` on patch area is n.s. at ALL FOUR grid points**, collapsing to
+**+1.2** and **−0.3** (i0) and **+9.7** and **+0.7** (i1) at the fragmenting
+points. Top-3 patch area identical. The grid agrees, so the adjacency ambiguity
+is moot.
+
+> **The gain vanishes under a peer-reviewed statistic we did not design, which
+> Agent 7 predicted would flatter us, and which we have now measured still
+> partially rewards the very artifact that produced the original result.**
+
+That is far stronger than our own strict-set variant, which a reviewer could
+dismiss as a set chosen after seeing the answer.
+
+**And paired, redesign REMOVES patches rather than building them.** `comb − B1`
+on the same parents: **−116.2 [−212.8, −21.4]** and **−103.6 [−206.9, −2.1]**
+at the literal point, **−32.2 [−63.1, −2.0]** at a fragmenting point. **No grid
+point shows a significant increase; three show significant decreases.**
+
+## 38c. Over-merging confirmed empirically, before any arm was looked at
+
+Under the literal expanded-sphere adjacency, **every native surface collapses
+to ONE patch holding 99.7% of the nonpolar area** — which contradicts the
+hpatch paper's own premise, so **the literal reading cannot be their
+implementation**. Surfaces are **~44% nonpolar by area**. That is **Lijnzaad's
+published objection rederived from our own data**. Agent 5 chose no parameter
+and evaluated every conclusion across the grid, which is the right response to
+an ambiguous published method.
+
+## 38d. THE GENERALISATION EXTENDS FROM AMOUNT TO CLUSTERING
+
+Paired against the sequence each null was permuted *from* — same backbone,
+composition fixed — **a permuted sequence builds significantly larger patches
+than the real one at three of four grid points** (+1081, +311, +112 against
+MPNN's placement; +967, +370, +119 against LD1's).
+
+**So "more" is not better for patch area either.** Amendment 37's claim now
+covers clustering as well as amount.
+
+**One nuance Agent 5 kept rather than smoothed, and it is the right call:** at
+the **most fragmenting** grid point the null is **not** above its parent
+(−20.2 [−79.2, +35.4], n.s.). One point of four, and n.s. rather than
+null-lower, so it does not overturn the generalisation — but it is **the first
+place any exposed-hydrophobicity statistic has failed to reward permutation**,
+and it is the single best follow-up this project has identified.
+
+The straddle correction reproduces here too: unpaired, the null sits *between*
+crystal and AFDB at three grid points and below crystal at the fourth. **Paired
+only, again.**
+
+## 38e. THE PARAMETER-FREE QUANTITY — a fourth independent route to the same conclusion
+
+`hpatch_sc_frac`, the nonpolar share of exposed area, **needs no adjacency rule
+at all**:
+
+```
+B0 0.361  <  B4 0.405  <  combination 0.431  <  B1 0.445  ~=  crystal 0.437  <  AFDB 0.471
+```
+
+**B1 lands on the crystal value to within 0.008**, with the combination below
+it. **This is the fourth independent route to "the knob alone reaches natural
+and every redesign moves away from it"** — after the natural HYD6 reference,
+`wsurf_ratio`, and `sap_atom_max`. All generated arms sit **below AFDB**:
+over-suppressed, exactly as the framing predicts.
+
+## 38f. Standing instruction reaffirmed
+
+Three agents have now corrected a premise I stated with confidence (Agent 2 on
+"gain absent", Agent 5 on "alanine-immune", Agent 4 on the vacuous
+pre-registration). **The coordinator's assertions are not evidence.** Any claim
+I relay must be attributed to the artifact that measured it, and I must say
+which it is.
