@@ -42,7 +42,53 @@ a *tuned* noise baseline, not the default.
 agents: **model execution must be serialised or it will thrash.**
 
 Set `OMP_NUM_THREADS=6` and `MKL_NUM_THREADS=6` for any model run. At most
-**two** concurrent model runs, via two lock slots:
+**two** concurrent model runs, via two lock slots.
+
+### AMENDMENT 1 (coordinator, after Agent 2's measurements) — ESMFold is single-slot
+
+Agent 2 measured **peak RSS 16.26 GB per ESMFold process**. Two concurrent
+ESMFold runs would need ~32.5 GB of 36 GiB and a third would OOM — and an OOM
+kill would destroy other agents' multi-hour runs, not just the offender's.
+
+Therefore:
+- **Only Agent 2 executes ESMFold**, and **never more than one process at a
+  time.** It is the sole owner of refolding execution.
+- Other agents do **not** call ESMFold. Save samples to your own
+  `results/aN_samples.npz` keyed by (arm, seed, index) with `coords_ang` and
+  `aatype`, and designability will be joined in by Agent 2.
+- While an ESMFold process is live, the other lock slot may only be used for
+  something light (FASPR, analysis). Not LD1 generation, which peaked at
+  6.7 GB.
+
+### AMENDMENT 2 — the designability budget
+
+Measured cost: **35.3 s/sequence at L=128**, 79.9 s at L=200
+(`s ~ 0.0070 * L^1.75`).
+
+- **Primary** (scTM/scRMSD/pLDDT of ESMFold on the model's OWN sequence),
+  all 5 arms x 24 proteins = 120 refolds ~ **71 min**. REQUIRED.
+- **Secondary** (standard self-consistency: ProteinMPNN -> refold -> best
+  scTM) at 8 sequences x 24 x 5 arms would be 960 refolds ~ **9.4 h**. That is
+  not "minimal cost" and is NOT approved as specified. Reduced to:
+  **4 sequences x 24 proteins x 3 arms** (B0 default, the strongest baseline,
+  and the best proposed arm) = 288 refolds ~ **2.8 h**, and run only after the
+  primary column is complete. If budget forces a cut, the secondary metric is
+  dropped and that is reported, not silently reduced.
+
+### AMENDMENT 3 — carry this caveat wherever scTM is quoted
+
+The gate validated the pipeline on **natural** sequences (mean scTM 0.934
+[0.873, 0.975], 11/12 >= 0.8; at L=128 mean 0.979, min 0.948). It does **not**
+establish ESMFold's accuracy on **generated** sequences, which is a different
+and unvalidated question. Any designability number for a generated arm inherits
+that uncertainty. Also note mean pLDDT predicts scTM at r = 0.949 in the gate
+set, so pLDDT is a usable cheap screen but not a substitute.
+
+The single gate failure was 1D02 (scTM 0.627), MunI endonuclease crystallised
+as a DNA-clamped dimer and refolded as a monomer — a biological mismatch, not a
+pipeline bug.
+
+The lock mechanism:
 
 ```bash
 LOCKDIR=/private/tmp/claude-501/-Users-paulruiz-Documents-ML-Bio-294-project/09167c41-c4bd-452e-b62b-c40a175bbad5/scratchpad/locks
