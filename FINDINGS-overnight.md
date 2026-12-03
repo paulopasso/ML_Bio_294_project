@@ -678,3 +678,57 @@ survive.
 Patch survival through folding · scale-up to n ≈ 113 · MPNN temperature sweep
 (does *their* knob substitute for ours?) · selective repair against a corrected,
 non-vacuous target · remaining adversary refolds.
+
+## 9. Is it practically useful? Joint yield per unit compute
+
+The trade-off in §1 is real, so the operational question is whether the 39
+points of usable yield buy more than they cost. **They do, for demanding
+chemistry targets, and only for those.**
+
+The joint metric is deliberately the crudest one that cannot be gamed by the
+trade-off itself: **count proteins that are simultaneously usable
+(scTM>=0.8, pLDDT>=70) and on-target chemically, both measured on the
+REFOLDED structure, and divide by every generation attempt made.** Because
+the yield loss is already inside the denominator, an arm cannot win by
+sliding along the existing frontier -- it has to deliver more usable,
+on-target proteins for the same compute.
+
+| arm | joint/100 attempts | joint/refold-hour |
+|---|---|---|
+| B0 default La-Proteina | 6.7 | 7.35 |
+| **B1 latent noise eta_z=1.0** | **19.0** | **21.00** |
+| combined B1+MPNN | 6.7 | 9.99 |
+
+**2.8x per attempt, 2.9x per refold-hour.** Paired across nine common seeds:
+mean difference +0.133, positive in **6/9** seeds (two go the wrong way),
+Wilcoxon **p=0.0346**, seed-level bootstrap **[+0.033, +0.222]**. The
+registered 1.74x break-even bar is cleared from 24 A^2/res upward (2.42x)
+and reaches **4.96x** at the natural anchor.
+
+**Where it does not hold.** Below 24 A^2/res the baseline already satisfies
+the target in 81-98% of its usable proteins. There the knob buys nothing and
+the yield loss is pure waste. The break-even point is not a threshold we
+chose; it is where the baseline saturates.
+
+**The combination arm is refuted.** MPNN on high-noise backbones recovers
+designability completely (30/30 usable) and destroys the chemistry (2/30
+joint) -- landing at exactly the baseline's 6.7 per 100. Redesign cannot
+have both.
+
+**Two things this analysis does NOT establish.** (i) **Plain ProteinMPNN was
+never refolded for chemistry.** Its scores exist only on FASPR-repacked
+design backbones, and we showed chemistry does not survive folding
+unchanged, so it is absent from this table rather than estimated for it. The
+combination arm's collapse is suggestive that plain MPNN would fail the same
+way, but that is an inference from a different arm. (ii) **Selective repair
+is nominally the best arm of all** (36.7 per 100) and we do not claim it,
+because it ran on three seeds and its per-seed counts (`3 2 6`) sit inside
+B1's spread on those same seeds (`2 3 4`).
+
+**Known failure modes of the joint metric**, stated because they were not all
+controlled: it rewards an arm that produces near-duplicate on-target
+proteins, and the duplicate control used elsewhere in this report was not
+re-run on the joint counts; and it is only as meaningful as the chemistry
+target, which is why the full threshold sweep is reported rather than a
+single number. The metric distinguishes a frontier shift from a slide along
+it; it does not by itself certify population diversity.
