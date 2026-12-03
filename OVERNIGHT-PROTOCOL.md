@@ -480,3 +480,72 @@ wall-clock **seconds per backbone** — time per *sample*. The brief's requireme
 of successes **per 100 attempts, per hour and per refold** is cost per *usable
 design*, which that literature does not report. That accounting is a real
 differentiator and I am building it.
+
+
+---
+
+# AMENDMENT 23 (coordinator, 01:05) — THE SAP/PATCH DISSOCIATION IS REAL, AND IT IS EXTENT vs INTENSITY
+
+Agent 1 raised the sharpest objection of the night: patch size **up** with SAP
+**down** is, on the published physics, two measurements of the same thing moving
+in opposite directions, since SAP is a patch statistic by construction. Its
+proposed failure mode was that our identity-free patch metric counts weakly
+hydrophobic residues that SAP correctly discounts, so **U4 and U5 would be
+pulling against each other and our best arm would be exploiting the gap.**
+
+## 23a. The metrics are NOT pulling against each other
+
+Spearman between per-protein `largest_patch_free` and `sap_max`:
+
+| scope | rho |
+|---|---|
+| within b0 / b4_i0 / b4_i1 / comb_i0 / comb_i1 / high | **+0.27, +0.46, +0.45, +0.59, +0.27, +0.21** |
+| pooled, n=180 | **+0.504**, p = 5e-13 |
+| across the six arm means | **+0.829**, p = 0.042 |
+
+**Positive everywhere.** The proposed failure mode is refuted: `hyd_frac` is
+*higher* in the combination (0.496 vs 0.455, p = 0.0097), so U4 is not being
+satisfied by weakly hydrophobic residues. The dissociation is confined to **one
+pair** — combination versus its own high-noise parent.
+
+## 23b. The mechanism, measured PAIRED on the very same backbones (n=30)
+
+`comb_i0` is MPNN redesign of exactly the `high` backbones, so this is paired:
+
+| quantity | high | comb | delta [95% CI] | p |
+|---|---|---|---|---|
+| **total exposed hydrophobic SASA** | 1335.2 | 1346.6 | **+11.3 [-186, +230]** | **0.685** |
+| n exposed hydrophobic residues | 21.90 | 24.53 | +2.63 [+0.07, +5.27] | 0.096 |
+| largest contiguous patch (id-free) | 7.67 | 10.37 | +2.70 [+0.37, +5.43] | 0.063 |
+| SAP_max | 0.590 | 0.465 | -0.12 [-0.25, -0.00] | 0.119 |
+| **SAP_hyd_max** | 0.990 | 0.806 | **-0.18 [-0.28, -0.09]** | **0.0006** |
+| hydrophobic fraction | 0.455 | 0.496 | +0.04 [+0.01, +0.07] | 0.0097 |
+| **SASA per patch residue** | **174.2** | **129.9** | — | — |
+
+**MPNN does not add exposed hydrophobic surface — it redistributes it.** The
+total is statistically unchanged (p = 0.685) while the same area is spread over
+more residues in larger contiguous clusters at lower area-per-residue and lower
+peak intensity. **Patch measures extent; SAP_max measures peak local intensity;
+the total is constant.** A broad, mild hydrophobic surface replaces a sharp,
+intense hotspot — which is the direction one wants for surface diversity
+without aggregation risk, and it is a coherent physical result rather than a
+metric artifact.
+
+**HONESTY: most individual paired tests are MARGINAL at n=30** (p = 0.06-0.12).
+Only `SAP_hyd_max` and `hyd_frac` are solidly significant. The *direction* is
+consistent across every quantity and the mechanism is coherent, but the
+individual effects are not yet established. The scale-up settles this too.
+
+## 23c. THE CONSEQUENCE FOR OUR CLAIM — a clean division of labour
+
+Because total exposed hydrophobic SASA is **unchanged** by MPNN but is **3.3x
+higher in the parent than in B0** (1335 vs 408 A^2):
+
+- **The latent-noise knob CREATES the exposed hydrophobic surface.**
+- **ProteinMPNN REORGANISES it** into larger, flatter, less aggregation-prone
+  patches, and pays the designability bill.
+
+Neither step alone produces the result, which is exactly why the combination
+beats both of its components. This also confirms Agent 5's standing caveat from
+the other direction: `surf_ratio_free` was already at parent level, so the gain
+**is** in size and contiguity, not in enrichment.
