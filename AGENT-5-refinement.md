@@ -2063,9 +2063,37 @@ So the method fails completely about 10% of the time, and the failure is
 flagged by its own distance correlation without needing the answer — which is
 a usable screen, not a hidden risk.
 
-#### THE KNOB ALONE FAILS THIS TEST, and that is a result against my own surviving claim
+#### THE KNOB ALONE FAILS THIS TEST — DIRECTION ONLY. THE MAGNITUDE BELOW IS RETRACTED.
 
-| paired refold − design | B1 noise alone | rep_hyd6 | mpnn_highnoise | B0 |
+**CORRECTION, entered before the table it applies to.** The B1 column below was
+computed on `a2_pred_highnoise_global_1_0.npz`, which holds **seed 3 only** —
+Agent 3's scaled bank, and B1's *least* favourable draw — while every
+comparator is on canonical seeds 0–2. B1's per-seed spread is wide: usable
+**6/10, 5/10, 5/10, 3/10** and pLDDT **73.2, 69.9, 65.9, 62.5** across seeds
+0–3. **One seed cannot separate "the knob folds badly" from "this seed folds
+badly", so the magnitudes in the B1 column are not estimable and are
+withdrawn.** I resolved that file's provenance explicitly when I scored it and
+still drew a quantitative conclusion from it, which was the error.
+
+What survives the correction: the **direction**, which rests on the pLDDT gap
+and on the comparators being stable to within noise on canonical seeds. Agent 4
+independently found the same direction on a second statistic (apolar area
+**+4.870 [+1.972, +7.774]** for the knob against `mpnn_high` −0.355 n.s. and
+`rep_hyd6` −0.186 n.s.) — but its knob row is the **same seed-3 file**, so that
+is corroboration of direction, **not an independent magnitude**.
+
+**And it must not be double-counted with scTM.** B1's scTM of 0.76 and its
+patch inflation are **one mechanism measured from opposite ends**: the folded
+structure disagrees with the designed one, and therefore has different
+chemistry from it. **The low scTM is *why* the patches do not survive.**
+Presenting them as two independent lines of evidence would overstate the case
+against the knob exactly as the retracted headline overstated the case for it.
+
+The matched canonical recomputation is section 3.23.
+
+
+
+| paired refold − design | B1 noise alone (SEED 3 ONLY — magnitude withdrawn) | rep_hyd6 | mpnn_highnoise | B0 |
 |---|---|---|---|---|
 | `hpatch_sc_frac` | **+0.027 SIG** | +0.001 ns | +0.002 ns | +0.003 ns |
 | `wexp_per_res` | **+0.023 SIG** | −0.007 ns | −0.002 ns | +0.007 ns |
@@ -2082,7 +2110,8 @@ in exposed hydrophobic clustering is not success, it is loss of suppression.
 ESMFold is not reproducing B1's intended structure; it returns something more
 expanded with more exposed hydrophobic clustering than was designed.
 
-**This qualifies the claim I have been defending.** Sections 3.18 and 3.21
+**This qualifies the claim I have been defending — in direction, not in the
+withdrawn magnitudes above.** Sections 3.18 and 3.21
 concluded that the knob alone reaches natural chemistry and that redesign moves
 away from it. That remains true **on the intended backbone** — and the intended
 backbone is now the problem. B1's chemistry is measured on a structure that
