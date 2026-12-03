@@ -108,10 +108,16 @@ together:
    "diversity, physical energy, and agreement with data"
    (<https://arxiv.org/abs/2602.24007>).
 8. **On La-Proteina's own architecture family, at test time** —
-   Proteina-Complexa (ICLR 2026) extends "recent flow-based latent protein
-   generation architectures" and performs inference-time optimisation with
-   best-of-N, beam search, Feynman-Kac steering and MCTS, including interface
-   hydrogen-bond optimisation. <https://arxiv.org/abs/2603.27950>
+   Proteina-Complexa (ICLR 2026, <https://arxiv.org/abs/2603.27950>). I read
+   the body: it **builds on La-Proteina's partially-latent flow-matching
+   framework and reuses La-Proteina's autoencoder without modification**, then
+   runs best-of-N, beam search, Feynman-Kac steering, MCTS and a
+   generate-and-hallucinate hybrid at inference. Its rewards are `fipAE`
+   (interface predicted aligned error) and **`fH-Bond`, an interface
+   hydrogen-bond energy computed on re-folded structures following Rosetta via
+   Tmol with HBPlus**, including a combined fipAE + fH-Bond beam search. So
+   "physical/energetic reward, at test time, on La-Proteina's own autoencoder"
+   is **taken**.
 9. **Exposed hydrophobic SASA as a test-time objective in protein generation** —
    Uehara et al. use exactly "minimizes the average solvent-accessible surface
    area of hydrophobic residues (V, I, L, F, M, W)" as one of their test-time
@@ -198,12 +204,16 @@ Three things survive, and **none of them is the method**:
   rather than a designability or constraint-satisfaction fix. Every guidance
   paper above optimises a target property or satisfies a measurement; none
   tries to put back a distributional feature the model dropped.
-- **A measurement gap I can point at precisely.** Inference-Time Compute
-  Scaling for Flow Matching runs unconditional protein generation with
-  FoldFlow2, and **does not measure diversity or novelty for proteins at all** —
-  diversity is quantified only for ImageNet
-  (<https://arxiv.org/abs/2510.17786>, §5.2 and App. B.3). So "what
-  inference-time scaling does to protein *diversity*" is open.
+- **A measurement gap I can point at precisely, twice over.**
+  Inference-Time Compute Scaling for Flow Matching runs unconditional protein
+  generation with FoldFlow2 and **does not measure diversity or novelty for
+  proteins at all** — diversity is quantified only for ImageNet
+  (<https://arxiv.org/abs/2510.17786>, §5.2 and App. B.3). And
+  Proteina-Complexa, the one paper working on La-Proteina's own autoencoder,
+  does not address unconditional generation and does not analyse mode
+  coverage. So "what inference-time intervention does to the *diversity* of an
+  all-atom latent protein generator" is genuinely unmeasured, and that is the
+  hole our benchmark fits.
 
 The first and third are **findings**, not methods. That is what we have.
 
@@ -282,7 +292,7 @@ training-free*. Our claim needs all three to be unoccupied. They are not.
 | # | method | venue | the three columns | what it already achieves that we claimed |
 |---|---|---|---|---|
 | 2 | **RFdiffusion auxiliary potentials** — Watson et al. <https://www.nature.com/articles/s41586-023-06415-8>, README <https://github.com/RosettaCommons/RFdiffusion> | Nature 2023 | clean-sample **yes** (t=0 prediction), decoder-gradient n/a (not latent), training-free **yes** | Hand-written differentiable potentials, gradient-biased updates on the predicted clean structure, with `guide_scale`/`guide_decay` schedules, shipped as a documented user feature. Subsumes "training-free physical guidance of a protein generator" as prior practice, not prior art to extend. |
-| 3 | **Proteina-Complexa** — *Scaling Atomistic Protein Binder Design with Generative Pretraining and Test-Time Compute* <https://arxiv.org/abs/2603.27950> | ICLR 2026 | clean-sample **yes**, decoder-gradient **no** (gradient-free search), training-free **yes** | Test-time scaling on **La-Proteina's own latent architecture family** with best-of-N, beam search, FK steering and MCTS, including interface hydrogen-bond rewards. Occupies "inference-time intervention on a partially-latent all-atom protein flow model". Leaves gradient-through-decoder and unconditional/diversity open. |
+| 3 | **Proteina-Complexa** — *Scaling Atomistic Protein Binder Design with Generative Pretraining and Test-Time Compute* <https://arxiv.org/abs/2603.27950> | ICLR 2026 | clean-sample **yes**, decoder-gradient **no** (all methods are gradient-free search/resampling), training-free at inference | **Reuses La-Proteina's autoencoder unmodified** and runs best-of-N, beam search, FK steering, MCTS and generate-and-hallucinate against `fipAE` and a Rosetta-derived interface **hydrogen-bond energy** `fH-Bond` on re-folded structures. Occupies "inference-time intervention with a physical reward on a partially-latent all-atom protein flow model". **Verified to leave open:** no gradient into the latent, no unconditional generation, no formal mode-coverage analysis, and "reduced noise injection" used without any tuning sweep. |
 | 4 | **EmbedOpt** — Li, Han, Cossio, Wu <https://arxiv.org/abs/2602.05285> | arXiv Feb 2026 | clean-sample **yes** (`x̂₀`), decoder-gradient **through the denoiser**, training-free **yes** | Inference-time gradient ascent on a reward evaluated at the denoised prediction, in a protein model's embedding space, no parameter changes. Subsumes "guide a protein generator by differentiating a reward w.r.t. an internal continuous representation". |
 | 5 | **IT-optimization** — Maddipatla et al. <https://arxiv.org/abs/2602.24007> | ICML 2026 | clean-sample **yes**, latent optimisation, training-free (implied) | Optimises AF3 latents against ensemble log-likelihood **combined with a force-field prior**; reports beating state-of-the-art guidance on "diversity, physical energy, and agreement with data". This is the closest in *spirit*: latent optimisation + physics + diversity. |
 | 6 | **MLIPDiff** <https://arxiv.org/abs/2610.33315> | arXiv 2026 | clean-sample **yes**, data-space gradient, training-free **yes** | Four energy terms on the predicted clean sample — MLIP interaction and strain, plus **analytic steric clash** and pocket anchoring — gradients shift the reverse mean. Subsumes our steric-repulsion + attractive-interaction objective, for ligands. |
@@ -303,10 +313,10 @@ training-free*. Our claim needs all three to be unoccupied. They are not.
 
 Items I list but did not verify mechanistically from the body of the paper (I
 read abstract pages or secondary summaries only): #2's exact gradient target
-beyond what the README states, #3's internals (the PDF exceeded my fetch
-limit — the OpenReview copy at <https://openreview.net/pdf?id=qmCpJtFZra> should
-be read before we cite internals), #18, #20. Agent-level caution: do not quote
-numbers from any of these in the paper without reading the body.
+beyond what the README states, #18's body claim about inference-time
+parameters, #20. #3's internals **are** verified — read from the arXiv HTML.
+Agent-level caution: do not quote numbers from the unverified ones without
+reading the body.
 
 Two further leads worth a read but not load-bearing here: Amalga
 (<https://doi.org/10.1101/2023.11.07.565939>, inference-time folding and
@@ -339,7 +349,12 @@ Environment facts I verified, some of which correct the brief:
 
 - `transformers 5.25.1` **is** installed (the brief said it was not), with
   `accelerate`, `tokenizers`, `huggingface_hub`, `lightning`, `mdtraj`,
-  `biopython`, `tmtools`, `scikit-learn`. `fair-esm` is **not**.
+  `biopython`, `tmtools`, `scikit-learn`. `fair-esm` is **not** — but it is not
+  needed: I checked that `transformers.EsmForProteinFolding` exists in this
+  venv, so the scTM verifier route is `facebook/esmfold_v1` through
+  `transformers`, with no `fair-esm` install and no CUDA. Agent 2 owns the
+  pipeline; this is recorded only so the verifier recommendation in B4-2 is not
+  resting on an assumption.
 - ProteinMPNN is fully vendored at `vendor/proteinmpnn/repo` with **three**
   weight sets: `vanilla_model_weights`, `soluble_model_weights`,
   `ca_model_weights`. Its CLI exposes `--score_only`, `--save_score`,
@@ -546,7 +561,7 @@ Primary, read directly (abstract page or body as noted):
 - He et al., *Manifold Preserving Guided Diffusion*, ICLR 2024 — <https://arxiv.org/abs/2311.16424> (body read via <https://ar5iv.labs.arxiv.org/html/2311.16424>; Alg. 2 confirmed)
 - Watson et al., RFdiffusion, Nature 2023 — <https://www.nature.com/articles/s41586-023-06415-8>; potentials documentation <https://github.com/RosettaCommons/RFdiffusion> (README read)
 - Geffner et al. / NVIDIA-Mila, *La-Proteina*, ICLR 2026 — <https://arxiv.org/abs/2507.09466>; code <https://github.com/NVIDIA-Digital-Bio/la-proteina> (vendored copy read)
-- *Scaling Atomistic Protein Binder Design with Generative Pretraining and Test-Time Compute* (Proteina-Complexa), ICLR 2026 — <https://arxiv.org/abs/2603.27950>, <https://openreview.net/pdf?id=qmCpJtFZra>, <https://research.nvidia.com/labs/genair/proteina-complexa/> (abstract only — body exceeded fetch limit)
+- *Scaling Atomistic Protein Binder Design with Generative Pretraining and Test-Time Compute* (Proteina-Complexa), ICLR 2026 — <https://arxiv.org/abs/2603.27950>, <https://research.nvidia.com/labs/genair/proteina-complexa/> (body read via <https://arxiv.org/html/2603.27950v1>, first ~100k chars; the OpenReview PDF is behind a browser check and the arXiv PDF exceeds the fetch limit)
 - Li, Han, Cossio, Wu, *Robust Inference-Time Steering of Protein Diffusion Models via Embedding Optimization*, Feb 2026 — <https://arxiv.org/abs/2602.05285> (body read)
 - Maddipatla et al., *Inference-time optimization for experiment-grounded protein ensemble generation*, ICML 2026 — <https://arxiv.org/abs/2602.24007>, <https://icml.cc/virtual/2026/poster/62022>
 - Wang et al., *OC-Flow*, ICLR 2025 — <https://arxiv.org/abs/2410.18070>
