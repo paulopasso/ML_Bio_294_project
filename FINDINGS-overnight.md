@@ -51,6 +51,15 @@ B1, and each was computed on a different definition:
 > +0.411]**, both significant; `hpatch_sc_frac` rises to **0.470, overshooting
 > crystals' 0.437**). **The redesigned arms do not move at all.**
 >
+> **CAVEAT, FOUND BY CHECKING PROVENANCE AFTER WRITING THE ABOVE.** The knob's
+> folded structures are **ten proteins from a single seed — its WORST**
+> (3/10 usable, pLDDT 62.5, against 73.2/69.9/65.9 for the canonical seeds),
+> while every comparator arm is on the canonical seeds. **The direction is
+> corroborated independently** (a second statistic, and the pLDDT gap) **but
+> the MAGNITUDE is measured on an unrepresentative draw and is not estimated.**
+> Recomputation on matched seeds is pending. **This is the same seed-selection
+> error that killed our Pareto claim, running the other way** (§7).
+>
 > **So the fidelity ordering INVERTS the chemistry ordering.** The redesigned
 > arms have *less* exposed hydrophobic chemistry **and what they have is real
 > in the folded structure**; the knob has *more*, and **part of it is an
@@ -406,9 +415,17 @@ risk**, because it is detectable without knowing the answer.
 | `wexp_per_res` | **+0.023 SIG** | −0.007 ns | −0.002 ns |
 | `rg` | **+0.075 SIG** | +0.006 ns | +0.001 ns |
 
-> **B1's patches do not survive — they inflate.** By our own suppression rule
+> **B1's patches do not survive — they inflate** (n=10, **seed 3 only — the
+> knob's worst**; see the caveat in §1). By our own suppression rule
 > (§2), **growth in exposed hydrophobic clustering is the permuted-null
 > direction**: loss of suppression, not success.
+
+**These are NOT two findings.** B1's scTM of 0.76 and its patch inflation are
+**one mechanism measured from opposite ends**: the folded structure disagrees
+with the designed one (low scTM) and therefore has different chemistry from it
+(patch inflation). **The low scTM is why the patches do not survive.** They must
+never be presented as independent evidence — that would overstate the case
+against the knob exactly as the retracted headline overstated the case for it.
 
 **What this costs us and what it buys.** It demotes the headline: the knob's
 chemistry is partly an artifact of scoring a structure the folding model does
