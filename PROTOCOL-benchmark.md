@@ -70,9 +70,10 @@ Measured cost: **35.3 s/sequence at L=128**, 79.9 s at L=200
 - **Secondary** (standard self-consistency: ProteinMPNN -> refold -> best
   scTM) at 8 sequences x 24 x 5 arms would be 960 refolds ~ **9.4 h**. That is
   not "minimal cost" and is NOT approved as specified. Reduced to:
-  **4 sequences x 24 proteins x 3 arms** (B0 default, the strongest baseline,
-  and the best proposed arm) = 288 refolds ~ **2.8 h**, and run only after the
-  primary column is complete. If budget forces a cut, the secondary metric is
+  ~~4 sequences x 24 proteins x 3 arms~~ **SUPERSEDED by amendment 9g:
+  2 sequences x 24 proteins x ALL 5 arms = 240 refolds**, budget-neutral and
+  free of the post-hoc arm selection the 3-arm version smuggled in. Run only
+  after the primary column is complete. If budget forces a cut, the secondary metric is
   dropped and that is reported, not silently reduced.
 
 ### AMENDMENT 3 — carry this caveat wherever scTM is quoted
@@ -259,7 +260,7 @@ much smaller, measurement-shaped paper. Everything below is binding.
 > The composition skew that La-Proteina's own authors and A-CODE both report
 > **globally** is **burial-structured**, and its sharpest consequence is the
 > near-total absence of spatially clustered **exposed hydrophobic patches** —
-> enriched **2.4x at annotated functional sites** — in **unfiltered**
+> enriched **1.6x [1.363, 1.872] at annotated functional sites** — in **unfiltered**
 > unconditional output.
 
 Drop *burial-structured* and A-CODE has it. Drop *unfiltered* and J.4 and Ovo
@@ -484,6 +485,97 @@ Finite differences are not a fallback at 149 s per gradient (~500x slower). One
 trap: comparing unmasked decoder output against `latent_jacobian` disagrees by
 **74x**, because `Autoencoder.decode` applies the atom mask and the raw decoder
 does not.
+
+### AMENDMENT 9 (coordinator, after Agent 6's audit) — BINDING CORRECTIONS
+
+Agent 6 reproduced our headline numbers with its own parser, SASA, Tien table,
+clustering and bootstrap. **Exact agreement** on `P(largest >= 6)` =
+0.0250/0.3778/0.6556, `surf_ratio` = 0.1906/0.5920/0.6496 (under 3 burial
+definitions x 3 hydrophobic sets), and the noise effect 6/30 vs 0/30
+p = 0.0237. It also caught a bug in **its own** code before reporting
+(openfold `aatype` is three-letter alphabetical, not one-letter; the scrambled
+version produced a plausible `surf_ratio` of 0.383 against a truth of 0.159),
+and it reports three of its own pre-stated attacks as **refuted**. Its seven
+controls were committed with directions pre-stated at `7c3aad5`, before
+measurement, so the ordering is checkable.
+
+**9a. ONE CANONICAL B0 BANK — fix this before any Pareto plot.** There were
+**two**: Agent 2 scored designability on `results/correction_samples.npz` B0
+while Agents 3 and 5 scored diversity on `results/a3_samples.npz` B0. The
+Pareto comparison would have been assembled from **different proteins**, which
+is the kind of error that produces a confident wrong frontier.
+**CANONICAL = `results/correction_samples.npz` B0** (30 proteins, seeds 0/1/2,
+L=128): it is the basis of every number we have published, and designability is
+already running on it. Agent 3's sweep remains **exploratory** — it selects the
+B1 configuration, and the chosen config is then regenerated and measured on the
+canonical footing. Every benchmark metric for a given arm must come from the
+same protein set, and each arm's table row must name its bank.
+
+**9b. The deficit is 60% PLACEMENT, not identity assignment.** This supersedes
+"a count deficit, not a placement deficit", which is **contradicted**. LD1's
+*polar* residues at backbone-exposed positions reach RSA > 0.5 at **0.542**
+(crystal 0.524) while its *hydrophobics* reach **0.193** (crystal 0.386). It is
+not attenuation — CB-neighbour burial has the same dynamic range and still
+gives 2.51x vs 3.63x — and not a rotamer error, since FASPR and PyRosetta
+(validated at chi1 0.835/0.838) move `surf_ratio` by only +0.002 and -0.010.
+This also identifies the residual our fixed-backbone section left "not yet
+identified". **Consequence for Agent 4:** placement is continuous geometry
+carried in `local_latents`, unlike identity, whose head is saturated — so the
+larger share of the deficit is, in principle, the differentiable part.
+
+**9c. "The backbone is the larger cause" is UNSUPPORTED.** The split is
+**43.5% [32.3%, 57.1%]**, which includes 50%, and it moves between 31% and 55%
+across unregistered choices of reference and MPNN temperature. State it as
+**indistinguishable from an even split**, never as "backbone dominates".
+Separately, a real bug: `exp_fixed_backbone.py::ci` bootstraps 160 rows from 40
+proteins, violating its own gate G3, so **every MPNN CI is 1.6-1.8x too
+narrow**. Must be fixed before any MPNN interval is quoted.
+
+**9d. The functional-site OR is 1.600 [1.363, 1.872], not 2.385.** Mantel-
+Haenszel over all 123 proteins. The inflation came from the
+arithmetic-mean-of-ratios estimator, **not** from dropping zero cells
+(1.627 vs 1.600). **The direction survives.** The governing claim in amendment
+6 is updated accordingly. Relatedly, **87% of "functional patches are bigger"
+is induced** by the rule that a patch counts as functional if *any* residue
+touches an annotation — so that sub-claim is mostly artifact and must not be
+used to justify k = 6.
+
+**9e. THRESHOLD-FREE REPORTING IS NOW PRIMARY.** Our k = 6 result
+(p = 0.0237) **fails the benchmark's own corrected alpha of 0.0125** for 4 arms
+against baseline. Rather than switch to k = 5 after seeing the data — which is
+exactly the retrospective selection the brief forbids — the headline becomes
+the **threshold-free mean largest-patch size plus the full k = 3..10 sweep**.
+This is defensible because Agent 6 found the population deficit significant at
+**every** k from 3 to 10 (Fisher 3.9e-16 to 3.6e-02) *and* on the
+threshold-free mean. Report that k = 6 was our original pre-registration and
+that it is the **weakest** point of the effect (the noise effect is p = 2e-04
+at k = 5); do not quietly promote k = 5.
+
+**9f. Agent 5's Rosetta arm: right conclusion, wrong diagnosis.** It is a
+**comparator error, not a threshold error.** Its 9/30 vs 0/30 was against
+**B0**; against its own matched control (high-noise, no refinement) it is
+**9 v 6, p = 0.552, significant at no k**. Every arm must be compared against
+its own matched control, not against B0, whenever the question is what the
+refinement step adds. Amendment 5b's k-sweep requirement stands regardless.
+
+**9g. Secondary-metric asymmetry — accepted and fixed.** Selecting the 3 arms
+after seeing primary results is retrospective selection. Agent 6's fix is
+budget-neutral: **2 sequences x 24 proteins x 5 arms = 240 refolds**, all arms,
+no post-hoc selection. Supersedes amendment 2's 4 x 24 x 3.
+
+**9h. Bugs to fix, measured impact small but must be corrected:** the MPNN
+arm's RSA mixes LD1's SASA with MPNN's denominator (coordinates agree to
+0.0e+00 yet mean RSA differs by +0.0305 — and this flatters the **baseline**,
+so the "MPNN is not biased" conclusion is safe and if anything understated);
+an `or True` precedence bug making an atom filter a no-op (<= 1.2% SASA on
+13/140 entries); an unpaired test used on paired arms, costing real power
+(0.0625 vs 0.2373); half of V1 untested in the older scripts (passes anyway).
+
+**Refuted attacks, recorded because a negative control that fires is evidence:**
+the burial confound explains **none** of the functional claim (ratio 1.007
+[0.994, 1.021]); the pLDDT->scTM correlation is **not** leverage-driven
+(r = 0.857 among the 10 passing structures alone); and the MPNN denominator
+bias runs **opposite** to prediction.
 
 ## 7. Known pitfalls, paid for already
 
