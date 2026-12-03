@@ -221,6 +221,77 @@ A targeted search found **no prior work treating idealised protein surfaces or
 surface-hydrophobic suppression as a generative failure mode**, nor the
 rarity-graded form of it. That is where this sits.
 
+
+---
+
+## 5b. The mechanism: a late-trajectory phenomenon (`scripts/exp_mechanism.py`)
+
+Three one-variable interventions. Primary metric throughout is
+`surf_ratio` = P(hydrophobic | RSA > 0.5) / the arm's own overall hydrophobic
+fraction, i.e. composition-normalised. **References: experimental 0.590,
+AFDB 0.649, cached bank 0.190.**
+
+**Gate G1 passes**: freshly generated 400-step samples read
+0.1852 [0.1223, 0.2514] against the cached bank's 0.1900 [0.1524, 0.2319], so
+the new runs are comparable to everything above.
+
+### A. Integration step count -- and the trap in reading it
+
+| nsteps | surf_ratio | P(hyd\|surf) | patches >= 3 | CA-CA sd | clashes/res |
+|---|---|---|---|---|---|
+| 25 | 1.029 [0.999, 1.050] | 0.424 | 5.63 | 6.290 | 1.64 |
+| 50 | 1.255 [0.823, 1.730] | 0.232 | 1.88 | 1.458 | 5.20 |
+| 100 | 0.444 [0.290, 0.608] | 0.157 | 1.63 | 1.074 | 2.33 |
+| **200** | **0.183 [0.075, 0.312]** | 0.068 | 0.00 | **0.019** | **0.038** |
+| **400** | **0.228 [0.141, 0.325]** | 0.087 | 0.75 | **0.042** | **0.027** |
+
+The naive reading -- "the deficit grows with integration, so fewer steps fixes
+it" -- is wrong, and the geometry columns are why. **25-step samples have
+23.2 A between consecutive CA atoms.** They are unstructured noise, not
+proteins; 50- and 100-step samples have 89% and 87% of CA-CA bonds off by
+> 0.2 A and 5.2 / 2.3 clashes per residue. Their surf_ratio ~ 1.0 means only
+that hydrophobics sit on the surface at their bulk rate, which is what
+*random* assignment gives.
+
+Only nsteps >= 200 produces valid geometry (CA-CA sd 0.019 / 0.042,
+Rg/L^0.38 2.14 / 2.13 against a ~2.2 reference). **Within that valid regime
+the deficit is fully present and flat: 0.183 vs 0.228, indistinguishable.**
+That is the finding -- discretisation error is refuted, not confirmed, and
+reducing step count is categorically not a fix.
+
+### B. Seeds (nsteps = 400)
+
+0.228 / 0.197 / 0.131 across seeds 0/1/2, pooled 0.185 [0.122, 0.251]. Real
+between-run spread, all far below natural 0.590. The finding does not rest on
+one unlucky bank.
+
+### C. When it emerges, via the integration hook
+
+| t | 0.00 | 0.40 | 0.50 | 0.65 | **0.80** | 0.90 | 0.95 |
+|---|---|---|---|---|---|---|---|
+| surf_ratio | 1.098 | 1.360 | 1.102 | 0.862 | **0.295** | 0.212 | 0.218 |
+| overall hyd | 0.433 | 0.261 | 0.295 | 0.361 | 0.382 | 0.378 | 0.377 |
+
+**The deficit appears abruptly between t ~ 0.65 and t ~ 0.80**, then settles
+at ~0.21. Before t = 0.65 there is no burial-hydrophobicity relationship at
+all. So over-idealisation is produced by the **final ~20-35% of the
+trajectory**, the contraction onto the data manifold -- not by the latent
+prior, not by the solver, not by the autoencoder.
+
+Snapshots before t = 0.30 are sparse or absent because the decoded states
+failed the >= 10-exposed-residue gate, exactly as the pre-registered caveat
+anticipated: a mid-trajectory x_t is not a sample, and decoding it is
+off-distribution for AE1. The trend is readable; small-t absolutes are not.
+
+### The residual confound, stated
+
+Valid geometry and over-segregation emerge in the *same* phase of the
+trajectory, so these interventions alone cannot fully separate "the terminal
+contraction causes the deficit" from "any sample with realistic compact
+geometry shows the deficit." The burial decomposition argues for the first
+reading -- compactness per se buys only ~7% of the odds ratio -- but a
+compactness-matched intervention would be needed to close it properly.
+
 ---
 
 ## 6. Conclusions, separated as the brief requires
@@ -238,6 +309,15 @@ rarity-graded form of it. That is where this sits.
    patches; 2.9-4.4x less exposed hydrophobic SASA.
 6. The deficit is a **count** deficit; clustering of what remains is normal or
    better.
+7. **It is not discretisation error.** Within the regime that produces valid
+   geometry (nsteps >= 200) the deficit is present and flat: 0.183 vs 0.228.
+   Lower step counts give surf_ratio ~ 1.0 only because they give noise --
+   CA-CA 23.2 A at 25 steps. Fewer steps is not a fix.
+8. **It emerges late**, between t ~ 0.65 and t ~ 0.80 of the trajectory, during
+   the contraction onto the data manifold.
+9. Robust across seeds (0.228 / 0.197 / 0.131), and the cached bank was **not
+   implicitly filtered** -- `scripts/knob_sample.py` stores every sample
+   unconditionally, with no quality threshold or rejection step.
 
 ### Refuted
 1. **Latent concentration as the mechanism.** Generated latents are ~2%
@@ -247,6 +327,8 @@ rarity-graded form of it. That is where this sits.
    core is mildly over-packed, not idealised; the defect is on the surface.
 3. The earlier framing that LD1 "over-segregates hydrophobics" -- directionally
    right, mechanistically wrong. It under-produces surface hydrophobics.
+4. **Coarse-solver / discretisation error as the cause** (intervention A,
+   read together with the geometry controls).
 
 ### Suggestive
 1. A modest genuine backbone contribution (bimodality 2.313 vs 2.006/2.044;
@@ -257,15 +339,18 @@ rarity-graded form of it. That is where this sits.
    rarity law and unexplained.
 
 ### Inconclusive
-1. **Which generative component causes it.** I refuted the latent-spread
-   explanation and localised the defect to type-vs-burial assignment during
-   generation, but did not isolate flow objective vs sampling settings vs
-   training under-representation. The one-variable interventions (integration
-   step count, temperature, guidance, seeds) and the trajectory hook in
-   `laprot/flow.py` are **not yet run.** This is the main open item.
-2. Whether catalytic/binding-site geometry specifically is affected beyond the
+1. Whether catalytic/binding-site geometry specifically is affected beyond the
    patch statistics, which are a proxy for interface capability rather than a
    measurement of function.
+2. Whether the terminal contraction *causes* the deficit or merely coincides
+   with the emergence of compact geometry (see 5b, residual confound). The
+   backbone decomposition favours causation by the contraction, but the
+   interventions run here cannot settle it.
+3. Whether LD1's surfaces resemble those of **human de novo designs**, which
+   are themselves documented as idealised. This does not affect the finding --
+   LD1 differs from AFDB, its own training distribution, which is the correct
+   reference -- but it would say whether "over-idealisation" is a shared
+   property of design-space structures.
 
 ### Not done, deliberately
 No correction method. The brief forbids it until the problem is established,
@@ -278,10 +363,10 @@ deficit in identities is exactly what this is.
 
 ## 7. Limits
 
-- 80 generated, 90 crystal, 90 AFDB proteins; one generation setting
-  (400 Euler steps, one seed set). **Sampling settings are an unexamined
-  confounder**, which is why item 1 above is inconclusive rather than
-  suggestive.
+- 80 generated, 90 crystal, 90 AFDB proteins for the main arms. Sampling
+  settings are no longer unexamined (5b: five step counts, three seeds), but
+  the intervention arms are only n = 8 proteins at L = 128 each, so their CIs
+  are wide. Temperature and guidance strength were **not** swept.
 - All burial figures use monomer SASA. Real crystal surfaces include interface
   residues; the AFDB monomer control addresses this and agrees with crystals,
   but AFDB predictions are themselves models.
