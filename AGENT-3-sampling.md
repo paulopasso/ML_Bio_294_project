@@ -640,3 +640,34 @@ here ran at 6 threads.
    {0.25, 0.35, 0.5}. Since it fails V3 at 1.0 and blunts the latent knob at
    0.25, I do not think finer backbone resolution would change B1, but it was
    not exhaustively mapped.
+
+## 14. The coherent version of the result: B1 moves *toward* natural on every distributional metric
+
+Checked rather than assumed, because "higher entropy = better" is not a safe
+reading — composition entropy was compared against the natural populations
+computed per protein from `results/audit_residues.parquet` and
+`results/audit_afdb.parquet`:
+
+| metric | B0 (0.1, 0.1) | **B1 (0.1, 1.5)** | crystal | AFDB | overshoot? |
+|---|---|---|---|---|---|
+| composition entropy, bits | 3.266 | **3.893** | 3.989 | 4.010 | no — approaches |
+| chi1 rotamer entropy, bits | 1.139 | **1.337** | 1.448 | 1.373 | no — approaches |
+| chi1 TVD vs AFDB | 0.100 | **0.069** | — | 0 by definition | no — decreases |
+| surf_ratio | 0.161 | **0.579** | 0.59 | 0.65 | no — approaches |
+| mean largest patch | 1.53 | **8.67** | 5.46 | 9.20 | past crystal, AFDB-like |
+| largest patch area A^2 | 168 | **706** | 436 [366, 513] | 847 [705, 997] | past crystal, AFDB-like |
+
+So the honest summary is **not** "noise buys diversity at the cost of
+realism". On four of six distributional metrics B1 moves monotonically toward
+the natural values and stops short of them; on the two patch-size metrics it
+passes the crystal mean and lands in the AFDB range. Composition entropy
+3.893 against crystal 3.989 and the theoretical maximum of 4.322 is the
+cleanest case: B1 is not flattening the amino-acid distribution toward
+uniform, it is moving it to roughly where real proteins sit.
+
+This also retires the loose "overshoot" language in section 7.1, which was
+based on the n=8 tuning estimate of `surf_ratio` = 0.687. The 30-protein value
+is 0.579, below crystal. **The only genuine overshoot is patch size relative
+to crystallographic proteins, and even that is inside the AFDB range** — so
+the aggregation caveat is about being AFDB-like rather than about being
+unnatural.
