@@ -848,6 +848,101 @@ an evaluation context. It constrains us too: they report SAP as a
 *distribution*, never as pass/fail inside a metric, so the pass/fail step is
 still ours, and it is the step that needs justifying.
 
+## 0e. ROSETTA `hpatch` (2012) — our metric already exists, better built, and it is immune to the artifact that killed us
+
+This is the most important thing I found tonight and it arrived last. It is
+simultaneously a pre-emption of our diagnostic framing, a counterexample to my
+own audit table, and **the concrete fix for the alanine artifact**.
+
+**Jacak, Leaver-Fay & Kuhlman, "Computational Protein Design with Explicit
+Consideration of Surface Hydrophobic Patches", *Proteins* 2012, PMID
+22223219.** Shipped as the Rosetta `hpatch` score term in **v3.3**.
+Documentation:
+<https://docs.rosettacommons.org/docs/latest/application_documentation/design/fixbb-with-hpatch>
+
+**1. Our governing distinction is published, and it is hpatch's motivation.**
+Verbatim from the Rosetta documentation:
+
+> *"The surfaces of most native proteins do not expose large amounts of
+> hydrophobic surface area"* … *"even though, generally, about 30% of the
+> surface-exposed residues are hydrophobic."*
+
+and designs from the then-current energy function *"do tend to expose large
+amounts of hydrophobic surface area."*
+
+**That is our "composition is solved by both methods; placement by neither",
+published in 2012.** Native-like *percentage* of hydrophobic surface residues
+coexisting with wrong *patch* structure is precisely the composition/placement
+dissociation we have been treating as our contribution. **We must cite this
+and we must never claim the distinction as ours.** The Goverde
+forcing-natural-composition failure we recorded earlier has a 2012 ancestor
+that is specifically about patches.
+
+**2. It is a counterexample to my §0 audit, in the same class as BindCraft but
+stronger**, because unlike a filter threshold it is a genuine hydrophobic-patch
+*metric*, in the most widely used protein design package, also usable as
+standalone structural analysis. The audit claim must therefore be stated
+strictly as: *no published **evaluation of generative models** reports a
+surface-chemistry metric* — the design-energy literature has had one for
+thirteen years. A reviewer from the Rosetta world would otherwise dismiss the
+whole table.
+
+**3. And here is the part that matters most for our actual problem. hpatch is
+AREA-based and atom-level, and it is therefore immune to the alanine
+inflation that destroyed our result.** Its construction, from the docs:
+
+- tracks the **SASA of every atom**;
+- maps **exposed hydrophobic atoms** to a graph, with **edges between atoms
+  whose SASA overlaps**;
+- takes **union-find connected components** as the patches;
+- **"Each patch is assigned a score based on its area."**
+- The documentation explicitly notes it disfavours **large patches** rather
+  than **total hydrophobic surface area** — the same extent-versus-total
+  distinction the coordinator derived independently in amendment 23.
+
+**No residue counts anywhere.** Our metric counts contiguous *residues* from a
+9- or 6-member alphabet; hpatch integrates *atomic hydrophobic area*. Alanine
+has one methyl group: it inflates a residue count and contributes almost
+nothing to hydrophobic surface area. **An area-weighted atom-level patch score
+would not have been fooled by MPNN's 14.3% alanine, and the 9-set/6-set
+ranking flip could not arise, because there is no residue alphabet to choose.**
+
+This also retrospectively explains the Lijnzaad warning: the established
+definitions are atom-level and threshold- or area-based *precisely because*
+residue-level contiguity over-merges and miscounts. We reimplemented a 2012
+metric badly and were bitten by the exact failure mode its design avoids.
+
+### THE RECOMMENDATION I WOULD MAKE ABOVE ALL OTHERS
+
+**Recompute the patch metric as hpatch — atom-level, SASA-overlap connected
+components, scored by area — and re-run the arm comparison.** PyRosetta is
+already a dependency elsewhere in this project (Korbeld et al.'s
+`SapScoreMetric()` lives in the same `guidance_scoreterms` namespace), so this
+is a metric swap on existing structures with **no regeneration and no
+refolding**.
+
+Three outcomes, all valuable:
+- **The combination's gain survives under area weighting.** Then the
+  retraction was a metric artifact, not a result artifact, and we have a
+  genuine finding measured with a thirteen-year-old peer-reviewed statistic
+  instead of a homemade one. This is the only route I can see back to a
+  positive result.
+- **The gain disappears.** Then the retraction is confirmed by an independent,
+  established metric, which is far stronger than confirming it with our own
+  strict-set variant, and the evaluation paper gets its cleanest result:
+  *residue-count patch metrics are inflatable by alanine; the area-based metric
+  the design community has used since 2012 is not; and a generative-evaluation
+  literature that measures neither would not have caught the difference.*
+- **The arms separate differently.** Also publishable, and it would make the
+  alphabet-sensitivity section concrete.
+
+**Caveat, honestly:** I verified hpatch's construction and motivation from the
+Rosetta documentation, not from the 2012 paper itself, which I could not
+retrieve. The documentation gives **no published native reference distribution
+of patch sizes** — only the qualitative contrast and the ~30% figure — so if
+we need a natural baseline we must still compute it ourselves on crystals, as
+we have been doing. Verify the paper's benchmark numbers before quoting any.
+
 ### Recommendation, as bluntly as I can put it
 
 **Do not frame the paper around the pipeline.** "Raise noise, redesign with
