@@ -219,6 +219,85 @@ Our existing greedy chi1 repacker (`scripts/baseline_repack.py`) is the **weak**
 baseline, included for reference only — it is already known to destroy H-bonds
 (-42%) and salt bridges (-37%).
 
+### AMENDMENT 6 (coordinator, after Agent 1's primary-source reads) — THE GOVERNING CLAIM
+
+Agent 1 read A-CODE, La-Proteina Appendix J.4, Reidenbach et al. and Ovo in
+full. Verdict: **2.5 of 4 claimed survivors stand.** Not a duplicate, but a
+much smaller, measurement-shaped paper. Everything below is binding.
+
+**THE CLAIM, and every clause is load-bearing:**
+
+> The composition skew that La-Proteina's own authors and A-CODE both report
+> **globally** is **burial-structured**, and its sharpest consequence is the
+> near-total absence of spatially clustered **exposed hydrophobic patches** —
+> enriched **2.4x at annotated functional sites** — in **unfiltered**
+> unconditional output.
+
+Drop *burial-structured* and A-CODE has it. Drop *unfiltered* and J.4 and Ovo
+both have a version. Drop *functional sites* and Ovo's developability argument
+wins the framing outright. Nobody states this claim with a clause missing.
+
+**`sc_scale_noise` IS La-Proteina's published eta.** Not an analogue: §3.4
+defines eta scaling the stochastic term `sqrt(2*beta(t)*eta)dW`, and
+`rdn_flow_matcher.py:370` computes `std_eps = sqrt(2*gt*sc_scale_noise*dt)`.
+The knob we have been turning is theirs, and J.4 already sweeps it.
+
+What J.4 does and does not do, which is what keeps our correction result alive:
+- It raises `(eta_x, eta_z)` **jointly** to (0.5,0.5) and (0.9,0.9), 1000
+  samples at L=100, co-designability **90% -> 54% -> 11%**, composition moving
+  toward **UniProt**. They call it *"a positive outcome"* — framed as a
+  feature, not a defect.
+- **Table 1 never sweeps eta_z.** Every La-Proteina row pins **eta_z = 0.1**
+  and varies eta_x only (co-designability 68.4 -> 60.6 -> 53.8, diversity
+  206 -> 198 -> 180: more noise lowers *both*). Our latent-only sweep to
+  eta_z = 1.0 is **outside their reported range in both respects**.
+- **No hydrophobicity, burial, SASA or surface composition appears anywhere in
+  Appendix J.**
+- **CITATION CAUTION:** J.4's 90% contradicts Table 1's 68.4/75.0 while
+  claiming the same samples. **Do not cite the 90% as headline
+  co-designability.** Cite the trend; use Table 1 for absolutes.
+
+**FILTERED vs UNFILTERED IS NOW MANDATORY.** J.4 and Table 1 both measure
+**co-designable (filtered)** samples; all of ours are **unfiltered**. That
+distinction is one of the four load-bearing clauses, so it must be measured,
+not asserted. Every headline patch metric must be reported **twice**: on the
+full sample, and on the **co-designable subset** (defined by Agent 2's
+designability column). If the deficit vanishes on the co-designable subset, our
+practical claim collapses, because practitioners filter — and we must find that
+out ourselves rather than have a reviewer find it.
+
+**AGGREGATION IS NOW A FIRST-CLASS RESULT, not a caveat.** Ovo (*Commun. Biol.*
+2026, PMC13658209) is experimentally anchored and argues the deficit we measure
+is a **virtue**: its hydrophobic-patch descriptor is defined with *"elevated
+values indicating higher aggregation and insolubility risk"*, low values are
+colour-coded *"optimal"*, its 361 accepted designs show *"lower fractions of
+hydrophobic-patch surface area"* under *"similarity to well-behaved natural
+proteins"*, and Hydrophobic SAP correlates with HIC retention on clinical mAbs
+at **Spearman rho = 0.58**. BindCraft defaults to **SolubleMPNN** to strip
+non-interface hydrophobicity. **The suppression we measured is in part the
+field's intended behaviour, with wet-lab support.**
+
+What survives it, and it is narrow: Ovo measures **area on 361 ACCEPTED
+designs** (*"only ~0.1-1% of RFdiffusion outputs are accepted"*) from pipelines
+built to minimise that very quantity — a filtered population, not a generator's
+distribution. And Ovo's claim is **monomeric developability** where ours is
+**functional capability** (our OR 2.385 at functional sites). Any patch-recovery
+number must appear in the **same table** as the aggregation proxy, citing Ovo's
+rho = 0.58 as why the proxy is taken seriously.
+
+**Reidenbach et al. (arXiv:2512.01976)** report no surface metric at all. Since
+they train on ProteinMPNN sequences, which over-represent charged E/K — a
+*surface* phenomenon — training on them should **amplify** our deficit. That is
+a testable prediction we cannot run, and must be stated as such, not as a
+result.
+
+**EXPECTED OUTCOME, stated in advance so we do not drift toward rescuing a
+method:** the most likely honest result of this benchmark is that **no novel
+method wins** and that a tuned existing baseline (eta_z, or ProteinMPNN
+redesign) already sits on the frontier. The benchmark is designed to establish
+that cleanly. Per the brief, that is a success, and we abandon rather than
+publish a duplicate.
+
 ## 5. Metrics — one definition each, no re-invention
 
 Reuse these implementations; do not write a second version of a metric that
@@ -235,7 +314,7 @@ already exists:
 | clashes | non-bonded heavy-atom pairs < 2.2 A per residue, excluding \|i-j\|<=1; plus near-clash at 3.0 A |
 | H-bonds / salt bridges / buried unsatisfied polar | `scripts/audit_structural.py` (3.5 A / 4.0 A / RSA<0.25) |
 | covalent geometry | CA-CA consecutive distance mean+sd; bond/angle/omega deviation |
-| **aggregation risk** | total exposed hydrophobic SASA and **largest patch area in A^2** — the recognised structural determinant. Label it a proxy; no sequence-based predictor is installed. |
+| **aggregation risk** | **Spatial Aggregation Propensity (SAP)**, Chennamsetty et al. 2009 — hydrophobicity-weighted SASA within a sphere, the descriptor Ovo validates against HIC retention at rho = 0.58. Plus total exposed hydrophobic SASA and largest patch area in A^2. Agent 5 owns it. First-class result, reported in the same table as any patch recovery. |
 | runtime | wall-clock seconds per sample, **including** decode/differentiation/refinement overhead |
 
 `MAX_ASA` is the Tien et al. 2013 **theoretical** Gly-X-Gly scale, so RSA > 1
