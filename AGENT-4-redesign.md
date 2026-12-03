@@ -696,3 +696,72 @@ positions carrying the diversity are the same positions. That was **confirmed**
 — and once Agent 5 showed the diversity was not worth preserving, the same fact
 became the reason the method had no target rather than the reason it would be
 difficult.
+
+---
+
+## 9. PRE-REGISTERED PREDICTIONS — negative ALA bias, and MPNN temperature
+
+Registered before either experiment ran. Both use the existing 30-backbone
+banks: no generation. **One sequence per backbone** (`num_seq_per_target 1`),
+so rows are independent and single-draw is the estimator.
+
+Implementation note on scale: MPNN applies `bias_AAs/temperature` inside the
+softmax, so at T=0.1 a nominal bias of -1.0 is **-10 logits** — near-total
+suppression. The documented example in MPNN's own help is `{A: -1.1}`. I
+therefore run **two strengths, -0.5 and -1.0**, so the conclusion does not
+hinge on one arbitrary setting.
+
+### Experiment 1 — negative alanine bias on high-noise backbones
+
+- **E1a** ALA drops from **15.05%** to **below crystal's 7.8%** (a bias at this
+  effective strength overshoots rather than lands on nature).
+- **E1b** `largest_patch_free` **falls substantially**, into **[4.5, 7.5]** —
+  at or below the unredesigned parent's **7.667**, and far below the
+  combination's **10.367**. Mechanism: MPNN used ALA to *hedge* at exposed
+  positions on ambiguous high-noise backbones. Forbid it and MPNN must commit;
+  at an exposed position the committed choice is **polar**, not a large
+  hydrophobic, because exposed backbone geometry does not support burying a big
+  side chain. So the padding is removed and nothing replaces it inside the
+  hydrophobic alphabet.
+- **E1c** the **KD-weighted mass will not improve** over the unbiased run. It
+  already showed no significant gain (+3.367 [-1.890, +8.653]), and the
+  residues the bias removes are precisely the **low-weight** ones. Predicted
+  pattern: **count falls, mass roughly flat.**
+- **E1d — the headline prediction: the retraction is FINAL.** I predict the
+  patch gain does **not** survive a bias that removes the ALA padding.
+  Registered as a prediction of failure; if the gain survives I am wrong and
+  the result is rehabilitated on better footing, which I would report as such.
+- **E1e** designability falls modestly, scTM **0.93-0.96** against 0.965,
+  since MPNN is constrained away from its preferred residue.
+
+### Experiment 2 — MPNN sampling temperature on B0 (default) backbones
+
+**Flagged honestly: E2a and E2b are near-deductive from my own control 1, not
+free predictions.** Control 1 showed a uniform permutation of MPNN's
+composition gives patch_free **17.478**. Raising MPNN's temperature drives its
+output toward its marginal and away from the backbone-optimal choice, i.e.
+toward that shuffle. So:
+
+- **E2a (near-deductive)** `largest_patch_free` rises **monotonically** with
+  MPNN temperature on B0 backbones, from 6.833 at T=0.1.
+- **E2b (near-deductive)** by **T = 0.3-0.5** it **reaches or exceeds the
+  combination's 10.367** on *default-noise* backbones.
+- **E2c — the substantive prediction.** ALA fraction **also rises** with
+  temperature, so high-temperature B0 sequences will show **the same ALA
+  padding** as the combination. If so, **both knobs are the same knob**: add
+  entropy, lose designability, gain apparent surface diversity through a metric
+  that rewards scattering small hydrophobics. That is a mechanistic unification,
+  not a coincidence.
+- **E2d** scTM falls monotonically with temperature.
+- **E2e — the brief's question, answered.** I predict **the latent-noise knob
+  is unnecessary.** B0 backbones start at scTM 0.932 against high-noise 0.778,
+  so the MPNN-temperature frontier on B0 should **match or dominate** the
+  latent-noise frontier at equal chemistry. Registered against this project's
+  own proposed novelty, as P4 was.
+
+### What would falsify the unification
+
+If patch_free rises with MPNN temperature while **ALA fraction stays flat**,
+then temperature and latent noise act by different mechanisms and E2c is wrong.
+If patch_free on B0 **saturates below 10.367** at every temperature that keeps
+scTM above 0.8, the latent-noise knob buys something real and E2e is wrong.
