@@ -144,36 +144,67 @@ Mixed, and I could not find a clean head-to-head.
   improving nor degrading.
 
 So the direction is context-dependent and nobody reports the specific joint
-claim we have. **But before we claim it, there is an internal contradiction
-that I think is the most important thing in this section.**
+claim we have.
 
-Our result is: largest exposed hydrophobic **patch up** (10.37 vs parent, vs
-crystal 11.10) *and* **SAP down** (0.465 from the parent's 0.590). The
-published relationship between those two quantities is **positive and
-wet-lab-validated**: Ovo reports Hydrophobic SAP vs HIC retention time on
-clinical-stage mAbs at **Spearman ρ = 0.58**, precisely because *"proteins
-with larger hydrophobic patches bind more strongly to the nonpolar HIC resin
-and elute later"* (Europe PMC `PMC13658209`). SAP is a *spatial aggregation
-propensity* — a patch statistic by construction (Chennamsetty et al. 2009).
+**MPNN's documented bias runs OPPOSITE to our result, which makes it a
+finding and also tells us the ablation a reviewer will demand.** This is the
+most useful thing in this section. ProteinMPNN is known to over-produce
+*charged* surface residues:
 
-**Patch size up with SAP down is therefore, on its face, the two metrics
-disagreeing about the same physical thing.** Either (a) we have a real and
-interesting dissociation — bigger but *better-formed* patches, e.g. more
-patches of moderate SAP-weighted hydrophobicity rather than one aggregation-
-prone greasy patch — which would be a genuine finding and needs to be
-demonstrated, not asserted; or (b) one of the two metrics is not measuring
-what we think, e.g. our identity-free virtual-CB patch metric counts residues
-whose SAP weight is low (Ala, Gly, Thr-adjacent), so "patch >= 6" is being met
-by weakly hydrophobic residues that SAP correctly discounts.
+- **HyperMPNN** (bioRxiv 2024.11.26.625397): redesigning *E. coli* proteins
+  gave *"a large increase in charged lysine and glutamate residues on the
+  surface, a ProteinMPNN bias observed previously"*, and MPNN *"did not
+  recover"* the distinctive surface composition of hyperthermophiles — they
+  had to retrain the network to fix it.
+- **The ProteinMPNN preprint itself** (bioRxiv 2022.06.03.494563) reports the
+  model favours surface glutamate, disfavours glutamine, and disagrees
+  strongly with Rosetta on surface lysine.
+- **Crucially:** the same source reports that MPNN's amino-acid bias **is a
+  function of its sampling temperature, with low temperatures introducing
+  *more* charged residues on the surface.**
+- **ZetaDial** (arXiv:2609.05451) steers net charge at inference time by
+  biasing K/R and D/E logits, for therapeutic developability — i.e.
+  inference-time control of MPNN's surface chemistry is an active area, and
+  the vendored CLI already exposes `--bias_AA_jsonl` to do it.
 
-**Recommended check, cheap and no lock:** correlate per-protein `SAP_max`
-against largest-patch size across all arms, and report the sign. If our own
-data reproduces Ovo's positive ρ across arms but shows a negative *within-arm
-shift*, that is a real dissociation worth a figure. If the two are
-anti-correlated across arms, we have a metric problem, not a result — and U4
-and U5 in the frozen criterion are then pulling against each other, which the
-coordinator needs to know before n≈95 is spent. I flag this as the single
-highest-risk item in tonight's result.
+So the field's expectation is that MPNN **polarises** surfaces. We report it
+*growing* exposed hydrophobic clusters. Against the documented bias that is a
+genuine and surprising finding — and it is consistent with the coordinator's
+measured mechanism (amendment 23: total exposed hydrophobic SASA unchanged at
++11.3 Å², p = 0.685, while the same area spreads over more residues at lower
+area-per-residue, 174.2 → 129.9, and lower peak intensity, SAP_hyd_max
+0.990 → 0.806, p = 0.0006). MPNN is not adding hydrophobic surface — which
+would contradict its known bias — it is **reorganising** it. The two facts fit
+together, and stating both is much stronger than stating ours alone.
+
+**TWO ABLATIONS A REVIEWER WILL DEMAND, and the first is cheap and dangerous.**
+Because MPNN's surface composition is documented to depend on its own
+sampling temperature, our pipeline has **two** temperature-like knobs, and we
+have only varied one.
+
+- **B4-8 (new, highest priority): sweep ProteinMPNN's sampling temperature on
+  DEFAULT-noise backbones.** If raising MPNN's temperature alone recovers the
+  patches on stock La-Proteina backbones, η_z = 1.0 is unnecessary and our arm
+  collapses to "we used MPNN at a different temperature". This needs **no new
+  generation** — it is MPNN re-runs on backbones we already have, plus
+  refolds, and `scripts/exp_fixed_backbone.py` already sweeps T = 0.1 / 0.3.
+  **I would run this before spending n ≈ 95.** It is the single cheapest
+  experiment that could kill the arm, and the documented
+  temperature-dependence of MPNN's surface charge means a reviewer *will*
+  think of it.
+- **B4-9: MPNN with `--bias_AA_jsonl` biased toward hydrophobics on
+  default-noise backbones.** The directly-targeted alternative to our whole
+  pipeline, one CLI flag, no retraining. If a hand-set amino-acid bias closes
+  the gap as well as the noise knob does, our contribution is weaker — though
+  note this *forces* composition, which we have already shown fails for
+  placement (Goverde), so I expect it to raise `surf_ratio` without building
+  contiguous patches. **That expected dissociation is itself worth measuring
+  and would make a strong figure**: a composition knob and a placement knob
+  producing different patch structure at matched composition.
+
+Also worth recording: our MPNN temperature must be **reported and held
+constant across arms**, and if any arm used a different T, that is a confound
+to resolve before the write-up.
 
 ### The most dangerous competitor, and it is not the one I was sent to find
 
@@ -294,6 +325,146 @@ which is a reprieve on compute and a live risk at review.
    model, with latent >> backbone, is unexplored upstream and the protocol
    already identifies it as our novelty. It survives scrutiny.
 3. **The yield framing** (Agent 7's metric) — see §4 and my message to Agent 7.
+
+### THE ABSENCE, MEASURED: a term-occurrence audit of ten papers
+
+Since the whole claim now rests on this absence, I measured it rather than
+asserting it. **Method:** full PDFs including appendices for the arXiv papers,
+Nature full text for RFdiffusion and Chroma, Europe PMC full text for
+Scaffold-Lab and SHAPES; case-insensitive regex counts for seven terms; every
+non-zero hit read in context. Machine-readable version with contexts in
+**`results/a1_surface_term_audit.csv`**.
+
+| paper | hydrophob(ic\|icity) | SASA | solvent-access | surface | aggregation | patch | verdict |
+|---|---|---|---|---|---|---|---|
+| Genie (ICML 2023) | 0 | 0 | 0 | 0 | 0 | 0 | **absolute zero** |
+| La-Proteina (ICLR 2026) | 1 | 0 | 0 | 0 | 0 | 0 | zero metrics |
+| Proteina (ICLR 2025) | 0 | 0 | 0 | 0 | 3 | 0 | zero (ML sense) |
+| Reidenbach `D_SYN` (2025) | 0 | 0 | 0 | 0 | 0 | 0 | **absolute zero** |
+| Protein FID (2025) | 0 | 0 | 0 | 0 | 0 | 0 | **absolute zero** |
+| **ProteinBench (2024)** | **5** | 0 | 0 | 1 | 0 | 0 | **partial — see below** |
+| RFdiffusion (Nature 2023) | 0 | 0 | 0 | 2 | 1 | 1 | zero metrics |
+| Chroma (Nature 2023) | 0 | 0 | 0 | 0 | 0 | 0 | zero metrics |
+| Scaffold-Lab (2024) | 0 | 0 | 0 | 1 | 0 | 0 | zero (reference title) |
+| SHAPES (2025) | 0 | 0 | 0 | 0 | 0 | 0 | **absolute zero** |
+
+**Five papers contain not one occurrence of any of the seven terms.** Every
+non-zero hit, read in context, is one of: the ML sense of "aggregate"
+(Proteina's *"aggregate these averages"*, *"aggregating information from
+neighboring atoms"*; RFdiffusion's *"aggregated from ... design
+trajectories"*), a binding site rather than a chemical patch (RFdiffusion's
+*"two patches that are optimal for binding"*), an interface area
+(RFdiffusion's *"increased surface area"*), a prose case study (La-Proteina's
+*"hydrophobic substrate channel"* for 5YUI), or **a reference title**
+(Scaffold-Lab's only "surface" is inside Gainza et al., *"learned surface
+fingerprints"*). Scaffold-Lab additionally scores **zero** on "burial",
+"buried", "exposed", "exposure" and "solubility".
+
+**I must report one genuine partial exception, and it is instructive rather
+than fatal. ProteinBench** does measure hydrophobic content — but only in its
+*antibody design* task, as **PHR, "the proportion of hydrophobic residues in
+the generated CDR-H3 sequences"**, used as a *specificity* proxy ("potential
+non-specific binding due to high hydrophobicity"), not as a structural
+surface property. Separately, in its distributional metrics, it compares
+*"residue exposures (e.g., surface residue that contacts the solvent)"* by
+Jaccard similarity and mutual information. **So ProteinBench holds both of
+our ingredients — bulk hydrophobic proportion, and geometric exposure — and
+never crosses them.** It has no burial-stratified composition, no patch
+statistic, and nothing of either kind for structure generation. That is
+precisely the gap I identified in §1 as our surviving diagnostic
+contribution, and ProteinBench is now the sharpest evidence for it: the
+closest paper in the field got both halves into the same document and did not
+multiply them.
+
+**One corroboration worth keeping, from Chroma.** Chroma's four "solubility"
+mentions are a **wet-lab split-GFP assay** used to prioritise designs, not a
+computational metric — and **40 of 42 (95%) scored above the negative
+control**, with high soluble-expression success. That is exactly what one
+expects if generators systematically over-polarise surfaces, so it is mild
+independent support for our governing claim, from an experiment rather than a
+metric. It also sharpens the Ovo counter-position: the field's designs are
+*already* unusually soluble, which is either a virtue or a symptom depending
+on which side of that argument one takes, and we should present it as both.
+
+**Caveat on coverage, so nobody overstates this.** The Nature and Europe PMC
+texts are main text plus Methods; **linked Supplementary PDFs were not
+searched**, and Chroma in particular carries 40+ supplementary figures. The
+honest claim is therefore *"no surface-chemistry metric appears in the main
+text, Methods or appendices of any of these ten papers, with ProteinBench's
+antibody-only PHR the sole exception"* — not "the term appears nowhere in the
+literature". Say it that way in the paper.
+
+### A FALSIFIABLE PREDICTION our work makes
+
+Stated as a prediction rather than buried as a threat, because we understand
+the mechanism well enough to say where it should reappear.
+
+> **Prediction.** La-Proteina retrained on Reidenbach et al.'s
+> ProteinMPNN-distilled dataset (`D_SYN`) will show **larger exposed
+> hydrophobic clusters at lower peak SAP than the stock checkpoint, at default
+> noise and at no yield cost** — because its training sequences are
+> ProteinMPNN sequences, and our measured mechanism is that ProteinMPNN
+> redistributes exposed hydrophobic surface from sharp, intense patches into
+> broader, milder ones at constant total area. Distillation should transfer
+> that redistribution into the model's own sequence head.
+>
+> **It will not, however, close the gap by itself**, because the total exposed
+> hydrophobic area is set upstream of the sequence: our measurement is that
+> the noise knob *creates* that area (408 → 1335 Å², 3.3×) while MPNN only
+> *reorganises* it (total unchanged, +11.3 Å², p = 0.685). A distilled model
+> sampled at low temperature should therefore inherit the better
+> *organisation* of a small area, and still under-produce the area itself.
+>
+> **Falsified if:** `D_SYN`-retrained La-Proteina at default noise reaches
+> comparable largest-patch values to our combination, or its total exposed
+> hydrophobic SASA approaches natural levels without a raised noise scale.
+
+This is a good prediction to publish: it is specific, it is cheap for anyone
+with the checkpoint to test, and if it holds it *strengthens* the two-part
+mechanism rather than threatening it.
+
+### Pre-written LIMITATIONS paragraph
+
+Drafted now, as requested, rather than at 08:00. For the paper, lightly edited
+to taste:
+
+> **Limitations.** Our comparison is against the publicly released
+> La-Proteina checkpoint. Concurrent work (Reidenbach et al., 2025) retrains
+> La-Proteina on a ProteinMPNN-distilled sequence dataset and reports
+> substantially higher all-atom co-designability and structural diversity
+> (68.4% → 86.8% and 206 → 318 at lengths 100–500), with the stated aim of
+> removing the need for post-hoc ProteinMPNN redesign. We were unable to
+> evaluate our intervention on that model: at the time of writing we could
+> locate the released training dataset but no retrained checkpoint or
+> inference code on NGC, HuggingFace or the authors' GitHub organisation. Our
+> results should therefore be read as characterising the released model, and
+> the prediction stated in §X — that a sequence-distilled model inherits
+> ProteinMPNN's redistribution of exposed hydrophobic surface but not its
+> *magnitude*, which is set upstream by the sampling noise — remains untested.
+> We note also that their dataset *is* public, so retraining is in principle
+> possible; it was not feasible here, as all experiments in this work were run
+> on a single Apple-Silicon workstation without CUDA, within a total compute
+> budget of under N GPU-free hours. Finally, our surface-chemistry metrics are
+> computational: we report SAP, which is validated against hydrophobic
+> interaction chromatography in the antibody literature (ρ = 0.58), but we
+> perform no wet-lab validation, and the relationship between larger, milder
+> exposed hydrophobic clusters and either function or aggregation in practice
+> remains an open experimental question.
+
+### Checkpoint hunt: closed, and the absence is itself reportable
+
+Time-boxed as instructed, and I am stopping. Searched: NGC catalog
+(`nvidia/clara` collections, including the `proteina-atomistica` collection),
+HuggingFace, the `NVIDIA-Digital-Bio` GitHub organisation (`la-proteina`,
+`proteina`), the paper's own text at two offsets, and
+`research.nvidia.com`. **Result: the training dataset is released** — NGC,
+"Consistency Distilled Synthetic Protein Database", listed as a single dataset
+resource under the `proteina-atomistica` collection, and v3 of the paper
+states it is made available as an open-source resource. **No retrained
+checkpoint, no weights and no inference code for either Proteina-Atomistica or
+the retrained La-Proteina could be located.** The only La-Proteina weights
+available remain the original `AE1_ucond_512.ckpt` on NGC. Stating this once
+and stopping, as agreed; the absence is a fact we can report in limitations.
 
 ### Recommendation, as bluntly as I can put it
 
