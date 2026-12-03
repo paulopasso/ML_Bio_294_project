@@ -1175,6 +1175,18 @@ can be stated as robust**, with one precision: the *sign* is stable but
 *significance* is not universally so — the combination-vs-B4 contrast loses its
 CI exclusion under side-chain-only conventions, while mine holds under all four.
 
+**Scope guard, since a neighbouring claim was found wrong.** The audit found
+that "the 10-of-28 sign flips were all the alphabet" is **false** — only 5 are
+`A_alphabet`; the rest are `B_rg_slope` (beta 7.84, 9.65), `C_nat_quantile`
+(1/99, 0.5/99.5) and `D_softness` (0.0001). **This section does not rest on
+that claim** and never cited it: 16a is my own four-convention test on my own
+packed structures, and the invariance it supports is specifically **invariance
+to the apolar-atom convention**, nothing wider. In particular I am *not*
+claiming that removing the residue alphabet removes the instability — the
+audit's own breakdown shows most of it lives in the slope, quantile and
+softness choices, which are untouched by descending to atoms. Section 7's S4
+result is likewise my own measurement, not a citation of that framing.
+
 ### 16b. Agent 5's correction confirmed independently, and it refines my claim
 
 | ratio | measured here | Black & Mould |
@@ -1217,45 +1229,75 @@ Exposed apolar area **per residue** (length-normalised, so our L=128 is
 comparable to crystals at mean L=205), convention C+S. **Natural anchor:
 27.037 A^2/res [25.441, 28.731]**, 60 crystals.
 
-| arm | A^2/res | **|dev from natural|** | position |
-|---|---|---|---|
-| **`ld1_high`** (the knob alone, no redesign) | 27.200 | **0.164** | on natural |
-| `mpnn_high` (combination) | 26.605 | 0.432 | below |
-| `rep_full` (MPNN on high) | 26.241 | 0.795 | below |
-| **`rep_hyd6`** (my arm) | 28.113 | **1.077** | **ABOVE — overshoots** |
-| `mpnn_b0` (B4) | 25.320 | 1.717 | below |
-| `ld1_b0` (B0 default) | 23.016 | **4.021** | far below |
+**Anchor precision, which I failed to apply symmetrically the first time:**
+n=60, sd 6.600, **SE 0.852**, bootstrap CI **[25.451, 28.762]**.
+
+| arm | A^2/res | per-arm 95% CI | vs anchor CI | |dev| |
+|---|---|---|---|---|
+| **`rep_hyd6`** (my arm) | 28.113 | [27.389, 28.839] | **INSIDE** | 1.077 |
+| **`ld1_high`** (knob alone) | 27.200 | [26.305, 28.102] | **INSIDE** | 0.164 |
+| `mpnn_high` (combination) | 26.605 | [26.080, 27.132] | **INSIDE** | 0.432 |
+| `rep_full` (MPNN on high) | 26.241 | [25.760, 26.755] | **INSIDE** | 0.795 |
+| `mpnn_b0` (B4) | 25.320 | [24.765, 25.849] | **outside, below** | 1.717 |
+| `ld1_b0` (B0 default) | 23.016 | [22.237, 23.779] | **outside, below** | 4.021 |
 
 **This independently reproduces amendment 37c's ladder by a third route** —
 B0 23.016 < B4 25.320 < combination 26.605 < high-noise 27.200 ~ natural
 27.037, the same ordering as Agent 7's `sap_atom_max` (0.341 < 0.494 < 0.637 <
 0.805 < 0.866) on a different statistic with a natural anchor attached.
 
-**And it goes against my own result.** Per amendment 37 the target is a
-suppressed level, not a maximum, so **overshooting is a failure, not a win**.
-On this alphabet-free anchored statistic:
+### 16c-i CORRECTION — I applied the anchor's CI asymmetrically
 
-- **The knob alone is the best arm in the project** (|dev| 0.164, inside the
-  natural CI).
-- **`rep_hyd6` overshoots natural** and ranks **behind the combination (0.432)
-  and behind unprotected redesign (0.795)**.
+**My first version of this section was wrong, and wrong in a specific way worth
+naming.** I credited `ld1_high` with being "inside the natural CI" and in the
+same breath demoted `rep_hyd6` to "overshoots, ranks fourth" **on point
+estimates alone**. The anchor's CI is [25.451, 28.762] and **`rep_hyd6`
+(28.113) is inside it too** — as are the combination and unprotected redesign.
+I used the interval for one arm and point estimates for another. That the
+asymmetry happened to run *against* my own arm does not make it sound: being
+unjustifiably hard on your own result is still a reporting error, and this one
+propagated into the protocol before an auditor caught it.
 
-So the three available readings of my arm disagree:
+**What the anchor can and cannot support.** The anchor carries SE 0.852 on
+n=60, so **the |dev-from-natural| ordering among the top four arms is inside
+anchor noise.** "Lands on natural" versus "overshoots" is not a distinction
+this reference can make.
 
-| statistic / anchor | best arm | `rep_hyd6` |
-|---|---|---|
-| HYD6 count, natural **mean** 5.850 | **`rep_hyd6`** (0.150) | best |
-| HYD6 count, natural **median** 4.0 | `rep_full` (0.133) | **worst** |
-| alphabet-free area, natural 27.037 | **`ld1_high`** (0.164) | overshoots, 4th |
+**What does survive:** B4 (25.320) and B0 (23.016) sit **clearly outside the
+anchor CI, below it**, so the separation between the generated baselines and
+the knob-and-repair cluster is real. The fine ranking *within* that cluster is
+not.
 
-**Two of the three put `rep_hyd6` behind doing nothing to the knob's output.**
-Section 15 stands as measured — the +0.733 above the deduced floor, the clean
-`rep_rexp` control, the improved clash, the 0-violation verification are all
-real — but **its interpretation as "closest to natural" does not survive the
-alphabet-free anchor**, and I am recording that against myself rather than
-leaving section 15 as the last word. The SAP_max rise I reported there
-(+0.1748) is the same signal seen from another side: protection adds genuine
-exposed apolar area, and real proteins suppress it.
+**One subtlety that is easy to lose.** The *arms* do separate from **each
+other** — `rep_hyd6` [27.389, 28.839] against `rep_full` [25.760, 26.755] do
+not overlap, matching the paired contrast of +239.6 [+126.6, +350.5]. What
+fails to separate is their **distances to natural**, because that comparison
+inherits the anchor's error and the paired contrast does not. So "protection
+raises exposed apolar area relative to unprotected redesign" is **well
+supported**; "and that makes it worse than natural" is **not**.
+
+Corrected statement at the width the evidence allows:
+
+> On the alphabet-free anchored statistic, `rep_hyd6` is **indistinguishable
+> from the natural reference — as are the combination and the knob alone.**
+> B4 and B0 default sit clearly below natural. Protection demonstrably raises
+> exposed apolar area over unprotected redesign; whether that crosses the
+> natural level cannot be resolved by a 60-crystal anchor.
+
+So the three readings of my arm are **not** "two against one". They are:
+
+| statistic / anchor | what it supports |
+|---|---|
+| HYD6 count, natural **mean** 5.850 | `rep_hyd6` closest to natural |
+| HYD6 count, natural **median** 4.0 | `rep_hyd6` furthest, by overshoot |
+| alphabet-free area, natural 27.037 **with its CI** | `rep_hyd6`, the combination and the knob **all indistinguishable from natural**; B4 and B0 below it |
+
+The demotion of section 15 therefore survives **in direction only** — there is
+no longer a statistic on which `rep_hyd6` is demonstrably best, but neither is
+there one on which it is demonstrably behind the knob. Section 15's
+measurements stand; its "closest to natural" interpretation remains
+unsupported; and the SAP_max rise (+0.1748) remains the real cost, since that
+contrast is paired and does not depend on the anchor.
 
 **What this leaves for selective repair.** Its case can no longer be
 chemistry — the knob alone has better chemistry on the invariant statistic. Its
@@ -1264,3 +1306,78 @@ redesigned sequence keep near-natural chemistry *while* folding, which the
 knob alone does not do (scTM 0.778, 53% confident). That is precisely the
 `rep_hyd6` vs `rep_full` refold contrast, and it is now the only thing that
 can justify the method.
+
+## 17. PRE-REGISTERED reading of the `rep_hyd6` refold — written before the number exists
+
+Recorded at 02:13, with the refolds still running. The point of writing this
+now is that my last registered band (0.90-0.95) is only worth something
+because it predated its number, and the same must hold here.
+
+### 17.1 The control changed, and the substitution is an improvement
+
+I asked for a fresh `rep_full` refold arm. It was **dropped** as redundant:
+`mpnn_highnoise` already exists at **scTM 0.967 [0.951, 0.977], n=30**, on the
+**same backbones**, with up to four draws. That is a better control than the
+one I requested — same comparison, three times the n, and no new compute. I am
+recording this because it is a case where my experimental design was corrected
+downward in cost and upward in power, and the right response is to use it.
+
+### 17.2 What this refold can and cannot resolve — stated as power, not opinion
+
+`rep_hyd6` fixes **15 of 128 positions** (11.7%) to parent residues and hands
+the other **88.3% to MPNN**, the tool whose unprotected output scores 0.967. So
+the prior expectation is "close to 0.967" almost by construction. Agent 2's
+flag that a high scTM here is **near structurally forced** is correct, and it
+has a quantitative consequence:
+
+| quantity | value |
+|---|---|
+| control sd | 0.0525 |
+| SE of the difference, n=10 vs n=30 | **0.0192** |
+| minimum detectable difference (95%) | **0.0376** |
+| so a *drop* is only detectable below | **0.930** |
+| headroom between control (0.967) and the 1.0 ceiling | 0.033 = **1.98 SE** |
+
+**Therefore this refold is a cost test, not a benefit test.** It has fair power
+to detect that protection *breaks* folding and essentially **none** to detect
+that protection *helps*, because there is under two standard errors of room
+between the control and the ceiling. Any report of "`rep_hyd6` ≥ `mpnn_high`"
+is uninformative; only a fall below ~0.930 would carry information.
+
+### 17.3 Registered predictions
+
+- **R5: `rep_hyd6` scTM lands within the control's CI, i.e. ≥ 0.951.** Stated
+  with confidence, because 88.3% of the sequence comes from the control's own
+  generator. **This is a weak prediction and I am labelling it as such** — it
+  would be near-forced even if protection were doing nothing useful.
+- **R6: the `rep_hyd6` - `mpnn_highnoise` difference will NOT exclude zero.**
+  Deduced from 17.2: the MDE is 0.0376 and no plausible true effect is that
+  large. If this difference *does* exclude zero, something other than
+  protection is driving it and I should look for a confound first.
+- **R7: no verdict is available on my earlier 0.90-0.95 band**, and I am not
+  claiming one. At n=10 an observed 0.952 carries CI **[0.919, 0.985]**, which
+  spans the entire band. The band was registered before the number existed,
+  which is the only reason it was worth stating; it is not resolvable at this n
+  and I will not retrofit it into a success.
+
+### 17.4 What would actually change my conclusion
+
+Nothing in this refold can promote selective repair, because section 16c
+already establishes that `rep_hyd6` is **indistinguishable from the natural
+anchor — as are the knob alone and the combination.** The refold can only
+**demote** it, by showing that protecting 15 positions costs foldability. So
+the registered decision rule is one-sided:
+
+- **scTM ≥ 0.930** → protection is **cheap**; selective repair stays where
+  section 16c leaves it, a method that raises exposed apolar area over
+  unprotected redesign at no measurable folding cost, and that cannot be
+  separated from the knob on the natural anchor.
+- **scTM < 0.930** → protection is **not free**, and the arm is withdrawn
+  regardless of its area statistics.
+
+Either way the project-deciding question is **not** settled by this arm: on the
+anchored statistic the knob alone, the combination and selective repair are
+mutually indistinguishable, so **I cannot show that constrained redesign of
+low-noise backbones recovers what high-noise generation provides, and I cannot
+show that it fails to.** What I can show is that **both clearly beat B0 default
+and B4**, which is the ordering that survives.
