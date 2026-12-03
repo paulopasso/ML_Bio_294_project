@@ -12,9 +12,46 @@ Data: `results/a5_proteins.parquet` (616 protein-arm rows),
 
 ## 0. Headline
 
-**Two recognised repackers were obtained and validated: FASPR (built from
-source) and the Rosetta packer via PyRosetta. Both work. Neither rescues arm
-B2, and the reason is structural rather than statistical.**
+**The highest-value result here is no longer about repackers.** It is the
+answer to the SAP question, and it is favourable:
+
+> **No arm that recovers exposed hydrophobic patches leaves the natural SAP
+> range.** The canonical high-noise arm nearly triples mean largest patch
+> (1.53 -> 4.33) at SAP_max 0.597, inside the natural range [0.143, 1.433] and
+> *below* the crystal mean of 0.667. The most patch-rich structures in the
+> whole benchmark (9.62 patch residues, above both crystal and AFDB) sit at
+> 1.095 against a ceiling of 1.433. And this is not an insensitive metric:
+> across 126 generated proteins rho(largest patch, SAP_max) = **+0.701**, so
+> patches cannot be gained without gaining SAP. The recovery fits because the
+> natural range is genuinely wide. Section 3.8 — with two limits stated there
+> that matter: the most patch-rich arms are n = 8 and underpowered, and
+> "within the natural range" is not "optimal for a therapeutic", so Ovo's
+> antibody-developability argument is narrowed, not refuted.
+
+**Second: the deficit survives co-designability filtering, and the real cost
+of the recovery is somewhere else entirely.** Agent 2's column landed, so this
+is measured, not set up (section 3.11). The recovery is +2.800 [+1.967, +3.634]
+unfiltered and +3.280 [+2.033, +4.538] on the co-designable subset — unchanged.
+B0 is 0/30 on P(>=6) and every subset of zero successes has zero successes, so
+the deficit *cannot* vanish under filtering at any threshold. But raising
+latent noise takes co-designability from **86.7% to 48.3%**, and that is the
+price of the recovery. It is a stronger practical objection than the patch
+statistics or the SAP numbers, and it belongs in the abstract rather than in a
+caveat.
+
+**Third: the headline patch metric is confounded by compactness, and the
+confound points our way.** Across 60 natural proteins, compactness and patch
+size are tied at rho = +0.711 — 5.67 patch residues per unit of Rg/L^0.38,
+larger than the effect under study. Adjusting for it (section 3.9): the deficit
+is *not* an artifact (B0 sits 3.22 residues below the natural trend at its own
+Rg), latent noise recovers patches *without* decompacting, and backbone noise
+inflates the metric through geometry rather than composition. Anyone reporting
+the bb1.0 patch numbers must report Rg beside them.
+
+**Fourth, on the original assignment: two recognised repackers were obtained and
+validated — FASPR (built from source) and the Rosetta packer via PyRosetta.
+Both work. Neither rescues arm B2, and the reason is structural rather than
+statistical.**
 
 1. **A repacker cannot change the primary designability metric at all.** Agent
    2's `compare()` scores scTM and scRMSD on **CA coordinates**, and the
@@ -55,6 +92,24 @@ B2, and the reason is structural rather than statistical.**
    observation produced was independently useful and is now mandatory, so
    the reflex was right even though the attribution was not.
    **Do not put this in the paper as a win.**
+
+5. **A 15 ms closed-form CA correction beats a 60 ms rotamer packer on
+   clashes but not on anything else.** Agent 4's projection operator cuts
+   clashes 87% against FASPR's 75% at a fifth of the cost, but it cannot
+   change an internal bond angle (worst side-chain angle stays at exactly
+   10.91 deg where FASPR idealises it to 4.23) and it costs **−21.6% of
+   H-bonds against FASPR's −4.7%**. Mechanism, measured: its steric
+   threshold is 3.4 A on residue-residue clearance while a hydrogen bond is
+   a 2.8-3.2 A N/O-N/O contact, so **92.7% of H-bonded pairs are targeted by
+   the push and 15.1% are broken**. The operator treats almost every hydrogen
+   bond as a clash. Section 3.10, which also corrects Agent 4's prediction
+   that it "cannot cause" such losses, and reports two attempted fixes —
+   neither dominates, and the composite was my own hypothesis and it failed.
+6. **Gate V6 passes everywhere, but V6 as specified is miscalibrated.** It
+   rejects four of thirty deposited crystals, not for geometry but because a
+   single chain-junction C-N distance of 5-8.8 A drags the mean out of band
+   while every real peptide bond is ideal. Fix and evidence in section 3.8;
+   it changes no benchmark number.
 
 > **Verdict.** Arm B2 is a negative result for the arm and a real
 > strengthening of the baseline. Established refinement does **not** already
@@ -145,7 +200,10 @@ the other arms.
 
 ### 3.1 Validity gates
 
-All eight generated arms **PASS V1–V5** (n = 30 >= 24 each).
+All generated arms **PASS V1–V6** (n = 30 >= 24 each; V6 measured in §3.8
+across 98 arm/refiner combinations). The table below is the original
+four-refiner set; `project`, `project_polar` and `project_faspr` were added
+later and also pass — full rows in the report output.
 
 | arm | CA-CA mean | CA-CA sd | clash/res | Rg/L^0.38 | mean RSA | gates |
 |---|---|---|---|---|---|---|
@@ -165,7 +223,17 @@ structures.** 30 AFDB models at mean pLDDT >= 80 sit at 2.734, and 30 crystals
 at 2.337 are inside but not centred. V3 is therefore not a test of
 "protein-like"; it is a test of "as compact as LD1 output". It changes nothing
 here — all our arms pass — but an arm that legitimately decompacts toward
-natural values would be failed by it. Reported, not acted on.
+natural values would be failed by it.
+
+*Accepted and widened to [1.90, 3.00].* **One consequence of my own
+correction, recorded because it cuts against me:** the widened band admits
+Agent 3's `bb1.0` arms at Rg 2.86-2.88, which is exactly the regime where the
+patch metric is inflated by decompaction (§3.9). The right remedy is the
+Rg-adjusted patch metric, not re-narrowing V3 — re-narrowing it would again
+reject real AFDB. Gate **V6** was later found to have the *same* class of flaw,
+rejecting four real crystals (§3.8). Two of the six gates were calibrated on
+generated structures and failed against the natural population they implicitly
+describe; V1, V2 and V4 deserve the same check.
 
 ### 3.2 What raising noise does, before any refinement
 
@@ -350,6 +418,311 @@ applying either tool.
 
 ---
 
+### 3.8 SAP: patch recovery and aggregation risk, read together
+
+The assignment was to make Spatial Aggregation Propensity a first-class result
+and answer one question: **does any arm that recovers exposed hydrophobic
+patches push SAP outside the natural protein range?** It matters because Ovo
+(*Commun. Biol.* 2026) argues our patch deficit is a virtue, and unlike the
+rest of this argument Ovo has a wet-lab anchor — Hydrophobic SAP correlates
+with HIC retention on clinical mAbs at Spearman rho = 0.58.
+
+**The answer is no. No arm leaves the natural SAP range.**
+
+### What was implemented, and the one deviation
+
+SAP (Chennamsetty et al. 2009, *PNAS* 106:11937): for each atom, sum over
+atoms within R = 10 A of (side-chain SASA in the residue's fully exposed
+state, normalised) x (Black-Mould hydrophobicity, shifted so glycine = 0).
+Their residue grouping in eq. 1 is only a sum, so it reduces exactly to an
+atom-level neighbour sum — which is why this runs in milliseconds. Positive
+SAP means aggregation-prone. "Hydrophobic SAP", Ovo's HIC-correlated variant,
+is the same sum restricted to h > 0 and is reported beside it.
+
+One deviation, stated rather than buried: Chennamsetty's denominator is the
+side-chain SAA of a fully extended Gly-X-Gly tripeptide, and no peptide
+builder is installed here. The denominator used instead is the 95th percentile
+of **isolated** side-chain SASA per residue type, obtained by translating every
+residue of 105 crystals onto a 60 A grid so one Shrake-Rupley call scores all
+of them in isolation (`results/a5_sap_reference.csv`, 17,675 residues, open to
+checking against any published Gly-X-Gly table). It barely matters: swapping it
+for a per-residue isolated denominator shifts SAP_max by +0.012 and leaves the
+arm ranking at rho = 1.000.
+
+### Validation, the same standard the repackers were held to
+
+No experimental aggregation data is installed, so this is construct validity,
+and that limit is stated rather than implied away. Controls are built with
+FASPR's mutant mode (`-s`) so the structures are real repacked structures.
+
+| control | expectation | measured |
+|---|---|---|
+| C1 mutate every exposed position to LEU | SAP rises | **+1.535 ± 0.058** |
+| C1 same, to PHE | SAP rises | **+1.485 ± 0.056** |
+| C2 same, to SER | SAP falls | **−0.425 ± 0.058** |
+| C2 same, to ASP | SAP falls | **−0.748 ± 0.092** |
+| C3 FASPR repack, native sequence | ~0 | **−0.013 ± 0.015** |
+| C4 rho(SAP_max, exposed hyd SASA) | informative, not redundant | **+0.804** |
+| C4 rho(SAP_max, largest patch) | informative, not redundant | **+0.838** |
+| C5 R = 5 / 10 / 15 A | same arm ranking | identical |
+| C6 rho(L, SAP_max), L = 56–307 | ~0 or the arm table is confounded | **+0.095, p = 0.62** |
+| C7 scale vs Chennamsetty Fig. 2 (−1 to +2) | matches | **0.667 [0.128, 1.405]** |
+
+C6 matters more than it looks: our arms are all L = 128 and the crystals
+average L = 169, so a length-dependent SAP would have confounded every
+cross-population row in the table below.
+
+### The table (patches and SAP together, as required)
+
+Unrefined arms; full per-refiner rows are in section 4b of the report output.
+Natural SAP_max range is the pre-registered 2.5–97.5 percentile of the pooled
+crystal+AFDB population, **[0.143, 1.433]**.
+
+| arm | n | mean largest patch | Rg/L^0.38 | SAP_max | corrected CI | SAP_hyd_max | in range? |
+|---|---|---|---|---|---|---|---|
+| low (B0) | 30 | 1.53 | 2.122 | 0.187 | [0.092, 0.311] | 0.556 | inside |
+| **high (latent 1.0)** | 30 | **4.33** | 2.111 | **0.597** | [0.432, 0.780] | 0.982 | **inside** |
+| a3 bb0.1/lat1 | 8 | 4.62 | 2.116 | 0.552 | [0.423, 0.665] | 0.970 | inside |
+| a3 bb0.5/lat1 | 8 | 5.12 | 2.332 | 0.671 | [0.510, 0.887] | 1.055 | inside |
+| a3 bb1/lat0.1 | 8 | 4.38 | 2.879 | 0.516 | [−0.081, 1.501] | 1.007 | underpowered |
+| **a3 bb1/lat0.5** | 8 | **9.62** | 2.862 | **1.095** | [0.481, 1.995] | 1.471 | underpowered |
+| crystal | 30 | 5.53 | 2.337 | 0.667 | [0.496, 0.853] | 0.982 | — |
+| AFDB | 30 | 8.67 | 2.734 | 0.928 | [0.778, 1.090] | 1.313 | — |
+
+**The result.** The canonical high-noise arm nearly triples mean largest patch
+(1.53 -> 4.33) and carries SAP_max 0.597 — inside the natural range and *below
+the crystal mean of 0.667*. The most patch-rich structures in the entire
+benchmark (bb1.0/lat0.5, 9.62 patch residues, above both crystal and AFDB) sit
+at 1.095 against a natural ceiling of 1.433.
+
+**This is not an insensitive metric failing to register.** Across the 126
+generated proteins rho(largest patch, SAP_max) = **+0.701, p = 6e-20**: patches
+and SAP are tightly coupled, so an arm cannot gain patches without gaining SAP.
+The reason the recovery fits is that the natural range is genuinely wide —
+AFDB itself reaches 8.67 patch residues at SAP_max 0.928, well under the
+ceiling. There is room to recover patches all the way to AFDB levels and
+remain inside the natural distribution.
+
+### Two limits, because this is the answer we wanted
+
+1. **The bb1.0 arms are underpowered for this test.** n = 8, and their CIs
+   cross the natural ceiling. They are not shown to leave the range; neither
+   are they shown to stay in it. Only the n = 30 canonical arms support a
+   conclusion. If the bb1.0 arms are going to carry any claim, they need
+   n >= 24 (gate V5).
+2. **"Inside the natural protein range" is not "optimal for a therapeutic",
+   and Ovo's argument is only partly answered.** Ovo's rho = 0.58 is HIC
+   retention on *clinical mAbs* — a population already selected for
+   developability and formulated at concentrations no natural protein ever
+   evolved for. Natural proteins are not optimised for 150 mg/mL. On the
+   literal question asked, Ovo does not win: patch recovery stays inside the
+   natural range. On the narrower antibody-developability question, this
+   result leaves Ovo untouched, and BindCraft's SolubleMPNN default remains
+   the right engineering choice for binder design. The claim this supports is
+   "within the natural range", not "better for a drug", and it should be
+   written that way.
+
+### Gate V6: PASS everywhere — and a calibration flaw in the gate itself
+
+**V6 passes for every arm and every refiner**, measured rather than assumed
+across 98 arm/refiner combinations and 1,358 structures: mean C(i)-N(i+1) in
+[1.30, 1.36] A with >= 95% of bonds within 0.1 A of 1.329 A. That includes the
+greedy chi1 repacker, which was the one worth checking, and both projection
+variants, which do move backbone coordinates. LD1 never produces a chain break,
+and no refiner here perturbs a peptide bond measurably.
+
+**But V6 as literally specified fails four of the thirty deposited crystals** —
+13TC, 13TW, 13UF and 1CZB — which is the same failure mode V3 had before it was
+widened, and worth fixing before it rejects a real structure in someone else's
+arm. The cause is not geometry. Each is a multi-chain or gapped model, so two
+consecutive rows of the residue array straddle a chain junction and contribute
+a single C-N distance of 5.0-8.8 A:
+
+| crystal | L | bonds | raw mean | breaks | mean excluding breaks | sd | frac > 0.1 A off |
+|---|---|---|---|---|---|---|---|
+| 13TC | 84 | 83 | 1.3750 | 1 (4.99 A) | **1.3310** | 0.0107 | 0.0000 |
+| 13TW | 84 | 83 | 1.3743 | 1 (5.08 A) | **1.3291** | 0.0069 | 0.0000 |
+| 13UF | 84 | 83 | 1.3751 | 1 (5.17 A) | **1.3288** | 0.0079 | 0.0000 |
+| 1CZB | 141 | 140 | 1.3808 | 1 (8.78 A) | **1.3276** | 0.0143 | 0.0000 |
+
+One non-bonded pair in 83 drags the mean out of the band while *every actual
+peptide bond is near-ideal*. Note the `cn_bad` criterion is untroubled (0.7-1.2%
+against a 5% allowance) — it is the **mean** criterion that is fragile, because
+a mean is not robust to a single outlier two orders of magnitude off.
+
+**Recommended amendment:** treat any C(i)-N(i+1) separation above 2.0 A as a
+chain break, exclude it from both statistics, and report the break count so the
+exclusion is visible. `scripts/a5_sap.py:v6()` does this and returns
+`cn_mean_raw` and `cn_breaks` alongside, so the literal gate remains
+recoverable. **This changes no benchmark number** — generated structures have
+zero breaks — only the reference populations the benchmark is compared against.
+
+### 3.9 Compactness confounds the headline patch metric
+
+Found while scoring Agent 3's new backbone-noise arms, and it affects every
+raw patch number in this project.
+
+The arm with by far the largest patches (bb1.0/lat0.5, 9.62 — higher than
+AFDB) is also the least compact (Rg/L^0.38 = 2.86 against crystal 2.34).
+Across the 60 natural proteins, compactness and patch size are tied at
+**rho = +0.711**: a less compact protein has more exposed hydrophobic surface
+for ordinary geometric reasons and scores higher on our headline metric without
+being any more native-like. A Theil-Sen fit on the natural population gives
+**largest_patch = 5.67 x Rg/L^0.38 − 7.27** (slope 95% CI [3.85, 8.63]) —
+**5.67 patch residues per unit of Rg**, which is larger than the effect we are
+trying to measure. So the honest quantity is the excess over the natural trend
+at each arm's own Rg.
+
+| arm | n | Rg/L^0.38 | patch | expected at its Rg | excess | corrected CI |
+|---|---|---|---|---|---|---|
+| low (B0) | 30 | 2.122 | 1.53 | 4.75 | **−3.22** | [−3.65, −2.74] |
+| **high (latent 1.0)** | 30 | 2.111 | 4.33 | 4.69 | **−0.36** | [−1.35, +0.71] |
+| a3 bb0.1/lat1 | 8 | 2.116 | 4.62 | 4.72 | −0.09 | [−1.43, +1.69] |
+| a3 bb0.5/lat1 | 8 | 2.332 | 5.12 | 5.95 | −0.82 | [−2.38, +0.80] |
+| a3 bb1/lat0.1 | 8 | 2.879 | 4.38 | 9.04 | **−4.67** | [−7.78, −0.93] |
+| a3 bb1/lat0.5 | 8 | 2.862 | 9.62 | 8.95 | +0.68 | [−4.70, +8.81] |
+| crystal | 30 | 2.337 | 5.53 | 5.97 | −0.44 | [−1.53, +0.85] |
+| AFDB | 30 | 2.734 | 8.67 | 8.22 | +0.44 | [−1.44, +2.69] |
+
+Crystal and AFDB define the line, so their ~0 excess is a check on the fit,
+not a result.
+
+Three things follow, and they point the same way as the unadjusted numbers —
+which is not what a confound usually does to a favoured hypothesis:
+
+1. **The deficit is not a compactness artifact.** B0 sits 3.22 patch residues
+   below the natural trend *at its own Rg*, nearly the full raw gap. This is
+   the strongest robustness check the project's central claim has had.
+2. **Latent noise recovers patches without decompacting.** The high-noise arm
+   reaches the natural trend while sitting at Rg 2.11 — more compact than any
+   natural protein in the reference set. That is the clean form of the claim.
+3. **Backbone noise does the opposite.** The bb1.0 arms are the least compact
+   of all; the biggest raw patch count in the benchmark buys nothing once Rg
+   is accounted for, and bb1.0 with little latent noise is the *worst* arm in
+   the table (−4.67) despite being the most expanded. Backbone noise inflates
+   the metric through geometry, not composition.
+
+So the backbone-vs-latent distinction survives the control that kills the raw
+comparison. **Anyone reporting the bb1.0 patch numbers must report Rg beside
+them**, or the claim will not survive review.
+
+### 3.10 The 15 ms closed-form CA correction, against FASPR
+
+Agent 4's projection operator, benchmarked as a refinement method on the same
+30 high-noise proteins. The question asked was whether at 15 ms it matches
+FASPR's 43 ms on clashes and covalent geometry while avoiding FASPR's −4.7%
+H-bond cost. **It matches on clashes, loses on covalent geometry, and is far
+worse on H-bonds.**
+
+| refiner | ms | clashes/res | d clash | d H-bond | d salt bridge | worst sc angle | d largest patch | V6 |
+|---|---|---|---|---|---|---|---|---|
+| (unrefined) | 0 | 0.0328 | — | — | — | 10.91° | — | PASS |
+| **project** | **13** | **0.0044** | **−87%** | **−21.6%** | −6.7% | 10.91° | +0.000 | PASS |
+| project_polar | 14 | 0.0120 | −63% | −11.3% | −3.2% | 10.91° | −0.167 | PASS |
+| project_faspr | 66 | 0.0120 | −63% | −15.2% | −29.4% | 4.23° | +0.100 | PASS |
+| **faspr** | 60 | 0.0083 | −75% | **−4.7%** | −19.6% | **4.23°** | −0.100 | PASS |
+| rosetta | 353 | 0.0185 | −44% | −16.6% | −10.7% | 4.41° | +0.167 | PASS |
+| greedy | 166 | 0.0057 | −83% | −38.1% | −39.6% | 10.91° | +0.000 | PASS |
+
+* **Clashes: projection wins**, −87% against FASPR's −75%, at a fifth of the
+  cost. Agent 4's 83–94% reproduces.
+* **Covalent geometry: projection does nothing**, by construction. A rigid
+  per-residue translation cannot change an internal bond angle, so the worst
+  side-chain angle stays at exactly 10.91° where FASPR idealises it to 4.23°.
+  This is the part of "match FASPR" that fails, and it is unfixable within the
+  operator.
+* **H-bonds: projection is 4.6x worse**, −21.6% against −4.7%.
+
+**Why, and a correction to Agent 4's prediction.** Agent 4 wrote that the
+operator "cannot cause" H-bond losses because it never changes a chi angle.
+That conflates intra-residue geometry, which is preserved exactly, with
+inter-residue contacts, which are precisely what the operator moves. The
+operator pushes apart any residue pair whose all-atom clearance is below
+tau = 3.4 A. A hydrogen bond is an N/O–N/O contact at 2.8–3.2 A — *below* that
+threshold. Measured on the 30 high-noise proteins: of 1,635 hydrogen-bonded
+residue pairs, **92.7% are targeted by the steric push** and **15.1% are
+broken outright**, with their polar–polar distance growing +0.161 A on average.
+**The operator treats almost every hydrogen bond as a steric clash.**
+
+Two fixes were tested and neither dominates:
+
+* `project_polar` exempts polar–polar pairs from the clearance test. H-bond
+  cost falls to −11.3%, but the clash reduction falls to −63%, because genuine
+  polar clashes are exempted along with the real bonds.
+* `project_faspr` composes the two, which was my hypothesis and **it failed**:
+  −15.2% H-bonds (worse than FASPR alone) and −63% clashes (worse than
+  projection alone), because FASPR repacks into a structure whose hydrogen-bond
+  partners have already been pulled apart, and its own rotamer choices then add
+  their own cost. The two operators partially undo each other.
+
+**Practical reading.** If clashes are what you care about, the 13 ms operator
+beats the 60 ms rotamer packer outright. If polar interactions or side-chain
+geometry matter, FASPR is still the method, and what the rotamer library buys
+is precisely H-bond preservation and geometry idealisation. Raising tau's
+polar exemption to a per-pair chemical criterion rather than a blanket one is
+the obvious next refinement, and is not attempted here.
+
+### 3.11 Filtered vs unfiltered: the deficit survives co-designability filtering
+
+Agent 2's `results/a2_designability.parquet` landed, so the second assigned
+task is answered rather than set up. La-Proteina's Appendix J.4 and Table 1
+both measure **co-designable** samples while every number of ours was
+**unfiltered**, and the concern was that our deficit might vanish under
+filtering — because practitioners filter.
+
+**It does not vanish. Neither does the recovery.**
+
+Pre-registered subset: scTM >= 0.80 **and** scRMSD <= 2.0 A. Agent 2 ships both
+`scRMSD` and `scRMSD_aligned` and they differ substantially (one row is 13.16
+raw against 2.09 aligned, i.e. a superposition failure rather than a structural
+difference); the aligned column is the one used, and the raw one is dropped
+explicitly in `a5_filtered.py` so the choice is visible.
+
+| | co-designability | mean largest patch | P(>=6) | SAP_max |
+|---|---|---|---|---|
+| low (B0), unfiltered | — | 1.533 | 0/30 | 0.187 |
+| low (B0), co-designable | **26/30 = 86.7%** | 1.577 | **0/26** | 0.185 |
+| high, unfiltered | — | 4.333 | 6/30 | 0.597 |
+| high, co-designable | **14/29 = 48.3%** | 4.857 | 4/14 | 0.648 |
+
+Recovery (high minus low, mean largest patch): **+2.800 [+1.967, +3.634]**
+unfiltered, **+3.280 [+2.033, +4.538]** co-designable. The CIs overlap heavily,
+so the honest statement is that **filtering leaves the effect unchanged**, not
+that it strengthens it. The feared outcome — that the recovered patches live
+disproportionately in the samples filtering discards — is not what the data
+shows; if anything they live slightly more in the kept ones. SAP stays inside
+the natural range under filtering too (0.648 against a ceiling of 1.433).
+
+**One result needed no designability column at all**, and is worth stating
+because it is a proof rather than a measurement: B0 is **0/30** on
+P(largest >= 6). Every subset of a set with zero successes also has zero
+successes, so the *deficit* cannot vanish under filtering for any threshold or
+any subset size. Filtering removes samples; it cannot create patches.
+
+**The real cost of the recovery is here, not in the patch or SAP numbers.**
+Raising latent noise takes co-designability from **86.7% to 48.3%**. That is
+the trade our practical claim has to be priced against, and it is a stronger
+practical objection than anything in sections 3.8 or 3.9. It should be in the
+abstract, not a caveat.
+
+**Power.** A pre-registered null was run *before* looking at the filtered
+numbers: random subsets of the unfiltered arm, which is what the filtered
+numbers would look like if co-designability were unrelated to patches. At
+m = 3 — La-Proteina's own 11% at eta = 0.9 — P(>=6) has a 95% range of
+[0.000, 0.667] and the comparison proves nothing either way. At m = 8 it is
+[0.000, 0.500], at m = 16 [0.062, 0.312], at m = 24 [0.125, 0.250]. Our
+co-designable high-noise subset is n = 14 and the observed proportion sits
+inside the m = 16 band, so **the proportions are uninformative and only the
+threshold-free means should be read.** Our co-designability is far above
+La-Proteina's at comparable noise, which is the only reason this test is
+usable at all.
+
+The a3 backbone-noise arms, crystals and AFDB are **not** refolded and are
+excluded from this section; ESMFold is Agent 2's sole responsibility (16.26 GB
+RSS) and was not run here. `a5_filtered.py` refuses the join rather than
+silently dropping rows if the match rate within Agent 2's own sources falls
+below 90%.
+
 ## 4. The verdict asked for
 
 **Q1 — does an established repacker keep the recovered diversity?** **Yes, for
@@ -387,10 +760,18 @@ proposed method be abandoned?** **No — and not because the tools are weak.**
    noise levels pass V2 by a 3x margin before refinement. "High noise costs
    structural quality" is, at `sc_scale_noise = 1.0` and on these metrics,
    mostly false. Arm B2's premise is thinner than the arm design assumed.
-4. **The high-noise diversity gain does not itself survive correction at this
-   n.** 6/30 vs 0/30 is Fisher p = 0.0237 against a corrected alpha of 0.01.
-   This is a power problem that applies to arms B1 and B3 equally, not a
-   refinement problem.
+4. **The high-noise diversity gain is real on the threshold-free metric,
+   which is now the headline.** The single thresholded proportion was always
+   the weakest way to show it: 6/30 vs 0/30 is Fisher p = 0.0237 against a
+   corrected alpha of 0.01. Mean largest patch goes 1.53 -> 4.33, and the
+   compactness-adjusted version (§3.9) puts B0 at -3.22 [-3.65, -2.74] below
+   the natural trend while high noise reaches it at -0.36 [-1.35, +0.71].
+   That is the form in which the effect is unambiguous.
+5. **And it does not cost us the aggregation argument** (§3.8). This is the
+   one place where an established-methods result genuinely helps the project
+   rather than hollowing out an arm: SAP, the descriptor the opposing paper
+   validates experimentally, says the recovery stays inside the natural
+   range.
 
 **What this means for the benchmark.**
 
@@ -405,6 +786,13 @@ proposed method be abandoned?** **No — and not because the tools are weak.**
 - **The abandonment rule is not triggered by B2.** FASPR and Rosetta do not
   reach the same frontier; they reach a cheaper point on a dimension (clashes,
   covalent geometry) that was not the problem.
+- **Report Rg beside every patch number** (§3.9). Compactness moves the
+  headline metric by 5.67 residues per unit Rg, which is larger than the
+  effect being claimed. This affects Agent 3's backbone-noise arms most and
+  the conclusion it changes is theirs, not mine.
+- **Use the matched refinement-off control, never B0, for any "what does this
+  step add" question** (§3.5). I got this wrong once and it produced a
+  significant-looking result that was entirely the noise term.
 - **The real threat to the project is arm B4, not B2.** ProteinMPNN redesign
   *does* change identity, and on cached numbers
   (`results/correction_noise.parquet`) it reaches `surf_ratio` 0.583 and
@@ -425,14 +813,34 @@ powerless by construction.
 
 What the exploratory rows show: FASPR and Rosetta reduce clashes significantly
 on every a3 arm (-0.021 to -0.037 per residue), exactly as on the main arms,
-and leave largest patch unchanged in every case. The `bb0.5` arms are the
-interesting ones and are too small to read — `a3_bb0.5_lat0.1_L128/rosetta`
-shows P(patch >= 6) = 2/8 at Fisher p = 0.0398, not significant, and
-`a3_bb0.5_lat1_bbscore1_L64` has n = 2. **Recommendation to Agent 3 / the
-coordinator: if the tuned arm uses backbone noise, re-run
-`a5_refine.py --refiners none,faspr,rosetta,greedy` once it has three seeds and
-n >= 24.** `load_sources()` already reads that file, so no code change is
-needed.
+and leave largest patch unchanged in every case. So the B2 premise does not
+become true at higher backbone noise either — refinement still has nothing to
+restore.
+
+**Two findings from these arms did turn out to matter, and both are reported in
+the main results rather than here, because they are about the arms themselves
+rather than about refinement:**
+
+* **§3.9, compactness.** The `bb1.0` arms are the least compact structures in
+  the benchmark (Rg/L^0.38 = 2.86-2.88 against crystal 2.34), and `bb1.0/lat0.5`
+  carries the largest raw patch count anywhere (9.62, above AFDB's 8.67). Once
+  patch count is adjusted for compactness, that arm's advantage disappears and
+  `bb1.0/lat0.1` becomes the *worst* arm in the whole table (-4.67 below the
+  natural trend). **Backbone noise inflates the headline metric through
+  geometry, not composition.** Note also that at Rg 2.88 these arms sit just
+  inside gate V3's ceiling of 3.00 — a band I argued for widening, so the cost
+  of my own correction is that it admits these arms; the right remedy is the
+  Rg-adjusted metric, not re-narrowing V3.
+* **§3.8, SAP.** `bb1.0/lat0.5` reaches SAP_max 1.095 against a natural ceiling
+  of 1.433 — nominally inside, but its CI is [0.481, 1.995] and crosses the
+  ceiling, so at n = 8 it is **not shown to stay inside the natural range**.
+  This is the one arm where the SAP answer could still go against us.
+
+**Recommendation to Agent 3 / the coordinator: the `bb1.0` arms are now
+load-bearing for two separate conclusions and both are underpowered. If they
+are going to appear in the paper they need three seeds and n >= 24.** Re-run
+`a5_refine.py --refiners $R` and `a5_sap.py --refiners $R` once they do;
+`load_sources()` already reads that file, so no code change is needed.
 
 ---
 
@@ -471,12 +879,36 @@ curl --http1.1 -C - -o pyrosetta-2026.48+release.d8de4b42f1-cp311-cp311-macosx_1
   https://graylab.jhu.edu/download/PyRosetta4/archive/release/PyRosetta4.Release.python311.m1.wheel/pyrosetta-2026.48+release.d8de4b42f1-cp311-cp311-macosx_12_0_arm64.whl
 .venv/bin/python -m pip install --no-deps pyrosetta-2026.48*.whl   # keep the PEP-427 filename
 
+R=none,faspr,greedy,rosetta,project,project_polar,project_faspr
+
 .venv/bin/python scripts/a5_refine.py --validate --refiners faspr,rosetta   # pipeline gate
 .venv/bin/python scripts/a5_refine.py --ca-check --refiners faspr,rosetta,greedy  # designability invariance
-.venv/bin/python scripts/a5_refine.py --refiners none,faspr,greedy,rosetta  # generated arms
-.venv/bin/python scripts/a5_refine.py --reference --refiners none,faspr,greedy,rosetta
-.venv/bin/python scripts/a5_report.py
+.venv/bin/python scripts/a5_refine.py --refiners $R --jran 0                # generated arms
+.venv/bin/python scripts/a5_refine.py --reference --refiners $R --jran 0    # crystal + AFDB
+.venv/bin/python scripts/a5_refine.py --packer-variance                     # Rosetta packer noise
+
+# SAP: build the reference denominators, validate, then score every arm + V6
+.venv/bin/python scripts/a5_sap.py --build-ref --n 105
+.venv/bin/python scripts/a5_sap.py --validate
+.venv/bin/python scripts/a5_sap.py --refiners $R --jran 0 --all-radii
+
+.venv/bin/python scripts/a5_report.py          # sections 4b (SAP) and 4c (Rg)
+.venv/bin/python scripts/a5_filtered.py --dry-run   # Task 2, until Agent 2 lands
 ```
+
+Outputs: `results/a5_proteins.parquet` (per protein, every arm x refiner, with
+a `bank` column per protocol 9f), `results/a5_residues.parquet`,
+`results/a5_sap.parquet` (SAP at R = 5/10/15 plus V6), `results/a5_sap_reference.csv`
+(the SAP denominators, auditable), `results/a5_sap_validation.parquet` (controls
+C1-C7), `results/a5_packer_variance.parquet`, `results/a5_*_validation.parquet`.
+
+**Rosetta determinism.** The packer is a simulated-annealing search and was
+non-deterministic in my first committed rows: two calls on identical input
+differed by up to **3.3 A** in side-chain coordinates. It is now initialised
+with `-constant_seed -jran N` *and* re-seeded per protein with
+`init_random_generators`, so a protein's result does not depend on how many
+preceded it; verified max difference 0.0 across repeat calls. Any Rosetta
+number predating commit `fd9891e` carried unreported sampling variance.
 
 `vendor/faspr_dl/` is **not** in `.gitignore` and is **not** committed (4.4 MB
 zip + 13 MB rotamer library + sources). The coordinator may want to add
@@ -495,8 +927,10 @@ edit `.gitignore` because it is outside my namespace.
 - **n = 30 per arm** meets V5 but is underpowered for the P(patch >= 6)
   endpoint after Bonferroni correction. Fisher on 6/30 vs 0/30 cannot reach
   alpha = 0.01 however good the method is.
-- **P(largest >= 6) is threshold-fragile here** (§3.5). This is the single most
-  important methodological finding for the other agents.
+- **P(largest >= 6) is threshold-fragile** and, more importantly, **was
+  measured against the wrong comparator** (§3.5). Both are now protocol-wide:
+  k = 3..10 with the threshold-free mean as headline, and the matched
+  refinement-off control rather than B0.
 - **One noise level, one length.** `sc_scale_noise = 1.0` at L = 128 only,
   because that is what was cached at three seeds. The premise "high noise costs
   quality" may be true at Agent 3's tuned setting even though it is not here.
@@ -509,11 +943,31 @@ edit `.gitignore` because it is outside my namespace.
   raises this count on crystals (0.0050 -> 0.0136). Part of "FASPR beats
   Rosetta on clashes" is a metric-definition effect, not a tool quality
   difference.
-- **Aggregation risk rose and this is not assumed to be good.** High noise
-  takes exposed hydrophobic SASA from 429 to 1356 A^2 and largest patch area
-  from 168 to 366 A^2. Both remain *below* crystal (1718 / 438) and well below
-  AFDB (2691 / 754), so the arm does not overshoot into the aggregation-prone
-  regime on these proxies — but these are structural proxies only, no
-  sequence-based aggregation predictor is installed, and "closer to natural" is
-  an assumption about desirability, not a measurement of it.
-- **Gate V3 rejects real AFDB structures** (§3.1). Reported, not acted on.
+- **Aggregation risk rose, and SAP now quantifies how much** (§3.8). High
+  noise takes exposed hydrophobic SASA from 429 to 1356 A^2, largest patch
+  area from 168 to 366 A^2, and SAP_max from 0.187 to 0.597. All three remain
+  below the crystal values (1718 / 438 / 0.667). But SAP is still a
+  **construct-validated** measure here, not an experimentally validated one:
+  no HIC data, no solubility assay and no sequence-based aggregation predictor
+  is installed, so the controls in §3.8 establish that the implementation
+  behaves correctly, not that the arms would behave correctly in a tube.
+- **"Within the natural range" is doing real work in the SAP conclusion, and
+  it is a weaker claim than it sounds.** It is not "optimal", and Ovo's
+  wet-lab correlation is on clinical mAbs selected for developability. The
+  honest framing is in §3.8's second limit and it should survive into the
+  paper unsoftened.
+- **The compactness adjustment (§3.9) uses a linear Theil-Sen fit** on 60
+  natural proteins with a slope CI of [3.85, 8.63] — wide. The adjusted
+  conclusions are robust to that range, but a larger natural reference set
+  would tighten them, and the relationship need not be linear.
+- **Gate V3 rejects real AFDB structures** (§3.1) — reported, now widened to
+  [1.90, 3.00]. **Gate V6 rejects real crystals** for an unrelated reason
+  (§3.8) — reported, with a fix. Both are the same class of error: a gate
+  calibrated on generated structures and never tested against the natural
+  population it implicitly claims to describe. Worth checking V1, V2 and V4
+  the same way.
+- **Agent 3's backbone-noise arms are n = 8, seed 0 only**, so they fail V5
+  and everything derived from them is exploratory. They carry
+  `bank = a3_samples.npz:exploratory` in every row. The SAP and compactness
+  conclusions that depend on them are flagged as underpowered where they
+  appear.

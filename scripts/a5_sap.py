@@ -247,21 +247,42 @@ def sap(X, am, aa, ref, radii=RADII, iso_denominator=False, tag="s"):
 iN, iC = ATOM37_INDEX["N"], ATOM37_INDEX["C"]
 
 
-def v6(X, am):
+def v6(X, am, break_cut=2.0):
     """Gate V6 (protocol amendment 8): peptide bond C(i)-N(i+1).
 
     Mean in [1.30, 1.36] A and >= 95% of bonds within 0.1 A of 1.329 A.
-    Same definition as Agent 4's `geom()`, which is where the gate came from.
-    Measured rather than assumed for every refiner, including the two that
-    "do not touch the backbone" -- assuming that is exactly how a problem
-    would hide.
+
+    ONE CALIBRATION FIX relative to the literal gate, with evidence. Taken
+    literally the gate fails four of the thirty deposited crystals here --
+    13TC, 13TW, 13UF, 1CZB -- which is the same failure mode V3 had before it
+    was widened. The cause is not geometry: each of those is a multi-chain or
+    gapped model, so consecutive rows of the residue array straddle a chain
+    junction and contribute ONE C-N distance of 5.0-8.8 A. That single value
+    drags the mean from 1.328 to 1.375-1.381, while every actual peptide bond
+    is near-ideal (sd 0.007-0.014 A, 0% more than 0.1 A off). Excluding
+    non-bonded pairs, all four pass comfortably.
+
+    So any C-N separation above `break_cut` is treated as a chain break rather
+    than a bad bond, which is standard practice, and the break count is
+    reported so the exclusion is visible rather than silent. Both versions are
+    returned: `cn_mean`/`cn_bad` exclude breaks and are what the gate is
+    evaluated on, `cn_mean_raw` keeps them for anyone who wants the literal
+    gate. For the generated arms the two are identical -- LD1 never produces a
+    chain break -- so this changes no benchmark number, only the reference
+    populations the benchmark is compared against.
     """
     ok = am[:-1, iC] & am[1:, iN]
     cn = np.linalg.norm(X[1:, iN] - X[:-1, iC], axis=-1)[ok]
     if not len(cn):
-        return dict(cn_mean=np.nan, cn_sd=np.nan, cn_bad=np.nan)
-    return dict(cn_mean=float(cn.mean()), cn_sd=float(cn.std()),
-                cn_bad=float((np.abs(cn - 1.329) > 0.1).mean()))
+        return dict(cn_mean=np.nan, cn_sd=np.nan, cn_bad=np.nan,
+                    cn_mean_raw=np.nan, cn_breaks=0)
+    bonded = cn[cn <= break_cut]
+    if not len(bonded):
+        bonded = cn
+    return dict(cn_mean=float(bonded.mean()), cn_sd=float(bonded.std()),
+                cn_bad=float((np.abs(bonded - 1.329) > 0.1).mean()),
+                cn_mean_raw=float(cn.mean()),
+                cn_breaks=int((cn > break_cut).sum()))
 
 
 def summarise(X, am, aa, ref, tag, radii=RADII, iso_denominator=False):
