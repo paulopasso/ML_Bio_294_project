@@ -3,6 +3,23 @@
 **Read `FINDINGS-overnight.md` first. Then `figures/fig5_suppression.png`.**
 Everything else below is navigation.
 
+> ## THE LATEST DEMOTION, AND IT IS OURS
+>
+> **The knob's hydrophobic patches do not survive folding — they inflate.**
+> `largest_patch_h6` **+4.30 [+1.6, +7.4]**, `sap_max` **+0.238 [+0.061,
+> +0.411]**, `hpatch_sc_frac` rising to **0.470 against crystals' 0.437** — all
+> significant, all on the knob. **The redesigned arms do not move.**
+>
+> **So every chemistry number we have is measured on a backbone that, for the
+> knob specifically, is not what folds.** "The knob reaches natural" is
+> established of the *generated* structure and **not** of the folded one.
+> `figures/fig6_anchor.png` is stamped **PROVISIONAL** for this reason.
+>
+> **The fidelity ordering inverts the chemistry ordering.** The redesigned arms
+> have *less* exposed hydrophobic chemistry and **what they have is real**; the
+> knob has *more* and part of it is an artifact of scoring its own input.
+> See §2d and amendment 51.
+
 > **An earlier version of this file, written at 00:20, stated the project's
 > headline as a 38.2% patch-gap closure and named B4 as the baseline to beat.
 > Both are RETRACTED.** That version was superseded four times over the course
