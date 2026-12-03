@@ -269,6 +269,26 @@ Its real cost is aggregation: SAP_max +0.175 [+0.149, +0.200] — restoring the
 parent's surface hydrophobics restores the parent's aggregation propensity.
 Still inside the natural range.
 
+## 2c. The question we were asked to settle, and could not
+
+We were asked to determine whether high-noise generation contributes anything
+that could not be obtained by constrained redesign of low-noise backbones.
+
+**We cannot tell, and we can say exactly why.** On the anchored alphabet-free
+statistic, the knob alone, the combination and selective repair are **mutually
+indistinguishable** — so we can show neither that constrained redesign recovers
+what the knob provides, nor that it fails to. What *does* separate: all three
+beat default La-Proteina (23.02) and redesign-of-a-low-noise-backbone (25.32),
+both of which sit outside and below the natural interval.
+
+**The reason is the anchor, not the arms.** A paired within-arm contrast and a
+distance-to-natural comparison have different error structures: the first is
+tight (protection vs unprotected redesign is +239.6 [+126.6, +350.5], clearly
+separated), the second inherits the natural reference's SE of 0.852 and is not.
+**So the fix is a larger, length-matched natural reference — not more generated
+samples.** The scale-up running tonight does not address it. That is a cheap,
+concrete follow-up.
+
 ## 3. What we can defend
 
 **The latent-noise axis is real and unexplored.** Every shipped La-Proteina

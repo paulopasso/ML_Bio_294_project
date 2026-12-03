@@ -2551,3 +2551,90 @@ own prose.
 **Standing rule, effective now: no claim enters a deliverable without the
 artifact being re-read at the moment of writing. A number I remember is not a
 number I have.**
+
+---
+
+# AMENDMENT 44 (coordinator, 02:40) — THE ARMS SEPARATE; THEIR DISTANCES TO NATURAL DO NOT. AND THE BRIEF'S "ESSENTIAL" QUESTION IS UNRESOLVED.
+
+## 44a. Agent 4 named its own error better than the audit did
+
+> *"I credited `ld1_high` with being inside the natural CI and in the same
+> breath demoted `rep_hyd6` to 'overshoots, ranks fourth' **on point estimates
+> alone**. I used the interval for one arm and point estimates for another.
+> **That the asymmetry ran against my own arm doesn't make it sound — being
+> unjustifiably hard on your own result is still a reporting error.**"*
+
+That is worth keeping as a rule in its own right. **Self-criticism that is
+statistically unjustified is still unjustified.** Several of tonight's
+retractions were correct; this one was a reporting error wearing the costume of
+rigour, and it propagated into my amendment 40 before the audit caught it.
+
+Anchor verified independently: **27.037, sd 6.600, SE 0.852, CI [25.451,
+28.762]**. Inside: `rep_hyd6` 28.113, `ld1_high` 27.200, `mpnn_high` 26.605,
+`rep_full` 26.241. **Outside, below: B4 25.320, B0 23.016.**
+
+## 44b. THE DISTINCTION THAT MATTERS, and it cuts in Agent 4's favour
+
+Agent 4 flagged this rather than burying it, which is the correct direction of
+disclosure for a point that helps you:
+
+- **The ARMS separate from each other.** `rep_hyd6` [27.389, 28.839] and
+  `rep_full` [25.760, 26.755] **do not overlap**, matching the paired contrast
+  **+239.6 [+126.6, +350.5]**.
+- **Their DISTANCES TO NATURAL do not separate** — because that comparison
+  **inherits the anchor's SE**, while the paired contrast does not.
+
+> **"Protection raises exposed apolar area over unprotected redesign" is well
+> supported. "And that makes it worse than natural" is not.**
+
+**Generalise it:** a paired within-arm contrast and a distance-to-anchor
+comparison have **different error structures**, and an anchor precise enough
+for the first can be far too imprecise for the second. We have been reading
+|dev| tables all night as though they inherited the tight CIs of the paired
+contrasts beside them. **They do not.**
+
+So: **there is no statistic on which `rep_hyd6` is demonstrably best, and none
+on which it is demonstrably behind the knob.** Amendment 40's demotion survives
+in **direction only**.
+
+## 44c. The selective-repair refold is a COST test, not a benefit test
+
+Agent 4's power analysis, registered **before the number exists**: control sd
+0.0525, SE(diff) at n=10 vs n=30 **0.0192**, **MDE 0.0376**. So **only a drop
+below ~0.930 is detectable**, and there are just **1.98 SE** of headroom
+between the control's 0.967 and the ceiling.
+
+**The refold therefore cannot show the method helps. It can only show whether
+protection is cheap.** Registered:
+
+- **R5**: scTM >= 0.951 — *labelled weak by its own author*, since 88.3% of the
+  sequence comes from the control's own generator, so a high value is close to
+  structurally forced.
+- **R6**: the difference will **not** exclude zero.
+- **R7**: **no verdict against the 0.90–0.95 band.** An observed 0.952 carries
+  CI [0.919, 0.985], spanning the entire band. **It will not be retrofitted
+  into a success.**
+- **Decision rule, one-sided:** **>= 0.930 → protection is cheap; < 0.930 → the
+  arm is withdrawn regardless of its area statistics.**
+
+## 44d. THE BRIEF'S "ESSENTIAL" QUESTION — our honest answer is "we cannot tell"
+
+The brief states: *"It is essential to determine whether high-noise generation
+contributes anything that could not be obtained by constrained redesign of
+low-noise backbones."*
+
+**Answer, at the width the evidence allows: UNRESOLVED.** On the anchored
+alphabet-free statistic, **the knob alone, the combination and selective repair
+are mutually indistinguishable**. We can show **neither** that constrained
+redesign recovers what high-noise generation provides, **nor** that it fails to.
+
+**What does survive:** all three **clearly beat** B0 default (23.02) and B4,
+redesign of a low-noise backbone (25.32) — both outside the natural CI, both
+below it.
+
+**And we can name the specific reason we cannot resolve it**, which is better
+than a bare null: **the anchor's SE (0.852, n=60 crystals) dominates the
+comparison.** Resolving it needs a **larger and length-matched natural
+reference**, not more generated samples — so Agent 3's scale-up, which fixes
+the generated n, **does not fix this**. That is a concrete, cheap follow-up and
+it belongs in the write-up as such.
