@@ -14,7 +14,197 @@ as a citation; §5 lists the items still flagged unverified.
 
 ---
 
-## 0. EARLY VERDICT for tonight's method (written 2026-12-03, selective sequence repair)
+## 0. VERDICT on the WINNING ARM: raised latent noise + MPNN redesign
+
+**Written 03:xx PST 2026-12-03, after the method changed. Blunt version: the
+pipeline is not novel and I would not claim it. Two of the three things the
+coordinator hoped were unreported are published, one as the standard
+evaluation protocol of the entire backbone-diffusion literature. What survives
+is the *axis we measure on* and the *specific knob*, not the recipe.**
+
+### Item 1 — "raise noise for diversity, let a fixed-backbone designer absorb the quality cost": PUBLISHED, and it is the field's default protocol
+
+This is the answer I least wanted to give and the one I am most confident in.
+
+For backbone-only generators, **designability is *defined* as the result of
+discarding nothing and redesigning with ProteinMPNN, then refolding.** So
+every sampling-noise sweep in that literature is already, by construction,
+"raise the noise, let MPNN absorb the cost, measure what is left". It is not a
+method anyone proposed; it is how the field reports results.
+
+The explicit statements:
+
+- **RFdiffusion's own README** recommends `denoiser.noise_scale_ca=0.5` and
+  says in so many words that noise reduction *"improves the quality of models
+  coming out of diffusion, but at the expense of diversity"*, with separate
+  knobs for translations (`noise_scale_ca`) and rotations
+  (`noise_scale_frame`). <https://github.com/RosettaCommons/RFdiffusion>
+- **CA_RFdiffusion** (Baker lab) documents a community sweep — 0.05 found
+  *"most effective for efficiency of generating designs that pass filters"* —
+  and explicitly invites *"higher noise_scale to trade diversity for
+  efficiency of passing design filters"*.
+  <https://github.com/baker-laboratory/CA_RFDiffusion>
+- **Genie** (Lin & Alquraishi, ICML 2023) sweeps the sampling noise scale,
+  reports *"lower sampling noise leads to higher quality structures at a cost
+  of lower diversity"*, and **optimises an F1 of designability and diversity
+  over the noise scale**, finding 0.4 optimal for Genie against RFdiffusion's
+  default of 1. Its designability is ProteinMPNN → refold.
+  <https://proceedings.mlr.press/v202/lin23a/lin23a.pdf>
+  **This is our arm's logic, published in 2023, with a scalar objective over
+  the noise knob.**
+- **Proteina** (ICLR 2025 oral) sweeps γ and states noise reduction *"often
+  improv[es] designability at the cost of diversity"*, while conceding it *"is
+  not a principled way to reduce the temperature"*.
+- A Generalized-Poisson-Flow ablation puts numbers on the same curve: γ=0.3
+  → designability 97.7 / diversity 0.27; γ=0.5 → 82.6 / 0.45.
+  <https://arxiv.org/abs/2607.09039>
+
+**There is no method contribution in "raise the noise and redesign".** If we
+write that sentence as a contribution, Genie's §F1 noise sweep is the reviewer's
+one-line rebuttal.
+
+### Item 2 — "a co-design model's own sequence is worse than MPNN redesigning its backbone": PUBLISHED as a known general pattern
+
+Also pre-empted, and from two directions.
+
+**Stated as an established fact in the literature.** SeedProteo (ByteDance
+Seed, arXiv:2512.24192v2, <https://arxiv.org/html/2512.24192v2>), §3
+introductory paragraph, of *"numerous diffusion-based co-design methods"* in
+*"either backbone or all-atom form"*:
+
+> *"the sequence consistency of their outputs is generally lower than that
+> achieved by redesigning structures using ProteinMPNN"*
+
+No citation is given for it — it is asserted as common knowledge, which is
+worse for us than a citation would be. Corroborating: **A-CODE** reports the
+gap between one-stage co-design and two-stage MPNN pipelines *"has shrunk, but
+it remains non-negligible"*; **Pallatom**'s own sequences score slightly below
+ProteinMPNN's; and SeedProteo separately finds ProteinMPNN-derived sequences
+had higher average success rates than pure co-design, attributing it to
+ProteinMPNN being tuned for fixed-backbone recovery.
+
+**And the number is already in La-Proteina's own Table 1.** Read from
+<https://arxiv.org/html/2507.09466v2>, La-Proteina rows (column mapping
+verified by position — re-check before quoting in the paper):
+
+| (η_x, η_z) | co-designability, all-atom (own sequence) | designability MPNN-8 | designability MPNN-1 |
+|---|---|---|---|
+| (0.1, 0.1) | **68.4** | **93.8** | 82.6 |
+| (0.2, 0.1) | 60.6 | 95.4 | 80.2 |
+| (0.3, 0.1) | 53.8 | 94.6 | 76.0 |
+| tri (0.1, 0.1) | **75.0** | **94.6** | 84.6 |
+| tri (0.3, 0.1) | 71.6 | 95.2 | 83.4 |
+
+Their own paper shows MPNN redesign of their backbone beating their own
+sequence by ~25 designability points at default noise. §4.1 says the model
+*"designability uses ProteinMPNN … to produce sequences for generated
+structures"* while *"co-designability evaluates how well co-generated
+sequences fold into generated structures"* — so the two columns are exactly
+"their sequence" vs "MPNN's sequence on their backbone".
+
+**The one thing that is genuinely unreported here**, and it is a framing
+rather than a fact: *nobody comments on the gap.* I searched §4.1 and found no
+sentence acknowledging that MPNN beats their own sequence head, no discussion
+of discarding their sequence, and no comparison of their sequence head to an
+inverse-folding model. The numbers are published and the implication is not
+drawn. That is a thin contribution — "we read their Table 1 carefully" — and I
+do not think it carries a paper on its own. It is a good *paragraph*.
+
+### Item 3 — "ProteinMPNN improves its input's chemistry": PARTLY KNOWN, and our version contains a contradiction we must resolve first
+
+Mixed, and I could not find a clean head-to-head.
+
+- **Supportive precedent:** Amann et al., *Protein Science* 2026
+  (<https://doi.org/10.1002/pro.70614>) redesigned non-conserved positions of
+  *Plasmodium falciparum* proteins with ProteinMPNN and cut hydrophobic
+  surface fraction (e.g. 0.34 → 0.24), reading it as reduced aggregation
+  tendency. So "MPNN redesign lowers exposed hydrophobic surface" has a
+  published instance.
+- **Counterevidence:** Goverde et al. (*Nature* 630, 2024) found stock
+  ProteinMPNN *"consistently recovered the surface hydrophobics"* on
+  membrane-like topologies, needing a retrained SolubleMPNN to reduce them.
+- **Null:** a design benchmark reports ProteinMPNN at 0.43 surface
+  hydrophobicity against native 0.43–0.44 — i.e. **matching** native, neither
+  improving nor degrading.
+
+So the direction is context-dependent and nobody reports the specific joint
+claim we have. **But before we claim it, there is an internal contradiction
+that I think is the most important thing in this section.**
+
+Our result is: largest exposed hydrophobic **patch up** (10.37 vs parent, vs
+crystal 11.10) *and* **SAP down** (0.465 from the parent's 0.590). The
+published relationship between those two quantities is **positive and
+wet-lab-validated**: Ovo reports Hydrophobic SAP vs HIC retention time on
+clinical-stage mAbs at **Spearman ρ = 0.58**, precisely because *"proteins
+with larger hydrophobic patches bind more strongly to the nonpolar HIC resin
+and elute later"* (Europe PMC `PMC13658209`). SAP is a *spatial aggregation
+propensity* — a patch statistic by construction (Chennamsetty et al. 2009).
+
+**Patch size up with SAP down is therefore, on its face, the two metrics
+disagreeing about the same physical thing.** Either (a) we have a real and
+interesting dissociation — bigger but *better-formed* patches, e.g. more
+patches of moderate SAP-weighted hydrophobicity rather than one aggregation-
+prone greasy patch — which would be a genuine finding and needs to be
+demonstrated, not asserted; or (b) one of the two metrics is not measuring
+what we think, e.g. our identity-free virtual-CB patch metric counts residues
+whose SAP weight is low (Ala, Gly, Thr-adjacent), so "patch >= 6" is being met
+by weakly hydrophobic residues that SAP correctly discounts.
+
+**Recommended check, cheap and no lock:** correlate per-protein `SAP_max`
+against largest-patch size across all arms, and report the sign. If our own
+data reproduces Ovo's positive ρ across arms but shows a negative *within-arm
+shift*, that is a real dissociation worth a figure. If the two are
+anti-correlated across arms, we have a metric problem, not a result — and U4
+and U5 in the frozen criterion are then pulling against each other, which the
+coordinator needs to know before n≈95 is spent. I flag this as the single
+highest-risk item in tonight's result.
+
+### What actually survives, and it is narrow
+
+1. **The diversity axis.** Every noise-vs-designability result above measures
+   *structural* diversity — pairwise TM, cluster counts, fold coverage. I
+   verified earlier that SHAPES, Protein FID, Proteina's FPSD/fS/fJSD,
+   Scaffold-Lab and Genie **do not measure surface chemistry at all**
+   (Scaffold-Lab does not even contain the strings "hydrophobic", "surface" or
+   "SASA"). So "the noise knob buys *surface-chemistry* diversity, and a
+   fixed-backbone designer keeps it" is a claim about a quantity nobody in
+   this literature has tracked. **This is our strongest remaining claim and it
+   is a measurement claim.**
+2. **η_z alone, past the authors' range.** Verified: every La-Proteina row in
+   Table 1 pins η_z = 0.1 and sweeps η_x only; η_z is raised only in Appendix
+   J.4, and only *jointly* with η_x, to 0.9. We raise η_z alone to 1.0 with
+   η_x held at 0.1. Note RFdiffusion also separates its two noise knobs
+   (`noise_scale_ca` vs `noise_scale_frame`), so "separate noise knobs exist"
+   is not novel — but **backbone-vs-latent** separation in a partially-latent
+   model, with latent >> backbone, is unexplored upstream and the protocol
+   already identifies it as our novelty. It survives scrutiny.
+3. **The yield framing** (Agent 7's metric) — see §4 and my message to Agent 7.
+
+### Recommendation, as bluntly as I can put it
+
+**Do not frame the paper around the pipeline.** "Raise noise, redesign with
+MPNN" is Genie 2023 plus the default protocol of every backbone diffusion
+paper, and "co-design sequences are worse than MPNN redesign" is asserted as
+common knowledge in SeedProteo and visible in La-Proteina's own Table 1.
+Claiming either will be caught.
+
+**Frame it around what is actually unmeasured:** that the quality–diversity
+trade-off in protein generation has only ever been evaluated on fold
+structure, that on *surface chemistry* the trade-off has a different and more
+favourable shape, and that 66.1% of the gap to natural exposed-hydrophobic
+clustering can be closed by a pipeline nobody tried because the model's
+headline metric (co-designability) penalises throwing its own sequence away.
+That last clause is the honest and interesting version of item 2: not "their
+sequence is bad" — which is known — but **"optimising for co-designability is
+what hid this result."**
+
+And keep the negative results in: the method we abandoned (gradient guidance,
+published as GOLD) and the one we killed tonight (selective repair, refuted by
+Agent 5) are more informative than the arm that worked.
+
+---
+
+## 0a. EARLIER VERDICT, now largely moot — selective sequence repair
 
 **Posted first and committed early because Agent 4 is implementing against the
 clock. Based on four verified hits plus one paper I could not fetch yet
@@ -1191,11 +1381,15 @@ metrics):
 paper withheld its diversity and novelty figures because of *"a bug recently
 identified in the `alntmscore` output of FoldSeek versions prior to v10
 (release 10-941cd33), which renders many previously reported TM-based metrics
-incorrect"* (arXiv:2604.21809; snippet-level, verify against Foldseek release
-notes). La-Proteina's own Appendix J.1 is titled "Novelty Results with Newer
-Foldseek Version", so its authors hit this too. **Any TM-based diversity or
-novelty number we quote from a pre-v10 paper is suspect**, and if we compute
-one ourselves we must record the Foldseek version.
+incorrect"*. **Citation correction:** I previously attributed that quote to
+arXiv:2604.21809; a check found **that ID is "Quotient-Space Diffusion
+Models", and the attribution is wrong.** The quote is real but I have not
+re-established its source, so **do not cite an arXiv ID for it** — cite the
+Foldseek release notes for `10-941cd33` directly, or omit. The corroborating
+fact that *is* solid: La-Proteina's Appendix J.1 is titled "Novelty Results
+with Newer Foldseek Version", so its authors hit this. **Any TM-based
+diversity or novelty number we quote from a pre-v10 paper is suspect**, and if
+we compute one ourselves we must record the Foldseek version.
 
 ---
 
@@ -1285,10 +1479,14 @@ Appendix J, §3.4 and Table 1 (<https://arxiv.org/html/2507.09466v2>);
 Still flagged as **unverified or to re-check before citing**: *GPCRLMD*
 (<https://arxiv.org/abs/2602.03902>); *MODS*
 (<https://arxiv.org/abs/2610.28943>); *MoMST* (ICML 2026, PMLR v306
-`yang26du`); Lu & Huang's review (<https://arxiv.org/abs/2609.04465>, PDF
-extraction failed); and the Foldseek `alntmscore` bug report
-(<https://arxiv.org/abs/2604.21809>). Also: there is **no biomolecular paper
-called "EnergyDiff"** — if that name is in our notes it is wrong.
+`yang26du`); and Lu & Huang's review (<https://arxiv.org/abs/2609.04465>, PDF
+extraction failed).
+
+**Two citation errors found and corrected, both mine:** arXiv:2604.21809 is
+**"Quotient-Space Diffusion Models", not a Foldseek bug report** — the
+`alntmscore` quote must not be attributed to it (see §4). And there is **no
+biomolecular paper called "EnergyDiff"** — if that name is in our notes it is
+wrong.
 
 Generic training-free-guidance literature (the cluster that settles the
 verdict; arXiv pages and, where quoted, the body or appendix):
