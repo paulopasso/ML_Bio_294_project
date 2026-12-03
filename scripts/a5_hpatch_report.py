@@ -78,6 +78,12 @@ def main():
     d = pd.read_parquet(RES / "a5_b4.parquet")
     try:
         nul = pd.read_parquet(RES / "a5_null.parquet")
+        # a5_null writes rows straight from row_for, so it lacks the join keys
+        # a5_b4.main adds. Derive them from the protein string, same rule.
+        if "parent_seed" not in nul.columns:
+            part = nul.protein.str.rsplit("_s", n=1).str[1].str.split("_")
+            nul["parent_seed"] = part.str[0].astype(int)
+            nul["parent_index"] = part.str[1].astype(int)
     except FileNotFoundError:
         nul = None
     if not any(c.startswith("hpatch") for c in d.columns):
@@ -174,13 +180,25 @@ def main():
               "backbone, which is\n  the form Agent 7 established as the "
               "defensible one -- unpaired, the\n  natural populations straddle "
               "the baseline (AFDB above it, crystals below).")
+        # Each null is paired against the sequence it was permuted FROM, on
+        # the identical backbone: shuf_mpnn against MPNN's own placement
+        # (comb_i0), shuf_ld1 against LD1's own (high/faspr). That isolates
+        # PLACEMENT, since composition is identical by construction.
+        for nm, parent, plab in (
+                ("shuf_mpnn/faspr", "comb_i0/faspr", "MPNN's own placement"),
+                ("shuf_ld1/faspr", "high/faspr", "LD1's own placement")):
+            sh = nul[nul.armn == nm]
+            if sh.empty:
+                continue
+            print(f"\n  {nm} vs {plab}:")
+            for s in SFX:
+                col = f"hpatch_sc_max{s}"
+                dd, lo, hi, n = paired(sh, d[d.armn == parent], col, rng)
+                sig = ("SIG null HIGHER" if lo > 0 else
+                       ("SIG null LOWER" if hi < 0 else "ns"))
+                print(f"    {LBL[s]:22s} permuted - parent {dd:+9.1f} "
+                      f"[{lo:+8.1f}, {hi:+8.1f}] {sig}  n={n}")
         sh = nul[nul.armn == "shuf_mpnn/faspr"]
-        for s in SFX:
-            col = f"hpatch_sc_max{s}"
-            dd, lo, hi, n = paired(sh, d[d.armn == "comb_i0/faspr"], col, rng)
-            sig = "SIG" if not (lo <= 0 <= hi) else "ns "
-            print(f"    {LBL[s]:22s} null - its parent arm {dd:+9.1f} "
-                  f"[{lo:+8.1f}, {hi:+8.1f}] {sig}  n={n}")
         print("\n  And unpaired against the naturals, for the straddle check:")
         for s in SFX:
             col = f"hpatch_sc_max{s}"

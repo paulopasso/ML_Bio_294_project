@@ -1866,6 +1866,151 @@ failure" rather than a clean pass — the interval is [−1.47, +3.00] and inclu
 endorsement than I would like for a load-bearing mechanism, and the paired
 design is doing real work in making it usable.
 
+### 3.21 hpatch (Jacak 2012): the gain vanishes — and the immunity premise is false, which makes the vanishing stronger
+
+`scripts/a5_hpatch.py`, `scripts/a5_hpatch_report.py`. Union-find connected
+components over SASA-overlapping nonpolar atoms, each patch scored by its own
+area, per Jacak, Leaver-Fay & Kuhlman, *Proteins* 2012;80(3):825–838, PMID
+22223219 (Rosetta v3.3 `hpatch`).
+
+**Status, stated before the numbers.** This is a **pre-registered follow-up and
+independent check, not a replacement for anything frozen.** The freeze stands
+at `a7-1.0`. Agent 7's §6.2 predicted hpatch would *stabilise* the method
+contrast — that is, **flatter our arms** — and refused to re-freeze on it,
+because adopting a statistic after seeing how it ranks your own arms is the
+metric-shopping the protocol forbids. So the reading is deliberately
+asymmetric: **survival would be corroboration only; vanishing is the strong
+result.**
+
+#### FIRST, A CORRECTION TO THE PREMISE: hpatch is NOT immune to the alanine loading
+
+The rationale for running this was that "alanine inflates a residue count but
+contributes almost no hydrophobic *area*". **Measured on six crystals, that is
+false.** Exposed nonpolar sidechain area per residue:
+
+| residue | Å² per residue | vs PHE | Å² per atom |
+|---|---|---|---|
+| LYS | 51.60 | 1.61 | 12.90 |
+| LEU | 39.56 | 1.24 | 9.89 |
+| THR | 32.21 | 1.01 | 16.10 |
+| PHE | 32.03 | 1.00 | 4.58 |
+| **ALA** | **25.72** | **0.80** | **25.72** |
+| ILE | 22.31 | 0.70 | 5.58 |
+
+**Alanine carries 0.80 of a phenylalanine's exposed nonpolar area**, against
+1.00 under a residue count and 0.232 under the Black & Mould weight. The
+mechanism is geometric: alanine's lone CB averages **25.72 Å² per atom, the
+highest exposure of any residue**, because it has no neighbouring sidechain
+atoms to occlude it, while phenylalanine's seven ring carbons average **4.58 Å²
+per atom** because they bury one another. **Area weighting discounts alanine
+*less* than a hydrophobicity scale does, not more.**
+
+A second problem is visible in the same table: **element-level nonpolarity is
+not residue hydrophobicity.** Lysine (51.60 Å²) exceeds leucine (39.56) and
+threonine (32.21) ties phenylalanine (32.03), because a butyl chain is nonpolar
+by element while the residue is strongly hydrophilic. hpatch scores that area
+as hydrophobic patch.
+
+So hpatch measures a real physical quantity — nonpolar solvent-accessible area,
+which is what actually drives aggregation — but it is **not** the
+alanine-immune instrument the experiment was premised on. **This makes the
+result below more informative, not less: the gain vanishes on a statistic that
+still partially rewards the alanine loading.**
+
+#### Over-merging: the literal adjacency percolates, reproducing Lijnzaad's objection
+
+Calibrating on natives alone, before looking at any arm:
+
+| grid point | crystal n patches | crystal max Å² | % of nonpolar area in largest |
+|---|---|---|---|
+| tol 0, floor 0 (literal) | **1.1** | 3818.5 | **99.7%** |
+| tol −1, floor 5 | 33.6 | 769.1 | 21.6% |
+| tol −1.5, floor 5 | 58.6 | 324.9 | 9.1% |
+| tol −2, floor 0 | 65.3 | 431.8 | 11.3% |
+
+Under the literal expanded-sphere criterion **every native surface is one
+patch**, which contradicts the paper's own premise, so the literal reading
+cannot be their implementation. Surfaces are ~44% nonpolar *by area*, so bare
+contiguity percolates — Lijnzaad's published objection, rederived from our data.
+Rather than tune the adjacency to match a remembered literature value — the
+exact move that discredited our strict set — **no parameter is chosen and every
+conclusion is evaluated at all four grid points.**
+
+#### THE RESULT: the combination's gain over B4 vanishes at every grid point
+
+| grid point | comb − B4, patch area, i0 | i1 |
+|---|---|---|
+| tol 0, floor 0 | +88.5 [−12.6, +191.3] ns | +113.1 [−3.8, +236.7] ns |
+| tol −1, floor 5 | +45.2 [−85.7, +174.6] ns | +16.0 [−71.8, +103.1] ns |
+| tol −1.5, floor 5 | **+1.2** [−46.3, +43.3] ns | +9.7 [−32.2, +48.7] ns |
+| tol −2, floor 0 | **−0.3** [−126.5, +120.0] ns | +0.7 [−117.2, +107.1] ns |
+
+**Not significant anywhere, and at the fragmenting points the point estimate
+collapses to essentially zero.** Top-3 area behaves the same. The grid agrees,
+so the adjacency ambiguity does not matter.
+
+**And paired, redesign does not build patches — it removes them.** Combination
+minus B1 on the same parents:
+
+| grid point | i0 | i1 |
+|---|---|---|
+| tol 0, floor 0 | **−116.2 [−212.8, −21.4] SIG** | **−103.6 [−206.9, −2.1] SIG** |
+| tol −1, floor 5 | +48.5 ns | −47.0 ns |
+| tol −1.5, floor 5 | −18.4 ns | **−32.2 [−63.1, −2.0] SIG** |
+| tol −2, floor 0 | −32.5 ns | −27.2 ns |
+
+**No grid point shows a significant increase; three show significant
+decreases.** This is the independent confirmation the retraction wanted, from a
+peer-reviewed statistic we did not design, one expected to flatter us.
+
+#### Where the null lands on patch area: clustering behaves like amount
+
+Paired against the sequence each null was permuted *from*, on the identical
+backbone, so composition is fixed and only placement differs:
+
+| grid point | shuf vs MPNN's placement | shuf vs LD1's placement |
+|---|---|---|
+| tol 0, floor 0 | **+1081.3 SIG higher** | **+966.9 SIG higher** |
+| tol −1, floor 5 | **+311.3 SIG higher** | **+370.1 SIG higher** |
+| tol −1.5, floor 5 | **+112.5 SIG higher** | **+119.0 SIG higher** |
+| tol −2, floor 0 | −20.2 [−79.2, +35.4] ns | −38.2 [−96.2, +21.7] ns |
+
+**At three of four grid points a permuted sequence builds significantly larger
+patches than the real one it came from.** So the coordinator's generalisation
+extends from amount to clustering: real proteins actively suppress exposed
+hydrophobic clustering, permutation removes the suppression, and **"more" is
+not better for patch area either.**
+
+**One nuance worth recording rather than smoothing over.** At the most
+fragmenting grid point the null is *not* above its parent (n.s., point estimate
+slightly negative). That is a single point of four and it is n.s. rather than
+null-lower, so it does not overturn the generalisation — but it hints that at
+fine enough fragmentation patch area may stop being null-maximised, which is
+the first place I have seen any exposed-hydrophobicity statistic fail to reward
+permutation. If anything is worth following up, it is that.
+
+**The straddle check reproduces Agent 7's correction.** Unpaired, the null sits
+*between* crystal and AFDB at three grid points (e.g. 344.6 against crystal
+324.9 and AFDB 417.6) and *below* crystal at the fourth. **The natural
+populations straddle the null**, so "nulls beat deposited crystals" is a
+paired-only claim on patch area as it was on amount.
+
+#### The one parameter-free quantity corroborates the knob
+
+`hpatch_sc_frac`, the nonpolar share of exposed area, needs no adjacency rule
+and is identical across the grid:
+
+| | B0 | B4 | combination | **B1 noise** | *crystal* | *AFDB* |
+|---|---|---|---|---|---|---|
+| nonpolar fraction | 0.361 | 0.405 | 0.431 | **0.445** | *0.437* | *0.471* |
+
+**B1 lands on the crystal value to within 0.008**, with the combination
+slightly below it and B4 further below. That is independent corroboration, from
+an alphabet-free area statistic, of section 3.18's finding that the knob alone
+reaches natural and redesign moves away from it. All generated arms sit below
+AFDB, i.e. **over-suppressed rather than under-suppressed**, which is the
+direction the coordinator's framing predicts.
+
 ## 4. The verdict asked for
 
 **Q1 — does an established repacker keep the recovered diversity?** **Yes, for
