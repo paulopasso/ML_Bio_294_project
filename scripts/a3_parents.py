@@ -1,0 +1,130 @@
+#!/usr/bin/env python
+"""AGENT 3: the shared parent-backbone manifest every redesign arm indexes.
+
+Tonight's factorial ({B0, B1} parents x {no redesign, full MPNN+FASPR,
+selective repair}) is only valid if every arm runs on the SAME parents. This
+publishes `results/a3_parents.parquet` so Agents 4 and 5 can index parents
+without guessing, and it VERIFIES rather than assumes that the populations are
+the ones Agent 2 already refolded.
+
+B1 was redesignated to eta_z = 1.0 by amendment 20 (Agent 3's pre-registered
+reversal condition fired). Both parent arms therefore live on the canonical
+bank `results/correction_samples.npz`:
+
+    B0  eta_z = 0.1   keys baseline,            baseline_s1,            baseline_s2
+    B1  eta_z = 1.0   keys noise_global_1.0,    noise_global_1.0_s1,    noise_global_1.0_s2
+
+**NAMING HAZARD, read this before joining on arm name.** In
+`results/a2_designability.parquet` the arm literally labelled
+`B1_tuned_noise` is the OLD B1, eta_z = **1.5**, drawn from
+`a3_samples.npz` (scTM 0.635). The NEW B1, eta_z = 1.0, appears there under
+`highnoise_global_1.0` (scTM 0.791). Joining on the string "B1" gets the
+retired arm. This manifest carries `a2_arm` so that join is explicit.
+
+Verification performed (not assumed): per-protein Rg and CA-CA mean are
+recomputed from the npz coordinates and matched against the values Agent 2
+stored for the same (arm, seed, index) at 1e-3 tolerance. A SHA-256 over the
+coordinate and aatype bytes is published per protein so any agent can prove it
+is holding the same protein.
+
+    .venv/bin/python scripts/a3_parents.py
+"""
+from __future__ import annotations
+
+import hashlib
+import sys
+import warnings
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+warnings.filterwarnings("ignore")
+
+from laprot.constants import ATOM37_INDEX  # noqa: E402
+
+RES = Path("results")
+BANK = RES / "correction_samples.npz"
+OUT = RES / "a3_parents.parquet"
+iCA = ATOM37_INDEX["CA"]
+
+# arm -> (eta_z, {seed: npz key prefix}, Agent 2's arm label for the same proteins)
+PARENTS = {
+    "B0": (0.1, {0: "baseline", 1: "baseline_s1", 2: "baseline_s2"},
+           "B0_default"),
+    "B1": (1.0, {0: "noise_global_1.0", 1: "noise_global_1.0_s1",
+                 2: "noise_global_1.0_s2"}, "highnoise_global_1.0"),
+}
+
+
+def geom(X):
+    ca = X[:, iCA]
+    d = np.linalg.norm(np.diff(ca, axis=0), axis=-1)
+    rg = float(np.sqrt(((ca - ca.mean(0)) ** 2).sum(1).mean()))
+    return float(d.mean()), rg, rg / len(ca) ** 0.38
+
+
+def main() -> None:
+    z = np.load(BANK, allow_pickle=True)
+    rows = []
+    for arm, (eta, keys, a2arm) in PARENTS.items():
+        for seed, k in keys.items():
+            X, A = z[f"{k}_X"], z[f"{k}_aa"]
+            for i in range(len(A)):
+                cam, rg, rgn = geom(X[i])
+                h = hashlib.sha256(
+                    np.ascontiguousarray(X[i], dtype=np.float32).tobytes()
+                    + np.ascontiguousarray(A[i], dtype=np.int64).tobytes()
+                ).hexdigest()[:16]
+                rows.append(dict(
+                    arm=arm, eta_z=eta, eta_bb=0.1, seed=seed, index=i,
+                    bank="results/correction_samples.npz", stage="canonical",
+                    L=int(X[i].shape[0]), npz_key_X=f"{k}_X",
+                    npz_key_aa=f"{k}_aa", a2_arm=a2arm,
+                    protein=f"{arm}_s{seed}_{i:02d}",
+                    ca_ca_mean=cam, rg=rg, rg_norm=rgn, sha256_16=h))
+    df = pd.DataFrame(rows)
+
+    # ---- verify against what Agent 2 actually refolded --------------------
+    a2p = RES / "a2_designability.parquet"
+    report = []
+    if a2p.exists():
+        a2 = pd.read_parquet(a2p)
+        for arm, (eta, keys, a2arm) in PARENTS.items():
+            g2 = a2[a2.arm == a2arm]
+            mine = df[df.arm == arm]
+            if not len(g2):
+                report.append(f"  {arm}: NOT FOUND in Agent 2's parquet as {a2arm!r}")
+                continue
+            m = mine.merge(g2[["seed", "index", "gen_rg", "gen_ca_ca_mean",
+                               "scTM_indexed", "plddt_mean"]],
+                           on=["seed", "index"], how="inner")
+            drg = np.abs(m.rg - m.gen_rg).max()
+            dca = np.abs(m.ca_ca_mean - m.gen_ca_ca_mean).max()
+            ok = (len(m) == len(mine)) and drg < 1e-3 and dca < 1e-3
+            report.append(
+                f"  {arm} (eta_z={eta}) vs a2 arm {a2arm!r}: matched {len(m)}/"
+                f"{len(mine)}, max|dRg|={drg:.2e}, max|dCA-CA|={dca:.2e}  "
+                f"-> {'IDENTICAL POPULATION' if ok else 'MISMATCH'}")
+            if ok:
+                report.append(f"      a2 scTM_indexed mean {m.scTM_indexed.mean():.3f},"
+                              f" pLDDT {m.plddt_mean.mean():.1f}")
+    df.to_parquet(OUT, index=False)
+    print(f"wrote {OUT}: {len(df)} parents\n")
+    print(df.groupby(["arm", "eta_z", "seed"]).size().to_string())
+    print("\n=== VERIFICATION against results/a2_designability.parquet ===")
+    print("\n".join(report))
+    print("\n=== NAMING HAZARD ===")
+    print("  a2 arm 'B1_tuned_noise' is the RETIRED B1 (eta_z=1.5, a3_samples).")
+    print("  The CURRENT B1 (eta_z=1.0) is a2 arm 'highnoise_global_1.0'.")
+    print("  Join on this manifest's (arm, seed, index) or a2_arm, never on 'B1'.")
+    print("\n=== how to load a parent ===")
+    print("  z = np.load('results/correction_samples.npz', allow_pickle=True)")
+    print("  X = z[row.npz_key_X][row.index]   # (L, 37, 3) Angstrom")
+    print("  aa = z[row.npz_key_aa][row.index] # (L,) aatype, LD1's OWN sequence")
+
+
+if __name__ == "__main__":
+    main()
