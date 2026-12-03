@@ -170,7 +170,10 @@ def main():
     rng = np.random.default_rng(0)
     rows, pos_rows, skipped = [], [], []
 
+    only = [a for a in sys.argv[1:] if not a.startswith("-")]
     for arm, fn in ARMS.items():
+        if only and arm not in only:
+            continue
         p = RES / fn
         if not p.exists():
             skipped.append((arm, "no file"))
@@ -253,11 +256,29 @@ def main():
                 plddt_at_P=float(np.mean(d[f"{t}|plddt"][P]))
                 if f"{t}|plddt" in d else np.nan))
 
+    def _merge(new, path, keys):
+        """Never truncate a shared artifact: an arm-filtered run writes only
+        the arms it scored, so rows for every other arm must be carried
+        forward. Overwriting here is the shape of bug that cost Agent 2 a
+        whole arm."""
+        path = RES / path
+        if path.exists():
+            try:
+                old = pd.read_parquet(path)
+                new = pd.concat([old, new], ignore_index=True)
+                new = new.drop_duplicates(keys, keep="last")
+            except Exception as e:
+                print(f"  WARNING: could not merge {path.name}: {e}; "
+                      f"writing scored rows only")
+        safe_parquet(new, path)
+        return new
+
     df = pd.DataFrame(rows)
-    safe_parquet(df, RES / "a5_survival.parquet")
+    if len(df):
+        df = _merge(df, "a5_survival.parquet", ["arm", "tag", "side"])
     pos = pd.DataFrame(pos_rows)
     if len(pos):
-        safe_parquet(pos, RES / "a5_survival_positions.parquet")
+        pos = _merge(pos, "a5_survival_positions.parquet", ["tag"])
     print(f"\nwrote a5_survival.parquet ({len(df)} rows), "
           f"a5_survival_positions.parquet ({len(pos)} rows); "
           f"{len(skipped)} skipped")
@@ -289,6 +310,22 @@ def main():
             m, lo, hi = ci(pos[col], rng)
             print(f"    {lab:42s} {fmt.format(m):>7s}  "
                   f"[{fmt.format(lo)}, {fmt.format(hi)}]")
+        print("\n  PER SEED (amendment 59d: per-seed is the standing format,")
+        print("  and my earlier rep_hyd6 numbers were seed 0 alone):")
+        print(f"    {'seed':>4s} {'n':>3s} {'still exp':>9s} {'dist rho':>8s} "
+              f"{'mad':>6s} {'near kept':>9s} {'jaccard':>7s} {'pLDDT':>6s}")
+        for sd, g in pos.groupby("seed"):
+            print(f"    {sd:4d} {len(g):3d} {g.frac_still_exposed.mean():9.3f} "
+                  f"{g.dist_rho.mean():8.3f} {g.dist_mad.mean():6.2f} "
+                  f"{g.frac_pairs_kept_near.mean():9.3f} "
+                  f"{g.clust_jaccard.mean():7.3f} {g.plddt_at_P.mean():6.1f}")
+        if pos.seed.nunique() > 1:
+            print("\n    seed-level spread (sd of the per-seed means):")
+            for col in ("frac_still_exposed", "dist_rho", "clust_jaccard"):
+                bys = pos.groupby("seed")[col].mean()
+                print(f"      {col:22s} {bys.std(ddof=1):.3f}  "
+                      f"range {bys.min():.3f} to {bys.max():.3f}")
+
         print("\n  Per protein:")
         print("    " + pos[["tag", "n_protected", "frac_still_exposed",
                             "dist_rho", "clust_design", "clust_refold",
