@@ -1435,3 +1435,62 @@ sits at `surf_ratio_free` **1.000** — indistinguishable from the random null �
 because its "patches" are the trivial consequence of having no core: it fails
 U5 at 37.5%, carries **4.5x** crystal's buried unsatisfied polars, and breaks
 **8.7%** of backbone bonds.
+
+
+---
+
+# AMENDMENT 33 (coordinator, 01:22) — THE B1 GAIN SURVIVES CONDITIONING ON FOLDING
+
+Agent 2 identified a tension nobody else had seen and ran it against the result
+we would prefer to keep. Agent 5's surviving positive is measured over all 30
+proteins, while **B1 is the worst-folding arm in the study** (U1&U2 53.3%
+against B0's 86.7%). **If the chemistry gain were concentrated in the 40% that
+fail to fold, it would be the retracted artifact wearing different clothes.**
+That is exactly the check that killed the combination's patch gain.
+
+**It survives and strengthens.** Paired on (seed, index), FASPR-packed,
+4000-draw bootstrap:
+
+| subset | n | HYD6 patch | weighted patch |
+|---|---|---|---|
+| ALL pairs (as reported) | 30 | **+1.633 [+0.600, +2.667]** | +1.909 [+0.847, +2.918] |
+| both arms pass **U1** | 17 | +2.471 [+1.176, +3.882] | +2.622 [+1.315, +4.044] |
+| both arms pass **U1&U2** | 16 | +2.250 [+0.938, +3.688] | +2.506 [+1.153, +4.008] |
+
+`surf_ratio_free` +0.273 -> +0.273 -> +0.264 and `sap_max` +0.421 -> +0.423 ->
++0.391, significant throughout. **Every metric keeps sign and significance, and
+the patch metrics grow ~50% when restricted to proteins that actually fold.**
+
+**CAVEAT THAT TRAVELS WITH THE NUMBER: conditioning on U1 is selection on an
+outcome.** This is a robustness check, not a randomised contrast. The
+defensible claim is directional — *the gain is not an artifact of unfoldable
+structures* — and is **not** evidence that folding causes a larger gain. n
+drops to 17 and 16, CIs widen, and **the all-pairs +1.633 remains the effect
+size; +2.471 is never quoted as one.**
+
+## 33a. THE HEADLINE, adopted verbatim from Agent 2
+
+| arm | usable (U1&U2) | scTM | chemistry |
+|---|---|---|---|
+| B0_default | 86.7% | 0.933 | baseline |
+| **highnoise_global_1.0 (B1)** | **53.3%** | 0.791 | **+2.25 HYD6 among folders, SIG** |
+| B4_mpnn | 96.7% | 0.964 | gain absent |
+| mpnn_highnoise (combination) | 98.3% | 0.967 | gain retracted (alanine) |
+
+> **The knob buys real surface hydrophobicity at a cost of 33 points of usable
+> yield; redesign buys the yield back and destroys the chemistry; and the two
+> do not compose.**
+
+**Three agents, three independent measurements, one claim:** Agent 6's paired
+interaction is the **mechanism** (+0.700 on default parents, -1.100 on
+high-noise, non-overlapping CIs); Agent 2's column is the **cost**; Agent 5's
+weighted metrics are the **benefit**.
+
+## 33b. Selective repair's purpose, stated exactly
+
+**It is now the only remaining way the two could compose**, and its
+pre-registration targets are fixed: it must reach **B1's chemistry (+2.25 HYD6
+among folders)** while reaching **B4's yield (96.7%)**. Both reported for the
+10 pilot proteins; yield alone is insufficient. Protected set is the exposed
+**HYD6** residues on **high-noise** parents, which is where F22 locates the
+destruction.
