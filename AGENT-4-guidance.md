@@ -829,3 +829,61 @@ and `place_control_s0` as the matched control. **The comparison that matters
 is `place_place_a3e3_s0` against `place_control_s0`** — same samples, same
 seed, identical backbone.
 
+
+---
+
+## 7. Conclusions
+
+**What should go into the benchmark from this agent:**
+
+1. **`ph_proj_c` — post-hoc element-aware Ca projection.** -72% clashes, C-N
+   sd 0.022 -> 0.003, CA-CA sd 0.029 -> 0.017, at **15 ms/protein** and with
+   chi1 entropy identical to three decimals. It is free, it passes V1-V6 on
+   24 proteins across three seeds, and it costs no diversity. It is **not**
+   refinement and must not be described as such: it has three translational
+   degrees of freedom per residue, cannot change a rotamer or a bond angle,
+   loses 8.7% of H-bonds even when corrected, and makes real crystals **+382%
+   worse** on clashes (Agent 5). It is a cheap, narrow pre-filter for
+   generated structures. Agent 5 owns the FASPR comparison.
+
+2. **`place_a3e3` — placement guidance, as a documented near-miss**, pending
+   Agent 2's yield numbers. It is the only intervention in the whole benchmark
+   that moves the patch metric without decompacting, and the only one that
+   touches the dominant ~60% placement component. If the -29.7% H-bond cost
+   translates into a smaller co-designability hit than the noise knob's
+   86.7% -> 48.3%, it is a genuine practical result; my expectation is that it
+   does not.
+
+**What should not:**
+
+3. **In-loop projection** (`proj_ca`, `proj_at`, `proj_at_late`) — fails, and
+   `proj_at_late` fails in the specific way that would have looked like the
+   best result in the study.
+
+4. **Gradient guidance as a method of ours** — already published (GOLD,
+   MPGD-LDM, ProtScape, and ProteinZen's own future-work note), and measured
+   here to buy nothing over the closed-form correction at ~5000x the cost.
+   Retained as a comparison arm only.
+
+**Three things worth carrying to the protocol:**
+
+* **Cost was not the problem.** 1.81-1.96x, not 10-100x. Three papers predict
+  training-free guidance is impractically expensive; on this model that is
+  false, because one decoder forward+backward is cheaper than one
+  flow-network step. We abandoned the method for novelty and for mechanism.
+* **V1-V6 do not catch slight unfolding.** `proj_at_late` passes them all and
+  is a partially unfolded protein. H-bonds per residue against the matched
+  control is the measurement that catches it.
+* **Two channels, two verdicts.** Guidance **structurally cannot** reach
+  residue identity — the objective is locally *constant*, not merely
+  flat-gradient — and **can** reach side-chain placement, because the two come
+  from a saturated 20-way classifier and an unsaturated coordinate regression
+  head respectively. Any future attempt should target `struct_linear` and
+  leave `logit_linear` alone.
+
+**Errors I made, recorded so they are not repeated:** I set a single 3.4 A
+steric threshold that treated every hydrogen bond as a clash, when the
+protocol's own clash definition is 2.2 A; and I inferred from the decoder's
+identity-Jacobian structure that a rigid translation could not break H-bonds,
+when the Jacobian says only that *intra*-residue geometry is preserved. Both
+were caught by measurement — Agent 5's, not mine.
