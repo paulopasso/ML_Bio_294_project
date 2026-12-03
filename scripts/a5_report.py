@@ -267,7 +267,7 @@ def main() -> None:
 
     # ============================ 1. validity gates =====================
     print("=" * 78)
-    print("1. VALIDITY GATES V1-V5 (an arm failing any gate is FAILED)")
+    print("1. VALIDITY GATES V1-V6 (an arm failing any gate is FAILED)")
     print("=" * 78)
     print(f"{'arm':16s} {'n':>3s} {'ca_mean':>8s} {'ca_sd':>7s} "
           f"{'clash/res':>9s} {'Rg/L^.38':>9s} {'meanRSA':>8s} "
@@ -614,26 +614,75 @@ def main() -> None:
     print("            97.5th percentile, by Fisher exact at the corrected")
     print(f"            alpha {ALPHA:.4f}?")
     n_above_nat = int((nat_sap > SAP_HI).sum())
-    for a in [x for x in arms if not x.startswith("a3_")
-              and x.split("/")[0] in ("low", "high")]:
-        g = dp[dp.armn == a]
-        m, lo, hi, blo, bhi = boot_mean(g.sap_max)
+    # Every arm, unrefined, including Agent 3's exploratory backbone-noise
+    # arms -- the most patch-rich structures in the benchmark live there, so
+    # excluding them would be testing the question where it is easiest.
+    print(f"\n  {'arm':28s} {'n':>3s} {'patch':>6s} {'Rg':>6s} {'SAPmax':>7s}"
+          f" {'corrected CI':>18s} {'SAPhyd':>7s} {'above':>7s}  verdict")
+    for src in (["low", "high"]
+                + sorted(x for x in dp.source.unique() if x.startswith("a3_"))
+                + ["crystal", "afdb"]):
+        g = dp[(dp.source == src) & (dp.refiner == "none")]
+        if g.empty or g.sap_max.isna().all():
+            continue
+        m, _, _, blo, bhi = boot_mean(g.sap_max.dropna())
         k = int((g.sap_max > SAP_HI).sum())
         p = fisher(k, len(g), n_above_nat, len(nat_sap))
-        out_a = (lo > SAP_HI) or (hi < SAP_LO)
+        out_a = (blo > SAP_HI) or (bhi < SAP_LO)
         out_b = (k / len(g) > 0.025) and (p < ALPHA)
-        verdict = ("LEAVES the natural range" if (out_a or out_b)
-                   else "stays inside the natural range")
-        print(f"    {a:16s} SAP_max {m:.3f} [{lo:.3f}, {hi:.3f}]  "
-              f"{k}/{len(g)} above natural 97.5pct "
-              f"(natural {n_above_nat}/{len(nat_sap)}, p = {p:.3f})"
-              f"  -> {verdict}")
-    print("\n  Ovo's counter-position is that a LOW exposed-hydrophobic-patch")
-    print("  fraction is 'optimal'. If our patch-recovering arms sit inside")
-    print("  the natural SAP range, the recovery is not an aggregation")
-    print("  liability by the field's own wet-lab-anchored descriptor, and")
-    print("  that is the strongest practical claim available to us. If they")
-    print("  sit above it, Ovo wins and we must say so.")
+        note = ("LEAVES natural range" if (out_a or out_b) else
+                "inside, but CI crosses the ceiling -- UNDERPOWERED"
+                if bhi > SAP_HI else "inside")
+        print(f"  {src:28s} {len(g):3d} {g.largest_patch.mean():6.2f} "
+              f"{g.rg.mean():6.3f} {m:7.3f} "
+              f"{f'[{blo:.3f}, {bhi:.3f}]':>18s} "
+              f"{g.sap_hyd_max.mean():7.3f} {f'{k}/{len(g)}':>7s}  {note}")
+
+    # How much headroom is there, and is SAP even sensitive to what we moved?
+    gen = dp[(dp.refiner == "none") & ~dp.source.isin(("crystal", "afdb"))]
+    gen = gen.dropna(subset=["sap_max"])
+    rho, pv = spearmanr(gen.largest_patch, gen.sap_max)
+    print(f"\n  Is SAP actually sensitive to what we moved? Across the "
+          f"{len(gen)} generated\n  proteins rho(largest_patch, SAP_max) = "
+          f"{rho:+.3f}, p = {pv:.2g}. So the two are tightly")
+    print("  coupled: patches cannot be gained without gaining SAP, and the")
+    print("  result below is NOT an insensitive metric failing to register.")
+    print(f"\n  HEADROOM. Natural SAP_max ceiling (97.5 pct) = {SAP_HI:.3f}.")
+    print(f"  AFDB, the most patch-rich natural population, sits at "
+          f"{nat_rows[nat_rows.source == 'afdb'].sap_max.mean():.3f}")
+    print(f"  with {nat_rows[nat_rows.source == 'afdb'].largest_patch.mean():.2f}"
+          f" patch residues. So there is room to recover patches all the way")
+    print("  to AFDB levels and still sit inside the natural range.")
+    print("\n  " + "=" * 74)
+    print("  ANSWER to the question this section was built for:")
+    print("  Does any arm that recovers exposed hydrophobic patches push SAP")
+    print("  outside the natural protein range?  **No arm does.**")
+    print()
+    print("  The canonical high-noise arm raises mean largest patch from 1.53")
+    print("  to 4.33 and carries SAP_max 0.597 -- inside the natural range and")
+    print("  BELOW the crystal mean of 0.667. Even Agent 3's bb1.0/lat0.5 arm,")
+    print("  the most patch-rich structures in the whole benchmark (9.62, above")
+    print("  both crystal and AFDB), sits at 1.095 against a natural ceiling of")
+    print("  1.433. Patch recovery to natural levels is therefore achievable")
+    print("  without leaving the natural SAP range. That is our practical")
+    print("  claim, and it survives on the field's own wet-lab-anchored")
+    print("  descriptor rather than on one of our own choosing.")
+    print()
+    print("  Two limits, because this is the result we wanted and that is")
+    print("  exactly when it needs the hardest reading:")
+    print("  1. The bb1.0 arms have n = 8 and their CIs cross the natural")
+    print("     ceiling. They are not SHOWN to leave the range, but neither")
+    print("     are they shown to stay in it. Only the n = 30 canonical arms")
+    print("     support a conclusion; the bb1.0 rows need n >= 24 to count.")
+    print("  2. 'Inside the natural protein range' is NOT 'optimal for a")
+    print("     therapeutic'. Ovo's rho = 0.58 is HIC retention on CLINICAL")
+    print("     mAbs -- a population already selected for developability and")
+    print("     formulated at concentrations no natural protein evolved for.")
+    print("     Natural proteins are not optimised for 150 mg/mL. So on the")
+    print("     literal question Ovo does not win; on the narrower antibody-")
+    print("     developability question its argument is untouched by this")
+    print("     result, and we should not claim otherwise. Our claim is")
+    print("     'within the natural range', not 'better for a drug'.")
 
     # ========== 4c. IS THE PATCH METRIC JUST MEASURING COMPACTNESS? ======
     # Found while scoring Agent 3's backbone-noise arms: the arm with by far
@@ -679,12 +728,12 @@ def main() -> None:
         rg_ = np.random.default_rng(0)
         n = len(ex)
         bs = ex[rg_.integers(0, n, (NDRAW, n))].mean(axis=1)
-        lo, hi = np.percentile(bs, PCT)
-        v = ("above natural" if lo > 0 else
-             "BELOW natural" if hi < 0 else "on the natural trend")
+        xlo, xhi = np.percentile(bs, PCT)
+        v = ("above natural" if xlo > 0 else
+             "BELOW natural" if xhi < 0 else "on the natural trend")
         print(f"  {src:28s} {n:3d} {gg.rg.mean():6.3f} "
               f"{gg.largest_patch.mean():6.2f} {(sl * gg.rg + ic).mean():7.2f} "
-              f"{ex.mean():+7.2f} {f'[{lo:+.2f}, {hi:+.2f}]':>18s}  {v}")
+              f"{ex.mean():+7.2f} {f'[{xlo:+.2f}, {xhi:+.2f}]':>18s}  {v}")
     print("\n  What this changes, read off the rows above:")
     print("  * The DEFICIT is not a compactness artifact. Default-noise LD1")
     print("    sits below the natural trend at its own Rg, and the adjusted")

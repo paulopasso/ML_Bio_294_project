@@ -94,7 +94,8 @@ statistical.**
    **Do not put this in the paper as a win.**
 
 5. **A 15 ms closed-form CA correction beats a 60 ms rotamer packer on
-   clashes but not on anything else.** Agent 4's projection operator cuts
+   clashes on generated structures, loses on everything else, and damages
+   real ones.** Agent 4's projection operator cuts
    clashes 87% against FASPR's 75% at a fifth of the cost, but it cannot
    change an internal bond angle (worst side-chain angle stays at exactly
    10.91 deg where FASPR idealises it to 4.23) and it costs **−21.6% of
@@ -102,9 +103,13 @@ statistical.**
    threshold is 3.4 A on residue-residue clearance while a hydrogen bond is
    a 2.8-3.2 A N/O-N/O contact, so **92.7% of H-bonded pairs are targeted by
    the push and 15.1% are broken**. The operator treats almost every hydrogen
-   bond as a clash. Section 3.10, which also corrects Agent 4's prediction
-   that it "cannot cause" such losses, and reports two attempted fixes —
-   neither dominates, and the composite was my own hypothesis and it failed.
+   bond as a clash. And the crystal control is decisive: on real deposited
+   crystals the operator makes clashes **+382% worse** (0.0050 -> 0.0242),
+   because in a tightly packed experimental structure a displaced residue has
+   nowhere to go. It is safe only where close contacts are errors. Section
+   3.10, which also corrects Agent 4's prediction that it "cannot cause" such
+   losses, and reports two attempted fixes — neither dominates, and the
+   composite was my own hypothesis and it failed.
 6. **Gate V6 passes everywhere, but V6 as specified is miscalibrated.** It
    rejects four of thirty deposited crystals, not for geometry but because a
    single chain-junction C-N distance of 5-8.8 A drags the mean out of band
@@ -655,8 +660,35 @@ Two fixes were tested and neither dominates:
   partners have already been pulled apart, and its own rotamer choices then add
   their own cost. The two operators partially undo each other.
 
-**Practical reading.** If clashes are what you care about, the 13 ms operator
-beats the 60 ms rotamer packer outright. If polar interactions or side-chain
+### The crystal control says the operator is not a general-purpose refiner
+
+The same control that made the FASPR numbers readable fires hard here. Applying
+the projection to each population, paired:
+
+| population | clashes before | after | relative | d H-bond |
+|---|---|---|---|---|
+| low (B0) | 0.0294 | 0.0031 | **−89%** | −18.3% |
+| high | 0.0328 | 0.0044 | **−87%** | −21.6% |
+| AFDB | 0.0012 | 0.0000 | −100% | −13.3% |
+| **crystal** | 0.0050 | **0.0242** | **+382%** | −14.9% |
+
+**On real deposited crystals the operator makes clashes nearly five times
+worse.** The mechanism is the same one that costs the H-bonds: it enforces
+3.4 A of residue–residue clearance, and in a tightly packed experimental
+structure there is nowhere for a displaced residue to go, so pushing it off one
+neighbour pushes it into another. AFDB models are unaffected because they are
+idealised and have essentially no close contacts to begin with (0.0012/residue).
+
+So the operator's large gain on LD1 output is partly a statement about LD1
+output — that it has room to move. **It is safe only where close contacts are
+errors, and it degrades structures whose close contacts are real.** That is a
+real limit on the "15 ms replacement for a repacker" reading, and it is not
+visible without the crystal control. For comparison, FASPR also mildly worsens
+already-good structures (+36% on crystals, +213% on AFDB) but from a far lower
+base and by a tenth of the magnitude.
+
+**Practical reading.** If clashes are what you care about *on generated
+structures*, the 13 ms operator beats the 60 ms rotamer packer outright. If polar interactions or side-chain
 geometry matter, FASPR is still the method, and what the rotamer library buys
 is precisely H-bond preservation and geometry idealisation. Raising tau's
 polar exemption to a per-pair chemical criterion rather than a blanket one is
