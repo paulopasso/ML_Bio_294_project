@@ -1101,3 +1101,57 @@ Mean **41.9 s/sample** at 8 threads with ESMFold resident on slot `a`. The
 minutes of inter-seed lock waiting, landing the full banks near **03:25**
 against the 06:40 drop-dead. The coordinator's independent 45 s/sample
 estimate was slightly conservative and its 03:30–04:00 window holds.
+
+## 23. Seeds 0-2 sit at the low end of the generator's own Rg distribution
+
+I flagged in section 22.3 that the first new seed came out 0.04 high on
+`Rg/L^0.38` and said I would re-check it rather than wave it through. With four
+new seeds per arm (n=40 each) it is resolvable, and it is **real**:
+
+| arm | canonical s0-2 (n=30) | new s3-6 (n=40) |
+|---|---|---|
+| eta_z = 1.0 | 2.111 [2.092, 2.129] | **2.136 [2.112, 2.162]** |
+| eta_z = 0.1 | 2.122 [2.103, 2.142] | **2.160 [2.143, 2.178]** |
+
+Within-arm, new minus canonical (4000-draw bootstrap):
+
+| arm | difference | |
+|---|---|---|
+| eta_z = 1.0 | **+0.0254** [-0.0055, +0.0564] | ns |
+| eta_z = 0.1 | **+0.0381** [+0.0119, +0.0639] | **SIG** |
+
+So the canonical 30 are **not a representative draw** on this statistic: in
+the baseline arm, seeds 0-2 land significantly more compact than seeds 3-6 of
+the *same bit-verified configuration*. This cannot be a parameterisation
+difference — section 22.2 proved the generator reproduces both banks exactly —
+so it is seed-to-seed variation in the generative distribution, and the
+original n=30 happened to sit low.
+
+**It does not touch the claim, and here is the test rather than the
+assertion.** The dose-response rests on the *contrast between arms*, not on
+either arm's absolute Rg. Computed separately within each stage:
+
+| stage | eta_z=1.0 minus eta_z=0.1 | |
+|---|---|---|
+| canonical s0-2 | -0.0115 [-0.0379, +0.0165] | ns |
+| new s3-6 | -0.0242 [-0.0551, +0.0069] | ns |
+| **difference-in-differences** | **-0.0128** [-0.0537, +0.0292] | **ns** |
+
+The arm contrast has the **same sign and the same magnitude in both stages**,
+and the difference-in-differences is flat. The higher-noise arm remains
+**slightly more compact** than the default in both — which is the direction
+that matters, since the whole point of section 21 is that eta_z buys surface
+chemistry *without* decompacting.
+
+**The practical consequence, so nobody misreads the scaled numbers.** Pooling
+to n=113 will raise both arms' mean `Rg/L^0.38` by roughly **+0.03**, roughly
+equally. Anyone comparing a pooled n=113 figure against the previously
+circulated n=30 figures (2.111 and 2.122) will see that shift and may read it
+as the knob decompacting at scale. **It is a seed artifact of the original 30,
+it moves both arms together, and it leaves the between-arm contrast
+unchanged.** Quote within-stage contrasts, or pooled contrasts, never a pooled
+absolute against an n=30 absolute.
+
+Gates on all 40 new parents per arm: **V1 40/40, V2 40/40, V3 40/40, V6 40/40**
+for both arms, with **zero** clashes and C-N at 1.327 / 1.320. Nothing degrades
+at the new seeds.
