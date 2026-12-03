@@ -227,6 +227,16 @@ def run_arm(arm, spec, rows, out=OUT):
                 "U2": bool(pred["plddt_mean"] >= U2_PLDDT),
                 **gen_geometry(X),
             }
+            if FORCE:
+                # FORCE previously only skipped the resume check, so a re-fold
+                # APPENDED a second row for the same protein instead of
+                # replacing it. Values are identical (ESMFold is deterministic),
+                # so means were unaffected -- but n was inflated, which would
+                # have silently narrowed every confidence interval.
+                rows[:] = [r for r in rows
+                           if not (r.get("arm") == arm
+                                   and r.get("seed") == row["seed"]
+                                   and r.get("index") == row["index"])]
             rows.append(row)
             tag = f"s{seed}_{i:02d}"
             store[f"{tag}|atom37"] = pred["atom_coords"].astype(np.float32)
@@ -313,6 +323,16 @@ def run_b4(rows, mpnn_idx=None, out=OUT, arm="B4_mpnn"):
         raise RuntimeError(f"{seq_file} lacks identity_to_ld1 for arm {arm}")
     if mpnn_idx is not None:
         seqs = seqs[seqs.mpnn_i.isin(mpnn_idx)]
+    # Arms whose spec covers fewer seeds than the sequence file (e.g. rep_hyd6,
+    # seed 0 only) previously crashed with KeyError on the first unseen seed,
+    # AFTER doing the refolds. Filter to seeds that actually have a backbone key.
+    bb_keys = set((MPNN_ARMS.get(arm, {}) or {}).get("keys", {}))
+    if bb_keys:
+        drop = sorted(set(seqs.seed.unique()) - bb_keys)
+        if drop:
+            print(f"[a2] {arm}: no backbone key for seed(s) {drop}; "
+                  f"restricting to seeds {sorted(bb_keys)}", flush=True)
+            seqs = seqs[seqs.seed.isin(bb_keys)]
     if seqs.empty:
         raise SystemExit(f"no MPNN sequences for arm {arm}; run a2_mpnn_b4.py "
                          f"with A2_MPNN_ARM={arm} first")

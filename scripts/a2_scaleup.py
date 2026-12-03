@@ -39,6 +39,11 @@ ARMS = {"B0": "B0_default", "B0_scaled": "B0_default",
         "B1": "highnoise_global_1.0", "B1_scaled": "highnoise_global_1.0"}
 STAGES = ("canonical", "final_scaled")
 DRY = "--dry" in sys.argv
+# --prefold refolds the LONGER arm's surplus rows too. Agent 3 delivers the arms
+# unevenly, and I am the serial bottleneck, so folding the surplus now converts
+# future slot time into idle time spent. ANALYSIS still uses the matched n -- the
+# surplus simply sits in the parquet until its partner lands.
+PREFOLD = "--prefold" in sys.argv
 _BANKS = {}
 
 
@@ -76,10 +81,12 @@ def jobs():
     keep = []
     for a2, g in m.groupby("a2"):
         g = g.sort_values(["seed", "index"])
-        keep.append(g.head(n_match))
+        keep.append(g if PREFOLD else g.head(n_match))
         if len(g) > n_match:
-            print(f"[a2-su] truncating {a2}: {len(g)} -> {n_match} "
-                  f"(dropping highest seeds) to keep the comparison matched")
+            print(f"[a2-su] {a2}: {len(g)} rows vs matched {n_match} -- "
+                  + ("PREFOLDING the surplus; analysis still uses the matched n"
+                     if PREFOLD else
+                     "truncating (dropping highest seeds) to keep it matched"))
     m = pd.concat(keep)
     print(f"[a2-su] MATCHED PAIRED n = {n_match} per arm; "
           f"{len(m)} rows across {m.a2.nunique()} arms")
