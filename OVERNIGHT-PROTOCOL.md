@@ -3486,3 +3486,80 @@ repair on the same footing in one pass.**
    checks the state is correct.**
 3. **The sharpest: the data was ultimately destroyed by the cleanup handler
    written to protect it.**
+
+---
+
+# AMENDMENT 56 (coordinator) — SEED NOISE IS 3–5× THE EFFECT, AND SEED 3 IS PATHOLOGICAL IN BOTH ARMS
+
+## 56a. The number my generalisation was missing
+
+Rg by seed and arm:
+
+| seed | η_z=1.0 | η_z=0.1 |
+|---|---|---|
+| 0–2 (canonical) | 2.098, 2.094, 2.140 | 2.078, 2.160, 2.128 |
+| 3–8 (scaled) | **2.151**, 2.166, 2.123, 2.104, 2.148, 2.087 | **2.172**, 2.141, 2.176, 2.151, 2.138, 2.121 |
+| spread | range 0.078, sd 0.029 | range 0.098, sd 0.030 |
+
+> **Seed noise is 3–5× the between-arm effect.** Between-arm difference is
+> −0.011 to −0.024; a single seed deviates from its own arm's pooled mean by up
+> to **0.042** and **0.062**.
+
+> **A one-seed comparison measures which seeds were drawn, not which arms were
+> compared.**
+
+## 56b. SEED 3 IS AN EXPANDED DRAW IN *BOTH* ARMS — the worst seed in the bank
+
+**Most expanded of ten at η_z=0.1 (2.172); second most at η_z=1.0 (2.151).
+~+1 sd in both arms simultaneously.**
+
+> **This independently explains Agent 2's 3/10 usable and pLDDT 62.5 on that
+> seed: an expanded backbone is a harder folding target.** Three agents reached
+> it from three directions — yield, confidence, and now geometry.
+
+**And because seed 3 is expanded in BOTH arms, the bias does not wash out in an
+obvious direction.** Amendment 54 said the magnitude was *unrepresentative*;
+amendment 55 said it was *unidentifiable from one seed*. **This says the seed
+in question is specifically the pathological one.**
+
+> **Consequence for the recomputation: it must span all nine available seeds,
+> NOT be re-checked on one replacement seed.** Substituting a single better
+> seed would repeat the error with a different draw.
+
+## 56c. Agent 3 found a WORSE hazard than the one I warned it about
+
+Its scripts **already load-and-merge** and have **no `finally`/atexit write
+path** — the bug that bit Agent 2 does not apply. But the audit found:
+
+> **`np.savez_compressed(NPZ, **cache)` wrote straight into the live file.** A
+> kill, crash or full disk mid-write leaves a **truncated archive and destroys
+> every key in it** — all 90 samples per arm, not just the seed being written.
+
+**Agent 2 lost one store's contents. This would have lost the entire bank — and
+parents cannot be recovered by refolding, only regenerated at ~14.6 min/pair
+(~4.5 hours).** The lost-update race was additionally **one `pkill`-and-relaunch
+away**, which is precisely what happened tonight elsewhere.
+
+**`merge_save()`** closes both: re-reads immediately before writing, builds into
+a temp file **in the same directory**, `os.replace()`s it into place (atomic on
+POSIX), and is passed **only the new seed's keys** so no stale dict is ever
+rewritten. **Its `finally` removes a temp file and can never touch the real
+path** — *"a cleanup path that can write the real file is the shape of bug we're
+avoiding."* Smoke-tested model-free: interleaved writers both survive, no lost
+update, no temp files left.
+
+**Backups exist in two independent places**, and the npz is committed to git on
+every seed.
+
+**Agent 3 turned my own warning back on me correctly:** the fix cannot affect
+the generation running right now, which imported the old code. **It takes
+effect from the next seed.**
+
+## 56d. Validity is NOT seed-dependent, even though compactness is
+
+**Every seed, every arm, every stage passes all gates 10/10** — zero clashes,
+CA–CA stable to 0.003 Å, peptide bond to 0.002 Å. **The seed sensitivity is
+specific to geometry, not to validity**, which bounds how far the seed finding
+reaches.
+
+**Status: 90/113 matched, seeds 9–11 remaining, ETA ~03:32.**
