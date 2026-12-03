@@ -1500,3 +1500,160 @@ conclusion is **not** "selective repair is closest to natural". It is:
 
 I am committing this before computing so that a result favouring `rep_hyd6`
 arrives with its own caveat already attached.
+
+## 19. RESULT — the expanded anchor, and the length confound that dominates it
+
+`scripts/a4_anchor270.py`, `scripts/a4_anchor_analyse.py`,
+`results/a4_anchor270.parquet`. 269 of 270 crystals parsed (one chain < 50
+residues). Convention C+S throughout.
+
+### 19.1 Scoring my own predictions
+
+| pred | registered | measured | verdict |
+|---|---|---|---|
+| **P1** full anchor in [26.0, 28.0] | — | **25.895** CI [25.214, 26.591], SE **0.354** | **REFUTED** (by 0.105) |
+| **P2** rho in [-0.5, -0.2] | — | **rho -0.693**, p = 7.7e-40 | **REFUTED — far stronger** |
+| P2b log-log slope = -0.24 | from Rg ~ L^0.38 | **-0.2951 +/- 0.0185**, CI [-0.331, -0.259] | **-0.24 OUTSIDE CI** |
+| **P3** matched anchor in [29.0, 31.5] | — | L<=140 gives **29.952** | **confirmed on the wrong estimator — see 19.3** |
+| **P4** answerability criterion | anchor lower bound > 28.830 | 28.711 (L<=140), 27.314 (matched) | **NOT MET on any anchor** |
+| **P5** n=269 alone won't separate the top cluster | — | `rep_hyd6` - `ld1_high` +0.913 **[-0.252, +2.073]** | **CONFIRMED** |
+
+SE tightened **2.41x** (0.852 -> 0.354), better than the 2.1x predicted.
+
+**On my truncation bias.** The new mean (25.895) *is* inside the old n=60 CI,
+and used-vs-unused differ at only **p = 0.163**. So the alphabetical truncation
+was **not demonstrably biased** on this statistic — my 18.1 worry was sound to
+raise and did not materialise. But the point estimate moved **-1.14**, which is
+1.3 old SEs, so the old anchor was not a precise estimate of anything either.
+
+### 19.2 The length confound is the whole story, and it is larger than anything else here
+
+**rho = -0.693** on 269 crystals, with a log-log slope of **-0.295 +/- 0.019**.
+Three consequences:
+
+1. **The full n=269 anchor is invalid for our comparison.** It averages L ~ 202
+   against our L = 128. Pooling it was the thing I was asked to do, and doing
+   it correctly means **not using it**: a 2.41x tighter anchor at the wrong
+   length is a precisely estimated irrelevance.
+2. **My surface-to-volume derivation is wrong in magnitude.** Rg ~ L^0.38
+   predicts -0.24; the data say -0.295 and exclude -0.24. Real proteins shed
+   per-residue apolar area with length **faster** than a smooth-sphere argument
+   allows, presumably because larger chains bury interfaces between domains
+   that a single-globule model does not represent.
+3. **This independently reproduces the audit's finding by a third route.** The
+   audit measured AFDB `wsurf_ratio` vs L at **r = -0.694**; I measure
+   per-residue apolar area vs L at **rho = -0.693** on crystals. Two different
+   statistics, two different structure sets, the same coefficient to three
+   decimal places. I take that as corroboration that the confound is real and
+   not an artifact of either pipeline.
+
+### 19.3 P3 was confirmed on an estimator that cannot bear it — my error, caught here
+
+**`L <= 140` is not length-matched to `L = 128`.** That subset has **mean L
+111.0** (median 120, min 54). With slope -0.295, a band centred 17 residues
+below our proteins is biased **upward by ~4%**. The 29.952 I registered a band
+around is a **band-selection artifact**, not the natural level at L = 128.
+
+Done properly, three estimators converge and none of them is 30:
+
+| estimator | n | mean L | anchor at L=128 | 95% CI |
+|---|---|---|---|---|
+| **log-log regression at L=128** | **269** | — | **28.006** | **[27.314, 28.714]** |
+| band L in [118, 138] | 49 | 129 | 27.496 | [26.404, 28.600] |
+| band L in [113, 143] | 59 | 127 | 27.766 | [26.779, 28.741] |
+| band L in [108, 148] | 66 | 127 | 27.922 | [26.930, 28.913] |
+| ~~L <= 140~~ | ~~96~~ | ~~111~~ | ~~29.952~~ | **rejected: wrong centre** |
+
+The regression uses all 269 and the model-free bands agree with it inside their
+CIs, so the estimate is not an extrapolation artifact — L=128 sits well inside
+the data range and 49 crystals lie within +/-10 residues of it. **I am taking
+28.006 [27.314, 28.714] as the natural anchor** and scoring P3 as **REFUTED**,
+since the band I registered was [29.0, 31.5].
+
+### 19.4 Arms against the length-matched anchor — with both uncertainties propagated
+
+**My first printout of this table compared arm point estimates to the anchor's
+CI and labelled four arms "BELOW".** That is the exact asymmetry I was
+corrected for in 16c-i, reappearing in the direction that favours me. The
+symmetric test bootstraps **arm and anchor jointly**:
+
+| arm | A^2/res | **arm - anchor** | 95% CI | verdict |
+|---|---|---|---|---|
+| **`rep_hyd6`** (my arm) | 28.113 | **+0.107** | [-0.902, +1.105] | **indistinguishable from natural** |
+| **`ld1_high`** (knob alone) | 27.200 | **-0.806** | [-1.944, +0.347] | **indistinguishable from natural** |
+| `mpnn_high` (combination) | 26.605 | -1.402 | **[-2.287, -0.528]** | **BELOW natural** |
+| `rep_full` (MPNN on high) | 26.241 | -1.765 | **[-2.643, -0.913]** | **BELOW natural** |
+| `mpnn_b0` (**B4**, redesign of low-noise) | 25.320 | -2.687 | **[-3.582, -1.802]** | **BELOW natural** |
+| `ld1_b0` (B0 default) | 23.016 | -4.990 | **[-6.047, -3.958]** | **BELOW natural** |
+
+**This is new separation that the n=60 anchor could not produce.** Under the old
+anchor all four top arms were indistinguishable from natural. Under the
+length-matched anchor **only two are**, and the other four are demonstrably
+below.
+
+### 19.5 What this does and does not answer — and it does not favour my arm
+
+**It does not favour selective repair.** `rep_hyd6` - `ld1_high` is **+0.913
+[-0.252, +2.073]**, which contains zero. The two arms that reach the natural
+level are **indistinguishable from each other**, so **selective repair adds
+nothing detectable over simply turning the noise knob.** My arm ties the knob;
+it does not beat it. The tighter anchor sharpened the picture without promoting
+my own method, which is the outcome 18.2 was written to guard against.
+
+**On the brief's essential question** — *does high-noise generation contribute
+anything that constrained redesign of low-noise backbones could not?* — this is
+the first properly powered answer I have:
+
+> **On length-matched exposed apolar area, yes.** Redesign of low-noise
+> backbones (`mpnn_b0`, -2.687 [-3.582, -1.802]) is **demonstrably below** the
+> natural level, while the high-noise knob alone (`ld1_high`, -0.806 [-1.944,
+> +0.347]) **reaches it**. No low-noise arm reaches natural; the knob does.
+> That gap is 1.88 A^2/res and its interval excludes zero.
+
+**P4's criterion was never met, and the question became partly answerable
+anyway by a route P4 did not anticipate.** I registered that answerability
+required lifting the anchor *above every arm*. What actually happened is that
+the anchor stayed inside the top cluster and the *lower* arms separated from
+it downward. My registered criterion was too strong; the separation arrived
+from the other end.
+
+### 19.6 The monotonicity trap fired, exactly as pre-registered
+
+18.3 registered this before the numbers existed, and it has come true: on the
+matched anchor **every arm is at or below natural**, so **"closest to natural"
+is identical to "highest area"** and the statistic is monotone over the whole
+observed range. Amendment 37a established that the monotone version is
+**gameable** — the permuted null beats the real parent under area, and permuted
+crystals beat real crystals on `wexp_mass` (28.69 vs 18.93).
+
+**So this result must be quoted with its ceiling attached.** The defensible
+claim is the *negative* half: low-noise redesign **falls short of** the natural
+level and the knob **does not**. The claim that would require monotonicity to
+be valid — that more exposed apolar area is better, so `rep_hyd6` at +0.107 is
+the best arm — **is not supported**, because a random null can win a monotone
+statistic. **I am not claiming my arm is best.** I am claiming the low-noise
+arms are measurably short of natural, which is a bound, not a ranking.
+
+### 19.7 Reconciling the "natural" reference sets
+
+The n=269 set **supersedes** my n=60 rather than joining it: strict superset,
+same directory, differing only by my own `break`. That leaves three genuine
+reference sets (n=12 quality, n=30 chemistry, n=269 area), and the audit's
+worry about a quietly disagreeing fourth does not arise.
+
+They **agree** on the one thing testable across them: the audit found L<=140
+crystals score `largest_patch_h6` **7.83** against **5.90** for all 30 — a
++32.7% shift from restricting length. I find per-residue apolar area shifts
+**+15.7%** from L~202 to L=128 by the same restriction logic. Same direction,
+same cause, different magnitudes because the statistics are normalised
+differently (the HYD6 count is **not** length-normalised at all, so it absorbs
+the full L effect, while mine is already per-residue and absorbs only the
+residual). **Both sets are telling us the same thing: any natural reference
+quoted without a length must be assumed length-confounded.**
+
+**Caveat that stands.** These are stripped coordinate files with no `REMARK 2`
+or `EXPDTA`, so resolution and experiment type are **unverifiable** for all 269.
+The expansion is matched on length (p = 0.859 used vs unused) and unverified on
+quality. If resolution turns out to track deposition era, the anchor's *spread*
+may be inflated, which would widen its CI and weaken 19.4's separations — not
+reverse them.
