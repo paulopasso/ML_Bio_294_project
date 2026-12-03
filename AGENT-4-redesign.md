@@ -765,3 +765,50 @@ If patch_free rises with MPNN temperature while **ALA fraction stays flat**,
 then temperature and latent noise act by different mechanisms and E2c is wrong.
 If patch_free on B0 **saturates below 10.367** at every temperature that keeps
 scTM above 0.8, the latent-noise knob buys something real and E2e is wrong.
+
+---
+
+## 10. Independent confirmation of the HYD6 interaction that revived the method
+
+Zero new compute: this falls out of the task-1 data (`a4_strictset.parquet`),
+which uses my own from-scratch burial and clustering. **Paired on identical
+backbones**, MPNN minus LD1, n=30 each, 20k-sample bootstrap:
+
+| parent | metric | LD1 | MPNN | difference | 95% CI | p |
+|---|---|---|---|---|---|---|
+| **default** | **HYD6** (VLIMFW) | 3.333 | 4.200 | **+0.867** | [+0.367, +1.433] | **0.0005** |
+| **high-noise** | **HYD6** (VLIMFW) | 4.967 | 3.833 | **-1.133** | [-1.967, -0.333] | **0.0064** |
+| default | HYD9 (AVLIMFWPC) | 3.967 | 6.833 | +2.867 | [+1.633, +4.300] | <0.0001 |
+| high-noise | HYD9 (AVLIMFWPC) | 7.667 | 10.367 | +2.700 | [+0.367, +5.400] | 0.0233 |
+
+Agent 6 reports default **+0.700** [+0.250, +1.217] p=0.0047 and high-noise
+**-1.100** [-1.767, -0.450] p=0.0048. **My independent implementation
+reproduces both signs, both significances, and both magnitudes to within
+0.17.** The CIs are non-overlapping in mine as in theirs. The interaction is
+real.
+
+**And the two rows together are the ALA-padding result in one line.** On
+high-noise parents MPNN simultaneously **gains +2.700 HYD9** and **loses -1.133
+HYD6** on the *same* backbones with the *same* sequences. The only residues in
+HYD9 but not HYD6 are A, P, C — and C is 0.39%. So the entire HYD9 gain is
+alanine and proline arriving while **genuine hydrophobic patch is leaving**.
+That is a cleaner statement of section 7.2's finding than the mass-weighted
+version, and it is why HYD6 is the right verification target for the revived
+method and HYD9 is not.
+
+It also closes the loop with my control 2: the residues LD1 gets most wrong at
+high latent noise are the **exposed** ones (log-prob penalty -0.616, vs -0.34
+after redesign), so redesign must touch them — and Agent 6's -1.133 is the
+price of touching them. Two independent measurements, from opposite directions,
+of the same fact.
+
+**Correction to my own section 1.** I wrote there that "on high-noise
+backbones LD1's own sequence is the weak component, not the thing worth
+preserving." That is now **half wrong, and the half that is wrong matters**:
+LD1's sequence is indeed the weak component *globally* (worse log-prob, worse
+physics, worse designability), but on high-noise parents it holds **more
+genuine HYD6 patch than MPNN's replacement does** (4.967 vs 3.833). So there
+*is* something to preserve, it is specifically the exposed HYD6 residues, and
+my abandonment of selective repair in commit `492d2bc` was premature. The
+reason I missed it is recorded plainly: I evaluated the premise with the HYD9
+alphabet, which the alanine padding makes blind to exactly this effect.
