@@ -592,8 +592,41 @@ gate doing the real work; if the scrambles fold anyway, the frozen criterion
 does not exclude the nulls and the negative result needs restating, because
 then nothing in the metric separates our arms from a permutation.
 
-> **INCOMPLETE AT TIME OF WRITING.** The 40 refolds were running when this
-> section was written. Numbers go here; no result is claimed until they land.
+### Result: the criterion survives its own adversaries, 0/40
+
+| arm | n | scTM | scTM_indexed | pLDDT | U1 | U2 | **U1&U2** |
+|---|---|---|---|---|---|---|---|
+| inherited (what the table claimed) | 30 | 0.9319 | — | 84.39 | — | — | **86.7%** |
+| `scram_rand` (permutation of B0) | 10 | 0.297 | **0.189** | 39.0 | 0/10 | 0/10 | **0/10** |
+| `scram_adv` | 10 | 0.301 | 0.171 | 48.6 | 0/10 | 0/10 | **0/10** |
+| `agg_F` (48% Phe) | 10 | 0.339 | 0.278 | 47.4 | 1/10 | 0/10 | **0/10** |
+| `agg_L` (62% Leu) | 10 | 0.271 | 0.204 | 62.4 | 0/10 | 2/10 | **0/10** |
+
+**Every one of the 40 adversaries fails the joint criterion.** The inherited
+figure was wrong by 0.74 in scTM_indexed and by 86.7 percentage points in
+designable fraction. So the claim that U1/U2 exclude the nulls is now
+**measured** rather than circular, and it holds: the frozen criterion is not
+gameable by permutation or by hydrophobic loading.
+
+**This corrects a claim of mine in section 1.** I argued that U2 "cannot" exclude
+a composition-matched null, on the reasoning that a permutation preserves
+composition exactly and therefore preserves whatever pLDDT advantage the
+composition confers. **That was wrong.** `scram_rand` has B0's exact composition
+and its pLDDT collapses to 39.0, excluded 10/10. pLDDT is not a function of
+composition; it responds to foldability, and the ALA correlation I measured
+(+0.231) is a modest within-arm effect among sequences that already fold, not
+enough to carry an unfoldable one over 70.
+
+What survives of that section is the weaker, measured ranking: **U1 excludes
+39/40 and U2 excludes 38/40**, and the single place U2 leaks is `agg_L`, the
+62%-leucine arm, where 2/10 clear pLDDT 70 while U1 holds all ten. So U2 is the
+more composition-sensitive gate, and U1 is the one to rely on — but "U2 cannot
+exclude the nulls" overstated it and is retracted.
+
+One honest note on `agg_F`: its single U1 pass reaches scTM_indexed 0.882 while
+failing pLDDT. One protein in forty clearing one gate is consistent with chance
+at this n, and it fails the joint criterion, but it is the reason the joint
+criterion rather than either gate alone is the right object.
 
 ## 5. eta_z = 1.5, closed as a negative result
 
