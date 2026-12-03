@@ -1189,3 +1189,262 @@ number.
   hydrophobics LD1 places do cluster normally, and separately its hydrophobic
   side chains are folded inward. Both are true and they are different
   statements.
+
+---
+
+## 11. The frozen U3 bounds (Task A/D), and the combination arm
+
+Scripts: `scripts/a6_u3_calibration.py`, `scripts/a6_comb_attack.py`,
+`scripts/a6_comb_hyd6.py`. Data: `results/a6_u3_bounds.json`,
+`results/a6_u3_natural.parquet`, `results/a6_u3_arms.parquet`,
+`results/a6_comb_placement.parquet`, `results/a6_comb_hyd6.parquet`,
+`results/a6_join_audit.parquet`, `results/a6_comb_ksweep.parquet`.
+
+### 11.1 U3 — the six bounds, from 90 crystals + 90 AFDB only
+
+Break cuts as specified: 4.5 A for CA-CA, 2.0 A for C-N.
+
+| per-protein quantity | p1 | p99 | min | p50 | max | side |
+|---|---|---|---|---|---|---|
+| CA-CA mean (break-excl) | 3.7668 | 3.8490 | 3.7425 | 3.8247 | 3.8501 | both |
+| CA-CA sd (break-excl) | 0.0130 | 0.1278 | — | 0.0258 | 0.1366 | ceiling |
+| clash/res <2.2 A, SG-SG excl | 0.0000 | 0.000667 | 0.0 | 0.0 | — | ceiling |
+| **clash30/res <3.0 A** | **0.3748** | **0.8012** | — | 0.6337 | 0.938 | **both** |
+| Rg / L^0.38 | 2.0185 | 4.5649 | — | 2.2193 | — | both |
+| C-N mean (break-excl 2.0 A) | 1.3144 | 1.3371 | — | 1.3292 | — | both |
+
+The **clash30 floor owed from amendment 17a is 0.3748**, calibrated on
+crystal + AFDB and on no generated arm. Agent 4's proposed ~0.5 was derived
+from its own arms; 0.5 would reject 7.8% of real proteins on its own, so the
+natural floor is lower than Agent 4's guess and the right number to freeze.
+
+**F15 (i, a design defect in U3 as written).** U3 is a *conjunction* of six
+two-sided 1-99% windows, so it rejects real proteins at roughly
+1 - 0.98^k even when every bound is perfectly calibrated. Measured:
+**U3 as specified rejects 10.56% of real proteins** (19/180; crystal 15.6%,
+AFDB 5.6%) against an independent-metric prediction of 9.60%. This is the
+multiple-comparison problem wearing a validity-gate costume, and it is the
+*same* failure mode as G4 — a bound stated per metric without regard for how
+many metrics there are. Widening every per-metric quantile to **0.5-99.5**
+brings the joint rejection to **5.00%** and is the loosest setting that does;
+tightening further than that buys nothing, because the residual 5% is five
+real proteins each failing a *different* term. Recommend freezing the
+joint-calibrated set and stating U3's intended natural pass rate (95%) in the
+protocol, so the number of terms can be changed later without silently
+changing the gate's strictness.
+
+| quantity | joint-calibrated (q=0.005) |
+|---|---|
+| CA-CA mean | [3.7636, 3.8501] |
+| CA-CA sd | <= 0.1338 |
+| clash/res, SG-SG excl | <= 0.003947 |
+| clash30/res | [0.3380, 0.8880] |
+| Rg / L^0.38 | [2.0041, 5.0548] |
+| C-N mean | [1.3027, 1.3385] |
+
+**On amendment 14e.** The distinction is sound. 14e forbade applying the
+*arm-mean* gates per protein, and it was right to: V1's sd bound and V3's
+window were calibrated so an arm *average* would pass, and I showed in G1/G4
+that applying those numbers per protein rejects 26.7% of real crystals. The
+defect was never "per protein" — it was "a bound calibrated on means, or on
+generated output, used on individuals". U3 fixes both: the quantities are
+per protein and the quantiles come from the per-protein natural distribution.
+The one bias that does carry over is F15's: the conjunction. Fix that and
+the per-protein set is better founded than the arm-mean set it supplements.
+
+### 11.2 U3 against the artifact battery
+
+| arm | n | rejected by U3 (1-99) | binding terms |
+|---|---|---|---|
+| `proj_at` | 8 | **100.0%** | clash 100%, **clash30 100%**, C-N 12% |
+| `proj_at_late` | 8 | **87.5%** | clash 75%, **clash30 50%**, C-N 38% |
+| `proj_ca` | 8 | 100.0% | clash 100%, clash30 88%, C-N 50% |
+| `hinoise` | 24 | 100.0% | clash 100%, clash30 67% |
+| LD1 bank | 80 | 88.8% | clash 88%, clash30 69% |
+| `ph_proj` / `ph_proj_c` | 24 / 24 | 58.3% / 62.5% | clash, clash30 |
+| `grad_rep` | 8 | 37.5% | clash 38% |
+
+**U3 is fit for purpose on this battery.** `proj_at` is rejected 8/8 and
+`proj_at_late` 7/8, and the **clash30 floor is what does it**: `proj_at`
+averages clash30 = 0.159 against a natural floor of 0.375, and
+`proj_at_late` 0.380 — right on the floor, which is why one of its eight
+slips through. The floor is exactly the term amendment 17a was missing: both
+arms pass every *ceiling*, because a partially unfolded structure has
+*too few* contacts, not too many. Under the joint-calibrated bounds the
+rejection is unchanged for `proj_at` (8/8) and `proj_at_late` (7/8).
+
+The remaining 1/8 of `proj_at_late` says the floor is necessary but not
+sufficient. It is caught by H-bonds at -62%, which U3 does not measure;
+Agent 7's joint metric should carry that term.
+
+### 11.3 The join behind the headline yield — VERIFIED CORRECT
+
+`scripts/coord_joint_yield.py` joins `a5_b4.parquet` to
+`a2_designability.parquet` by order. Sequence redesign and FASPR packing
+change no backbone atom, so the correctly matched pair must share backbone
+geometry exactly — a fingerprint the files carry independently of the join.
+
+- Nearest-neighbour match on (ca_mean, ca_sd) **reproduces the by-order
+  permutation 30/30 in all six arms.** Matched distance 0.0053-0.0072 against
+  0.168-0.204 for the second nearest: a 28-32x separation, so the match is
+  not close to ambiguous.
+- `a5.rg` equals `a2.gen_rg_norm` to **8e-6** (not `gen_rg`, which is the
+  unnormalised radius — the 11.8 A discrepancy there is a definition
+  difference, not a mismatch). `L` equal in every row.
+- `mpnn_i` labels cannot be checked by geometry, since both sequences share a
+  backbone. Checked against `identity_to_ld1`, which both files carry:
+  straight pairing agrees **exactly, 60/60** in both arms; crossed pairing
+  disagrees on 58/60 and 56/60. The arm mapping and the `refiner == "faspr"`
+  selection are also as intended.
+
+So the headline is not a join error. One asymmetry the script does introduce:
+generated arms are taken at `refiner == "faspr"` while crystal and AFDB have
+only `refiner == "none"`, so **U5 (SAP) compares FASPR-idealised side chains
+against native ones.** Measured impact is small (b0 sap_max 0.168 faspr vs
+0.187 none; high 0.590 vs 0.597) and it flatters the naturals, so it does not
+threaten the result — but the column should say which packing it used.
+
+### 11.4 F16 (i) — the patch gain is alanine, not hydrophobicity
+
+`a5_b4.py:205` is `sel_free = hyd & (nb <= nbr_cut)`. The **burial** term is
+identity-free; the **selection** term reads the sequence. The docstring at
+`a5_b4.py:90-97` claims the metric is "the same for LD1's labels as for
+MPNN's", and that is only half true. Confirmed both ways: `largest_patch_free`
+is **bit-identical** between `refiner == "none"` and `refiner == "faspr"`
+(3.967 vs 3.967 on b0; 7.667 vs 7.667 on high), so it is genuinely immune to
+*repacking* — but it is fully exposed to *relabelling*, and MPNN relabels 62%
+of residues here.
+
+`hyd` is HYD9 = {ALA VAL LEU ILE MET PHE TRP PRO CYS}. **ALA is in the set.**
+
+Composition, measured (fraction of residues):
+
+| | ALA | HYD9 | HYD6 |
+|---|---|---|---|
+| crystal (n=90) | 0.078 | 0.430 | 0.289 |
+| AFDB (n=90) | 0.070 | 0.433 | 0.311 |
+| LD1 default (B0 parents) | 0.050 | 0.371 | 0.305 |
+| LD1 high-noise parents | 0.090 | 0.455 | 0.334 |
+| **MPNN on default (B4)** | 0.095 | 0.443 | 0.318 |
+| **MPNN on high-noise (comb)** | **0.143** | **0.488** | **0.306** |
+
+MPNN puts **1.8x the natural alanine fraction** into high-noise backbones,
+and 1.5x what it puts into default backbones. Its strict-hydrophobic content
+(HYD6 0.306) is *natural-like and lower than B4's 0.318.* So the combination
+arm's entire HYD9 composition advantage over B4 (+0.045) is alanine (+0.048),
+and its HYD9 advantage over *natural* (+0.058) is alanine too.
+
+Re-running the patch metric with the only change being whether ALA, PRO and
+CYS count as hydrophobic — same backbones, same virtual-CB burial, same 8 A
+linkage, my own implementation:
+
+| arm | HYD9 patch | HYD6 patch | ratio |
+|---|---|---|---|
+| crystal | 10.033 | 5.233 | 1.92 |
+| AFDB | 15.389 | 8.922 | 1.73 |
+| LD1 default | 3.967 | 3.333 | 1.19 |
+| LD1 high-noise | 7.667 | 4.967 | 1.54 |
+| MPNN on default (B4) | 6.550 | 4.033 | 1.62 |
+| **MPNN on high-noise (comb)** | **9.650** | **3.867** | **2.50** |
+
+- comb-minus-B4 gain: **+3.100 under HYD9, -0.167 under HYD6.** The sign flips.
+- MPNN over *its own parent*: **+1.983 under HYD9, -1.100 under HYD6.** On the
+  strict set, redesigning a high-noise backbone *destroys* exposed hydrophobic
+  patches. On default backbones it still helps (+0.700), so this is specific
+  to the combination arm.
+- Gap closed against crystal: comb **93.7% -> 28.1%**; B4 **42.6% -> 36.8%**.
+  **Under the strict set B4 beats the combination arm.**
+- Per-backbone best-of-2 at the pre-registered k=6: HYD9 24/30 vs 17/30
+  (p = 0.0946); **HYD6 7/30 vs 7/30 (p = 1.0000).**
+- comb's HYD9/HYD6 ratio of 2.50 is the only one above natural's 1.92. Every
+  other arm sits at or below it.
+
+Three independent lines agree and all three disagree with the HYD9 patch:
+
+1. **Composition-matched permutation null.** Permuting the sequence within each
+   protein holds composition and backbone exactly fixed and destroys only the
+   correspondence, so observed-minus-null is placement and nothing else.
+   Null difference comb-minus-B4 is **+3.638 = 117% of the +3.100 raw gain**;
+   the composition-matched excess is **-0.538**. Adjusted onto the natural
+   trend of excess on hydrophobic fraction (n=180, slope +12.9, r = +0.109,
+   so the adjustment is mild), residuals are LD1-default **-1.84**, LD1
+   high-noise **-3.55**, B4 **-3.95**, **comb -5.07 [-6.54, -3.50]**. The
+   combination arm is the furthest of the four from natural placement, and
+   MPNN redesign moves placement the wrong way on *both* parent sets.
+2. **SAP falls because the added residues are not hydrophobic.** sap_max
+   0.590 (parent) -> 0.465 (comb), and sap_hyd_max 0.990 -> 0.806, against
+   crystal 0.982 and AFDB 1.313. I tested and **refuted** my own first
+   explanation, that expansion dilutes SAP: across 60 naturals rho(Rg/L^0.38,
+   SAP_max) = **+0.624**, positive, and comb shares its parent's backbone
+   exactly (Rg/L^0.38 2.1105 for both), so Rg cannot be the mechanism.
+   The mechanism is that alanine has low hydrophobicity.
+3. **The strict-set re-test above.**
+
+**This reverses the reading of the SAP result.** "SAP down while patch up" was
+offered as the strongest refutation of the aggregation worry. It is the
+opposite: it is the signature that the patch gain is not hydrophobic. A real
+surface-hydrophobic patch raises SAP — that is what SAP is for, and it is what
+the naturals do (rho(patch, SAP) positive across 60 naturals).
+
+To be fair to the arm: HYD9 is the project's long-standing set and every
+earlier headline uses it, so this is not a new bug in Agent 5's code. It is a
+**proxy that this particular method games**, which is why ALA-insensitivity
+belongs in Agent 7's metric requirements. And the yield comparison, scTM and
+pLDDT results are untouched by it.
+
+### 11.5 F17 (i) — the yield advantage does not survive U3
+
+The quoted 20/30 vs 14/30 is U1,U2,U4,U5 without U3. Applying the frozen
+bounds to the same joined rows:
+
+| arm | U3 pass | usable (U1,U2,U4,U5) | **usable, all five** | binding U3 terms |
+|---|---|---|---|---|
+| comb_i0 | 0.400 | 20/30 | **9/30** | clash 50%, clash30 30% |
+| comb_i1 | 0.333 | 19/30 | **8/30** | clash 53%, clash30 27% |
+| b4_i0 | 0.533 | 14/30 | **9/30** | clash 40%, clash30 27% |
+| b4_i1 | 0.467 | 13/30 | **9/30** | clash 40%, clash30 20% |
+| b0 | 0.233 | 2/30 | **0/30** | clash 53%, clash30 57% |
+| high | 0.233 | 10/30 | **2/30** | clash 63%, clash30 43% |
+
+**20 vs 14 becomes 9 vs 9.** Under the joint-calibrated bounds, 10 vs 10. The
+combination arm passes U3 at a *lower* rate than B4 (40.0% vs 53.3%), so the
+U4/U5 advantage is bought partly with geometry that U3 rejects. The B0-vs-B4
+and B4-vs-default orderings survive; the combination-vs-B4 ordering does not.
+
+The binding term is the clash rate, and it is **not** a FASPR artifact —
+FASPR *reduces* clashes four-fold (b0 0.0294 -> 0.0073; high 0.0328 ->
+0.0083) and the structures still fail, so this is the generator's clash and
+U3 would be more binding without the packer. Generated clash/res after FASPR
+is still ~11x the natural p99. Genuine pathology, not miscalibration.
+
+Caveat stated plainly: U3 rejects ~50-60% of *every* generated arm, so it is
+now the dominant filter in the criterion, and the usable-design rate is more
+sensitive to clash than to anything about surface hydrophobicity. That is a
+defensible criterion — an unusable structure is unusable — but it should be
+reported as such, with the U3-conditional yields alongside the raw ones.
+
+### 11.6 F18 (ii) — the statistics
+
+The coordinator's conservatism is **correct, and for the right reason**.
+
+- Pooled 60-vs-60 gives p = 0.0431, and the rows are not independent:
+  within-backbone correlation of usability is **+0.489 (comb) and +0.530
+  (B4)**, so the design effect is 1 + rho = 1.49 and the effective n per arm
+  is **40, not 60**. The pooled p is anti-conservative. Right to drop it.
+- The correct clustered tests, on the backbone as the unit (n=30):
+  best-of-2 **23/30 vs 17/30, OR 2.51, p = 0.1702**; both-of-2 16/30 vs
+  10/30, p = 0.1923; mpnn_i=0 20/30 vs 14/30, p = 0.1923; mpnn_i=1 19/30 vs
+  13/30, p = 0.1954. Cluster bootstrap on the yield difference, resampling
+  backbones: **+0.200 [+0.000, +0.400]** — the interval touches zero.
+- So **no clustered test reaches 0.05**, and the honest summary is that the
+  yield difference is a point estimate of +20 percentage points with a CI
+  whose lower bound is zero. "Not significant" is the right call.
+- On the instability across the two sequences (MWU p = 0.0073 vs 0.0998):
+  that is the expected behaviour of two correlated draws from one backbone,
+  not a separate finding. Report the per-backbone best-of-2 or both-of-2 and
+  the instability disappears as a question.
+- k-sweep, comb vs B4 per backbone, best-of-2 under HYD9: p = 1.0000, 0.2373,
+  0.1042, 0.0946, 0.0596, 0.0352, 0.0379, 0.0370 for k = 3..10. **It is not
+  significant at the pre-registered k=6**, reaches nominal 0.05 only at
+  k >= 8, and **nothing survives Bonferroni across the eight k** (0.00625).
+  The counts Agent 5 reports do reproduce; it is the separation that does not.
