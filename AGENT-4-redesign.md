@@ -1657,3 +1657,158 @@ The expansion is matched on length (p = 0.859 used vs unused) and unverified on
 quality. If resolution turns out to track deposition era, the anchor's *spread*
 may be inflated, which would widen its CI and weaken 19.4's separations — not
 reverse them.
+
+## 20. RULING on the unregistered Pareto claim — it is not defensible, for a reason not on the list
+
+The cost test passed as registered: R5 MET (0.9684 >= 0.951), R6 CONFIRMED
+(-0.0054 [-0.0186, +0.0049] contains zero), R7 honoured, and the one-sided rule
+returns **protection is cheap**. U1 10/10, U2 10/10, pLDDT 86.6. That much I
+had earned in advance and it stands.
+
+**I was then asked to rule on a Pareto claim I never registered — "the knob's
+chemistry at twice the yield". My ruling is that it is not defensible, and the
+decisive objection is a sixth one that was not among the five.**
+
+### 20.1 The sixth objection: `rep_hyd6` ran only on the knob's BEST seed
+
+`rep_hyd6` is n=10 on **seed 0, indices 0-9** of `correction_samples.npz`. The
+knob's yield **on those same ten backbones** is not 47.5%:
+
+| knob arm, by seed | bank | U1 | U2 |
+|---|---|---|---|
+| **seed 0 — the only seed `rep_hyd6` ran on** | correction_samples | **7/10 (70%)** | 6/10 |
+| seed 1 | correction_samples | 5/10 | 5/10 |
+| seed 2 | correction_samples | 6/10 | 5/10 |
+| seed 3 | **a3_samples** | 3/10 | 3/10 |
+| pooled | **mixed banks** | 21/40 = 52.5% | 19/40 = 47.5% |
+
+**Seed 0 is the knob's best seed, by 17.5 points over its own pooled rate.** So
+the headline compared my arm's result on the knob's strongest backbones against
+the knob's average over backbones my arm never saw — one of which (seed 3) is
+from a different bank entirely. The paired test on **identical backbones**:
+
+| criterion | `rep_hyd6` | knob, same 10 backbones | discordant | exact McNemar |
+|---|---|---|---|---|
+| U1 | 10/10 | **7/10** | 3-0 for repair | **p = 0.2500** |
+| U2 | 10/10 | **6/10** | 4-0 for repair | **p = 0.1250** |
+
+**Neither is significant.** The gap did not close under scrutiny — **it never
+opened.** The Fisher p = 0.00281 is a consequence of pooling seeds the arm was
+never run on, and it disappears the moment the comparison is made on the
+backbones both arms actually share.
+
+### 20.2 Ruling on the five stated objections
+
+1. **Post-hoc — HOLDS, and it is not merely procedural.** The lack of
+   registration is *why* 20.1 went unnoticed: a registered comparison would
+   have had to name its seeds, and naming them would have exposed that only
+   seed 0 was available on both sides.
+2. **n=10, one protein deep — HOLDS and was understated.** On the paired test
+   the entire margin is three discordant pairs. It is not that one failure
+   would close the gap; at p = 0.25 there is no gap to close.
+3. **Both indistinguishable from natural on a wide interval — HOLDS, and here
+   it is quantified.** The chemistry CI admits a difference up to **+2.073
+   A^2/res**, which is **41% of the entire B0-to-natural dynamic range**
+   (23.016 -> 28.006 = 5.000). "Matches the knob's chemistry" therefore means
+   "we cannot rule out a difference of 41% of the whole range". **That is
+   non-detection, not equivalence**, and the coordinator is right that two arms
+   can each be indistinguishable from an anchor and from each other while
+   differing materially.
+4. **The monotonicity trap — HOLDS, but by a different mechanism than
+   proposed.** It does *not* disqualify this comparison the way it disqualified
+   the ranking, because the chemistry half here is a **null result, not a
+   ranking**. What it does instead is make the null **cheap**: if a permuted
+   sequence can score at the natural level on this statistic (amendment 37a),
+   then "indistinguishable on this statistic" is weak evidence of chemical
+   equivalence. The trap attacks the *"matches"* half by making matching
+   uninformative, rather than by invalidating a direction.
+5. **Bank mixing — HOLDS, and it is moot.** Neither bank is the right answer.
+   The only valid comparison is **paired within the backbones both arms ran
+   on**, which is seed 0 of `correction_samples.npz`, n=10. Note also that the
+   40 is not one bank either: seed 3 comes from `a3_samples.npz`.
+
+**All five hold. The sixth is decisive.**
+
+### 20.3 (a) What is defensible, and at what width
+
+**Not defensible:** any Pareto statement. "Selective repair matches the knob's
+chemistry at higher yield" fails on 20.1 alone, and independently on 3 and 4.
+
+**Defensible, and already earned in advance:**
+
+> **Protecting 15 of 128 positions is cheap.** `rep_hyd6` refolds at scTM
+> 0.9684 with U1 10/10, and the difference from unprotected redesign of the
+> same backbones is **-0.0054 [-0.0186, +0.0049]** — containing zero. So
+> protection costs nothing measurable in foldability. On exposed apolar area
+> it is indistinguishable from the length-matched natural level, **as are the
+> knob alone and, on the chemistry, each other.**
+
+That is the weak claim, and I agree it is the one to publish. It is a
+**non-inferiority** result, not a superiority result, and I am not claiming the
+arm beats the knob on either axis.
+
+### 20.4 (b) What would have to be measured — registered before authorisation
+
+**The yield half is reachable. The chemistry half is not. So the Pareto claim
+should not be pursued at all.**
+
+**Chemistry — not reachable, and refolds cannot help.** The chemistry comes
+from packed structures already at n=30/arm; scTM refolds add nothing to it.
+The current half-width is 1.163 A^2/res, so an equivalence claim needs:
+
+| margin claimed | n per arm | multiple of current |
+|---|---|---|
+| +/- 1.00 A^2/res (20% of range) | 41 | 1.4x |
+| +/- 0.50 A^2/res (10% of range) | **162** | **5.4x** |
+| +/- 0.25 A^2/res | 649 | 21.6x |
+
+Even +/-1.0 is too wide to support "matches". **A defensible chemistry
+equivalence needs ~162 packed structures per arm and is outside the budget**,
+so no number of refolds converts non-detection into equivalence.
+
+**Yield — reachable, and here is the registered threshold.** The correct design
+is **not** more seed 0. It is `rep_hyd6` on **seeds 1 and 2** of the canonical
+bank, giving a paired n=30 on backbones the knob also ran. Seed 3 is excluded:
+different bank.
+
+- **Comparator, fixed now:** knob U1 on seeds 0+1+2 of `correction_samples.npz`
+  = **18/30 = 60.0%**. Canonical bank on both sides, no pooling across banks.
+- **Registered test:** exact McNemar on the 30 paired backbones, U1 primary,
+  U2 reported alongside.
+- **Registered threshold:** repair must win **>= 6 discordant pairs with zero
+  losses** (p = 0.0312). Five discordances gives p = 0.0625 and **fails**. If
+  any backbone exists where repair fails and the knob succeeds, the bar rises
+  accordingly.
+- **Registered prediction, stated before authorisation:** I expect
+  **8-11 discordances in repair's favour with 0-1 against**, since repair
+  inherits a backbone that already passes V1-V6 and only resequences it. That
+  would clear the bar. **But I also predict the chemistry half will remain
+  non-detection**, so even a clean yield win does **not** license the Pareto
+  claim — it licenses "higher usable yield, chemistry not measurably
+  different, at a width too wide to call equivalence."
+- **Registered failure condition:** < 6 discordances, or any reversal pattern
+  that puts the exact p above 0.05, retires the yield claim permanently rather
+  than prompting a further n increase.
+
+**My recommendation on spend:** this is worth the 20 refolds **only** if the
+yield claim is wanted on its own. If the intended deliverable was the Pareto
+statement, the money should not be spent, because its chemistry half is
+unreachable at any affordable n.
+
+### 20.5 (c) The asymmetry, acknowledged
+
+This is the third opportunity tonight to make the same mistake, and the first
+where the evidence ran **for** my arm rather than against it. I demoted
+`rep_hyd6` on an asymmetry in 16c, was corrected for overstating that, then
+caught myself re-committing the identical asymmetry in 19.4 in the favourable
+direction.
+
+So here I went looking specifically for the objection that would **kill** a
+result I would benefit from, and found one that was not on the list — the
+seed-0 confound, which is the strongest of the six. **The discipline is only
+worth something if it survives the evidence running in my favour**, and the
+test of that is whether I produced the decisive counter-argument myself rather
+than waiting for the audit to produce it. I note that the five objections
+offered were all sound and all insufficient: the one that settles it required
+looking at which backbones the arm actually ran on, which no amount of
+reasoning about CI widths would have surfaced.
