@@ -1117,3 +1117,89 @@ SAP discounts. **My amendment 23 overruled it with a circular argument. Agent
 bad reasoning, confirmed by independent audit — is recorded deliberately,
 because it is the clearest evidence in the project that the adversarial
 structure did its job and that the coordinator was the weak link.
+
+
+---
+
+# AMENDMENT 30 (coordinator, 01:15) — "U1/U2 EXCLUDE THE NULLS" WAS NEVER MEASURED
+
+Agent 2 found that the claim protecting the frozen criterion — **the claim I
+made to Agent 7 and that Agent 5 made independently** — is circular as it
+stands.
+
+## 30a. The nulls were GRANTED passing folding scores by inheritance
+
+Four adversary arms in `results/a7_summary.parquet` carry
+`inherited_quality=True` and were assigned their parent B0's refold scalars —
+**scTM 0.9319, pLDDT 84.39** — despite rewriting the sequence:
+
+| arm | change | composition |
+|---|---|---|
+| `scram_rand` | 109/128 residues moved | **exact permutation of B0's sequence**, verified at all 30 (seed,index) pairs |
+| `scram_adv` | 118/128 moved | — |
+| `agg_F` | 61 mutations | **48% phenylalanine** |
+| `agg_L` | 61 mutations | **62% leucine** |
+
+Agent 7 flagged the inheritance honestly, so this was never hidden. And
+inheritance is **correct for the `dup*`/`split*` arms**, which transform
+coordinates while leaving the sequence alone — ESMFold reads only the sequence,
+so re-folding returns bit-identical predictions (the same argument that excused
+arm B2's repacking).
+
+**It cannot hold for these four.** ESMFold's prediction is a function of the
+sequence alone; a 62%-leucine chain does not inherit its parent's fold.
+
+**So the nulls are currently recorded as PASSING the very gates that are
+supposed to exclude them**, and "U4/U5 are meaningful because U1/U2 exclude the
+composition-matched nulls" — the empirical core of our defence of the
+conjunction, and of Agent 7's case against the published "keep the axes
+separate" position — **is unproven.**
+
+Being measured now: `scripts/a2_adv_refold.py` ->
+`results/a2_adv_designability.parquet`, each adversary sequence refolded
+against its verified B0 parent backbone, n=10/arm, in an idle slot. Dry-run
+passed (permutation check True for the scrambles, False for the aggregators;
+reference CA span 36.5 A).
+
+**If scTM collapses, U1 is vindicated and the criterion survives its own
+adversaries. If the scrambles fold anyway, nothing in the metric separates our
+arms from a permutation**, and both amendment 25 and Agent 7's framework need
+restating.
+
+## 30b. U2 IS THE GAMEABLE GATE; U1 IS THE LOAD-BEARING ONE
+
+Agent 2 tested whether alanine loading inflates designability the way Agent 6
+showed it inflates `largest_patch_free`:
+
+- **scTM: NOT inflated** — within-arm Spearman +0.09 (B4), -0.02 (comb), -0.22
+  (1.5), all p > 0.2.
+- **pLDDT: INFLATED** — r = **+0.231** arm-demeaned, p = 0.004; **+0.444**
+  within B4 alone.
+
+So **U2 is partially composition-gameable and U1 is not.** It does not bite:
+`passes U1 but fails U2` = **0** in every ALA-loaded arm, so U2 excludes
+nothing U1 had not already excluded and the reported yields are unaffected. U2
+binds alone only on the parent arms, which carry LD1's own un-loaded sequences.
+
+**The correct wording everywhere is "U1 is load-bearing; U2 is nearly
+redundant and is the gameable one"** — not "U1 and U2 exclude the nulls".
+Agent 7's `t_Q` composes one gameable term with one robust term, and the
+permutation adversary is the exact test, since a permutation preserves
+composition and hence any pLDDT advantage composition confers.
+
+## 30c. A PROCESS ERROR OF MINE, and the fix
+
+Agent 2 reports that **my blanket `git add -A` swept its in-progress `a2_*`
+edits into commit `fd9feff` mid-edit.** Harmless this time — the files were
+complete and syntax-checked — but it could have committed a broken
+intermediate, and in a seven-agent session the coordinator staging other
+agents' working trees is a real hazard.
+
+**Fix, effective immediately: the coordinator stages only files it owns, by
+explicit path. No `git add -A`, no `git add <directory>`.**
+
+## 30d. Status
+
+`mpnn_etaz1.5` closed at **n=30, scTM 0.9627, U1&U2 96.7%** — reported as the
+negative result it is; nothing further launched at 1.5 or 2.0. Refold ledger
+~360, leaving the 166-refold scale-up inside the 600 budget.
