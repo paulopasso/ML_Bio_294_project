@@ -1,0 +1,94 @@
+{
+  "version": "a7-1.0",
+  "frozen_at": "2026-12-03 ~02:00 PST, before the scaled n~95 arms",
+  "calibrated_on": {
+    "chemistry_n": 60,
+    "chemistry_pop": [
+      "afdb",
+      "crystal"
+    ],
+    "geometry_n": 180,
+    "geometry_source": "a6_u3_bounds.json (Agent 6), u3_as_specified"
+  },
+  "quality": {
+    "tm_lo": 0.5,
+    "tm_hi": 0.8,
+    "plddt_lo": 50.0,
+    "plddt_hi": 70.0
+  },
+  "validity_bounds": {
+    "ca_mean_nb": [
+      3.766788634161523,
+      3.8490292471690513
+    ],
+    "ca_sd_nb": [
+      0.012969056758236275,
+      0.12780849012145928
+    ],
+    "clash_nosg": [
+      0.0,
+      0.0006666666666666919
+    ],
+    "clash30": [
+      0.3748412698412698,
+      0.8011793516788047
+    ],
+    "rg_norm": [
+      2.0184626530935885,
+      4.5648862166817255
+    ],
+    "cn_mean_nb": [
+      1.3144337000557882,
+      1.3371067982312845
+    ]
+  },
+  "validity_requires_zero_breaks": true,
+  "rg_adjust": {
+    "beta": 5.89,
+    "intercept": -1.2835636119411493,
+    "rg_ref": 2.341901959060178,
+    "note": "OLS of identity-free largest patch on Rg/L^0.38 over the natural population only"
+  },
+  "diversity_resid_window": [
+    -8.603028101250585,
+    18.99043760117099
+  ],
+  "diversity_resid_median": -2.5213810749933074,
+  "sap_window": [
+    0.143,
+    1.433
+  ],
+  "sap_window_recomputed": [
+    0.31055228130766266,
+    1.4007776192998176
+  ],
+  "hbond_window": [
+    0.1510822510822511,
+    0.6033406815165773
+  ],
+  "nat_q": [
+    5.0,
+    95.0
+  ],
+  "soft": 0.25,
+  "dedup": {
+    "seq_identity": 0.9,
+    "tm": 0.9,
+    "tm_impl": "tmtools (TM-align); Foldseek alntmscore is BANNED per amendment 21i"
+  },
+  "aggregation": "geometric mean over per-protein terms; population aggregate = sum over near-duplicate-collapsed designs divided by generation attempts",
+  "declared_natural_pass_rate": 0.95,
+  "jqd_pass_threshold": 0.2247236681674461,
+  "jqd_natural_distribution": {
+    "n": 60,
+    "pct": {
+      "1": 0.0010000000000000002,
+      "5": 0.2247236681674461,
+      "25": 0.7728590098573094,
+      "50": 0.950518625746288,
+      "75": 1.0,
+      "95": 1.0,
+      "99": 1.0
+    }
+  }
+}
