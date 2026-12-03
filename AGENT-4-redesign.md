@@ -1915,3 +1915,155 @@ anchored result is not inverted by it — but E3/E4 still apply, so the knob
 column is withdrawn on confidence grounds regardless. If E1 fails and the area
 moves >= 0.8, then **Agent 5's inversion does transfer, my anchored result
 overstated the knob, and I will say so plainly.**
+
+## 22. RESULT — the folded-structure recomputation refutes my prediction and demotes my headline
+
+`scripts/a4_folded_area.py`, `results/a4_folded_area.parquet`. n=80 structures.
+Every area below is per residue, convention C+S, FASPR-packed on both sides so
+the delta is attributable to the backbone and not to the packer.
+
+### 22.1 Scoring my registration
+
+| pred | registered | measured | verdict |
+|---|---|---|---|
+| **E1** | knob area moves **< 0.8** | **+4.870 [+1.972, +7.774]** | **REFUTED** |
+| E2 | redesigned arms move < 0.4 | `mpnn_high` -0.355 ns, `rep_hyd6` -0.186 ns | **CONFIRMED** |
+| E5 | `ld1_b0` stays below natural | -3.901 [-5.302, -2.229] | **CONFIRMED** |
+
+**The coordinator's expectation was right and mine was wrong.** I argued that
+`largest_patch_h6` measures clustering while area measures total exposure, so
+the +4.30 patch inflation would not transfer. It transfers almost one-for-one:
+**+4.87 A^2/res.** My reasoning was sound in the abstract and wrong in fact —
+the knob's folded structures are not merely re-clustered, they expose
+substantially more apolar surface in total.
+
+### 22.2 Both versions side by side
+
+Paired design -> folded, same sample, same sequence, same packer:
+
+| arm | n | pLDDT | generated | folded | **delta** | 95% CI | |
+|---|---|---|---|---|---|---|---|
+| `ld1_high` (knob) | 10 | **62.5** | 27.328 | **32.198** | **+4.870** | [+1.972, +7.774] | **SIG** |
+| `ld1_b0` (B0) | 30 | 84.4 | 23.016 | 24.105 | +1.089 | [+0.019, +2.608] | SIG |
+| `mpnn_high` | 30 | 87.2 | 26.605 | 26.249 | -0.355 | [-0.809, +0.212] | ns |
+| `rep_hyd6` | 10 | 86.6 | 26.833 | 26.647 | -0.186 | [-0.781, +0.483] | ns |
+
+Against the length-matched natural anchor **28.006 [27.314, 28.714]**, which is
+unchanged because crystals are experimental:
+
+| arm | **generated-backbone** version | **folded-structure** version |
+|---|---|---|
+| `ld1_high` (knob) | 27.200, **-0.806 [-1.944, +0.347] indistinguishable** | 32.198, **+4.192 [+0.464, +8.041] ABOVE natural** |
+| `rep_hyd6` (my arm) | 28.113 (n=30), **+0.107 indistinguishable** | 26.647, **-1.360 [-2.640, -0.094] BELOW natural** |
+| `mpnn_high` | 26.605, **-1.402 BELOW** | 26.249, **-1.757 [-2.722, -0.757] BELOW** |
+| `ld1_b0` (B0) | 23.016, **-4.990 BELOW** | 24.105, **-3.901 [-5.302, -2.229] BELOW** |
+
+**The difference between the two versions is the finding, as the coordinator
+predicted it would be.** The ordering does not merely shift, it changes
+character:
+
+- On generated backbones the knob **reaches** natural and redesign falls short,
+  which is the result I built and reported.
+- On folded structures the knob **overshoots** natural by +4.19 while every
+  redesigned arm sits below it. Nothing reaches natural from the correct side.
+
+**So my headline is demoted.** "The knob reaches the natural level and
+low-noise redesign does not" depended on the knob's generated-backbone number
+being a property of a real molecule. On the structure its sequence actually
+folds to, the knob is not natural-like — it exposes substantially *too much*
+apolar surface, which is the pathology the statistic was built to detect.
+
+### 22.3 The confidence confound — registered in advance, and I am not using it to rescue the result
+
+E3 registered that a low-pLDDT folded structure is unreliable. It is, and the
+effect is concentrated exactly there:
+
+| group | n | mean delta |
+|---|---|---|
+| pLDDT >= 80 | 65 | **-0.128** |
+| pLDDT < 80 | 15 | **+5.144** |
+
+pLDDT vs delta: Pearson **r = -0.746** (p = 2.0e-15), Spearman rho -0.340
+(p = 0.0020). **All of the inflation lives in the low-confidence predictions,
+and the knob is the only arm that sits there** (62.5 against 84-87).
+
+I registered E3 symmetrically and said I would not claim it as support if the
+number went against me. **It went against me, so I am not claiming it.** The
+reason is that the confound and the finding are the same fact stated twice:
+
+> The knob's sequences do not confidently fold to anything. That is **why**
+> ESMFold scores them at 62.5, **why** their predicted structures are expanded,
+> and **why** their generated-backbone chemistry describes a structure the
+> sequence does not reach. Attributing the +4.87 to "low confidence" rather
+> than "inflation" does not rescue the knob's chemistry — it restates the
+> problem. Either the generated backbone is not what forms, or nothing
+> definite forms. Both defeat the claim that the knob's chemistry is
+> natural-like.
+
+What the confound **does** limit is the *magnitude*: +4.87 should not be quoted
+as a calibrated number, since it is measured on structures that are partly
+disordered. The defensible form is directional and bounded: **the knob's
+exposed apolar area on the structure its sequence reaches is higher than on the
+backbone it was generated with, and not lower.**
+
+### 22.4 Checks on my own objections from 21.1
+
+I raised three provenance objections before running. Two are weakened by the
+data and I am recording that rather than leaving them standing:
+
+- **"Seed 3 is unrepresentative."** On the generated backbone, seed 3 gives
+  **27.328** against **27.200** for canonical seeds 0-2 — a difference of 0.13
+  on a statistic with sd ~2. **Seed 3's generated chemistry is representative**,
+  despite the different bank and the `bb0.1_lat1_SCALED` configuration label.
+  So the folded result does not rest on an atypical sample's *chemistry*.
+- **"Seed 3 is the knob's worst seed (U1 3/10)."** This stands, and it means
+  the +4.87 is plausibly an **upper bound**. But seeds 0-2 average only 60% U1
+  themselves, so the direction is not in doubt even if the size is.
+- **Configuration label mismatch stands.** Seed 3's `src_key` is
+  `bb0.1_lat1_SCALED|L128|s3`, not `noise_global_1.0`. I cannot verify from the
+  data that these are the same knob setting; the arm-label equivalence was
+  another agent's judgement. Given that the generated chemistry matches to 0.13
+  I treat it as the same setting in effect, and flag that it is an inference.
+
+**One population caveat that cuts against my own arm's number.** `rep_hyd6`'s
+generated area on the **seed-0 subset** is **26.833**, not the **28.113** I
+reported for the full n=30 arm. So the seed-0 ten are not representative of my
+arm, and the folded `rep_hyd6` figure (26.647) must be compared to 26.833, not
+to 28.113. The paired delta (-0.186 ns) is unaffected, but the **+0.107
+"indistinguishable from natural"** headline for `rep_hyd6` was computed on the
+n=30 set and **does not describe the ten structures that were refolded.**
+
+### 22.5 What survives, and the corrected statement
+
+**Survives unchanged:** the redesigned arms are stable under folding (E2), and
+**low-noise generation sits clearly below natural on both versions**
+(generated -4.990, folded -3.901, both intervals excluding zero). E5 confirmed.
+
+**Withdrawn:** the claim that the knob reaches the natural level, and with it
+the brief's answer I offered in 19.5. That answer was:
+
+> "Redesign of low-noise backbones is demonstrably below natural while the
+> high-noise knob alone reaches it."
+
+**The second half does not survive.** Corrected:
+
+> On length-matched exposed apolar area, **no arm reaches the natural level
+> from below.** Redesign arms sit **below** it and are **stable under folding**.
+> The high-noise knob appears to reach it on its generated backbone, but on the
+> structure its sequence actually folds to it **overshoots** by +4.19, and its
+> predictions are low-confidence (pLDDT 62.5). **The knob's apparent
+> natural-like chemistry is an artifact of scoring its own input.**
+
+**On the brief's essential question**, this moves the answer in the opposite
+direction from 19.5: the knob's chemistry advantage over constrained redesign
+was the main evidence that high-noise generation contributes something redesign
+cannot, and **that evidence is withdrawn.** What remains is that redesign's
+chemistry is lower than natural but **real**, while the knob's is higher than
+natural but measured on a structure it does not reliably adopt. On this
+statistic there is now **no surviving advantage for the knob**.
+
+**This is the fifth time tonight a chemistry claim of this shape has failed**,
+and the mechanism was the one the brief warned about from the start: a patch
+preserved on an intended backbone is not a patch that survives folding. We
+applied that test to the repair arm, which passed. We did not apply it to the
+knob until now, and the knob fails it.
