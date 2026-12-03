@@ -17,7 +17,8 @@ Everything else below is navigation.
 | file | what it is |
 |---|---|
 | **`FINDINGS-overnight.md`** | **the summary for Abdullah and Prof.** Start here. |
-| `figures/fig5_suppression.png` | the one figure. Why "more exposed hydrophobicity" is never better. |
+| `figures/fig6_anchor.png` | **the positive result.** Low-noise redesign falls short of natural; the knob alone reaches it. |
+| `figures/fig5_suppression.png` | the measurement finding. Why "more exposed hydrophobicity" is never better. |
 | `RESULTS-table.md` | every headline number, its CI, its convention, and which agent owns it |
 | `OVERNIGHT-PROTOCOL.md` | the full decision log, amendments 21–41, including every retraction |
 | `AGENT-{1..7}-*.md` | the seven agents' own reports, in their own words |

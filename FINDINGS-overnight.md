@@ -293,6 +293,8 @@ anchor *jointly*:
 | **B4 — redesign of a low-noise backbone** | **−2.687 [−3.582, −1.802]** | **below** |
 | B0 default | −4.990 | below |
 
+**`figures/fig6_anchor.png` plots this.**
+
 > **Constrained redesign of a low-noise backbone is demonstrably below natural.
 > The knob alone reaches it. The gap is 1.88 Å²/res, and the interval excludes
 > zero.**
