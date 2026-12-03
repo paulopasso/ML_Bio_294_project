@@ -1714,3 +1714,52 @@ generated arm, so the yield comparison is made on a 40-53% subsample and is
 correspondingly noisy; and the HYD6 patch is a small-count statistic (comb
 4.27 +- 1.89) where a one-residue effect is at the edge of resolution. Both
 argue for more backbones, not for a different metric.
+
+### 12.5 F20 — the alanine mechanism is a dose-response in parent noise
+
+The ALA finding is not a one-arm observation. Across three parent-noise
+levels, with `mpnn_etaz1.5` added by Agent 2 after my first pass:
+
+| MPNN run | ALA | HYD9 | HYD6 | identity to LD1 |
+|---|---|---|---|---|
+| on default parents (B4) | 0.0949 | 0.4427 | **0.3182** | 0.5629 |
+| on eta_z 1.0 parents (comb) | 0.1427 | 0.4883 | **0.3064** | 0.3872 |
+| on eta_z 1.5 parents | **0.1595** | 0.5132 | **0.3051** | 0.3283 |
+
+| the parents themselves | ALA | HYD6 |
+|---|---|---|
+| LD1 default | 0.0497 | 0.3047 |
+| LD1 eta_z 1.0 | 0.0901 | 0.3344 |
+| LD1 eta_z 1.5 | 0.1102 | 0.3492 |
+
+**As parent noise rises, MPNN's agreement with LD1 falls (0.563 -> 0.387 ->
+0.328) and its alanine output rises monotonically (0.095 -> 0.143 -> 0.160,
+Spearman rho = +0.306, p = 3.0e-05), so HYD9 rises while HYD6 falls.** The
+two metrics move in opposite directions, monotonically, along the one axis
+the project calls its novelty.
+
+And the parents move the *other* way: LD1's own strict-hydrophobic content
+**rises** with noise (0.3047 -> 0.3344 -> 0.3492). So the noise knob is
+genuinely adding strong surface hydrophobicity, and **redesign systematically
+takes it back out** — -0.028 at eta_z 1.0 and -0.044 at eta_z 1.5. The more
+the knob delivers, the more redesign undoes.
+
+This places Agent 2's eta_z 1.5 result (commit `4220377`, "MPNN's
+contribution FLIPS SIGN with parent noise") and my HYD6 result in one
+mechanism: **the sign flip is already present at eta_z 1.0 on the strict set,
+and HYD9 hides it for exactly one noise step because alanine fills in.** The
+flip at eta_z 1.5 is where alanine stops being able to cover the loss.
+
+Two consequences worth acting on:
+
+1. The division of labour in amendment 23 — knob creates the surface, MPNN
+   reorganises it — is better stated as **knob creates the surface, MPNN
+   trades it for designability.** The trade is real and the designability is
+   real (scTM 0.965); what is not real is that the surface survives it.
+2. **The two steps are in direct opposition on the project's own target
+   quantity**, so a combination will not beat its components on that quantity
+   by tuning. If the combination is to work, it needs MPNN constrained from
+   substituting at the exposed hydrophobic positions — which is precisely
+   Agent 4's selective-repair design, and this is the quantitative case for
+   it. Its protected set should be the strong-hydrophobic exposed residues,
+   and the thing to verify is HYD6 patch retention, not HYD9.
