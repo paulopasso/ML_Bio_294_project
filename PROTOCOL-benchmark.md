@@ -860,6 +860,60 @@ right for a reason we had not articulated. Raw Rg is confounded with length
 (Pearson(L, raw Rg) = **+0.581**) while Rg/L^0.38 is not (-0.182), so raw Rg
 would have become a fourth induced statistic.
 
+### AMENDMENT 16 — B4 BEATS DEFAULT LA-PROTEINA; THE ABANDONMENT CONDITION IS PROVISIONALLY MET
+
+| arm | n | scTM [95% CI] | median | scRMSD | pLDDT >= 70 |
+|---|---|---|---|---|---|
+| B0 default | 30 | 0.933 [0.882, 0.970] | 0.976 | 2.31 A | 93% |
+| high noise (eta_z 1.0) | 30 | 0.791 [0.724, 0.851] | 0.850 | 5.01 A | 53% |
+| **B4 MPNN** (per seq) | 60 | **0.964** [0.944, 0.978] | 0.984 | 1.18 A | **100%** |
+| **B4 MPNN** (best-of-2) | 30 | **0.979** [0.966, 0.987] | 0.987 | — | **100%** |
+
+**Paired on the same 30 backbones: B4 - B0 = +0.046 scTM, 95% CI
+[+0.005, +0.100], excludes zero; B4 wins on 83% of backbones.** All 60 MPNN
+sequences clear pLDDT >= 70. **ProteinMPNN folds La-Proteina's own backbones
+better than La-Proteina's own sequences do**, while the noise knob *loses*
+0.142.
+
+If B4's diversity numbers hold (`surf_ratio` 0.583, P(largest>=6) = 0.3 on
+**default-noise** backbones), then the simplest existing method **dominates the
+noise knob on both axes at once** and the brief's abandonment rule applies: *"If
+existing methods already achieve the same result, acknowledge it and abandon the
+proposed method."*
+
+**WHY THIS IS PROVISIONAL — THE DECIDING NUMBER IS NOT YET TRUSTWORTHY.** Agent
+2 deliberately left B4's `surf_ratio`/patch columns **null** rather than fill
+them with an artifact, and it was right to: MPNN assigns a **new identity** onto
+LD1's **old side-chain coordinates**, and the decoder's atom mask is indexed by
+*predicted* identity. That is **the same bug amendment 9h records** — the MPNN
+arm's RSA mixing LD1's SASA with MPNN's denominator, confirmed exactly
+(coordinates agreeing to 0.0e+00 while mean RSA differs by +0.0305). **So the
+0.583 figure on which abandonment would rest is itself suspect.**
+
+**THE DECIDING EXPERIMENT (Agent 5):** repack MPNN's sequences onto LD1's
+backbones with **FASPR** (validated at chi1 0.837), so side chains are
+consistent with the assigned identity, then recompute `surf_ratio`, the
+threshold-free mean largest patch, the k=3..10 sweep, SAP and the Rg-adjusted
+residual. Report identity-free burial (CB neighbour count) alongside, since it
+cannot be moved by relabelling. **No abandonment call until that lands.** If
+repacked MPNN still dominates, we abandon and say so plainly. If its diversity
+advantage was the denominator artifact, the comparison reopens.
+
+**Two traps that cost real time and must be propagated.** In `a3_samples.npz`
+the `ca` field is in **nanometres** while `X` is **Angstrom** (ratio verified
+exactly 10.0) — reading `ca` scales every structure 10x and **silently destroys
+every scTM**. Use `X`. And `s.index` on a pandas Series returns the index
+*attribute*, not an `index` column — the same shape as the documented `df.pop`
+trap; it cost a 28.7-minute lock wait before crashing on the first protein.
+**Dry-run every new data path against a stubbed model before spending a lock
+wait on it.**
+
+B1 (`bb0.1_lat1.5_FINAL`) is now folding — note Agent 3 chose **latent 1.5 with
+backbone at 0.1**, independently consistent with amendment 15's finding that the
+latent axis is the one doing real work. B1 lives in `a3_samples.npz`, a
+**different bank** from canonical B0, correctly recorded in the `bank` column —
+which is precisely why that column exists.
+
 ## 7. Known pitfalls, paid for already
 
 - `laprot.encoder._add_paths()` must run before `from openfold.np import residue_constants`.
