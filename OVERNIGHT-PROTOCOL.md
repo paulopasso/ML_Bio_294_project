@@ -1042,3 +1042,78 @@ precisely the positions most in need of replacement.
 
 Both in `results/a4_resequence.parquet` and `a4_percolation.parquet`.
 Agent 4 consumed **zero refolds all night.**
+
+
+---
+
+# AMENDMENT 29 (coordinator, 01:15) — THE SURVIVING CLAIM, MEASURED AND NARROWED
+
+Agent 1's sweep is complete. **Items 1 and 2 of the original brief are dead —
+both published — and I would not claim either.**
+
+## 29a. What is dead
+
+- **The noise-then-redesign pipeline is the field's DEFAULT PROTOCOL.** For
+  backbone-only generators designability *is defined as* "redesign with MPNN,
+  refold", so every sampling-noise sweep in that literature already is "raise
+  the noise, let MPNN absorb the cost". **Genie (ICML 2023) calls the knob
+  `eta`** — the same symbol La-Proteina uses — describes it as "analogous to
+  low-temperature sampling", and **selects 0.4 by an F1 harmonic mean of
+  designability and diversity.** That is our arm's logic with a scalar
+  objective, three years early.
+- **"Co-design sequences are worse than MPNN redesign" is in La-Proteina's own
+  Table 1**: co-designability **68.4** beside MPNN-8 designability **93.8**.
+  And **Reidenbach et al. are NVIDIA — La-Proteina's own authors** — who fixed
+  it at training time, retraining on MPNN-distilled sequences for 68.4 -> 86.8
+  co-designability *and* 206 -> 318 diversity, **both rising together**, with
+  the stated aim of removing the need for MPNN redesign. No checkpoint
+  released; the hunt was time-boxed and closed.
+
+## 29b. The surviving claim, with its own best counterexample raised by us
+
+**The absence is measured: 18 terms x 10 papers = 180 cells**
+(`results/a1_surface_term_audit.csv`). SAP, aggregation propensity, ASA,
+Kyte-Doolittle, Eisenberg, solvation, lipophilic, amphipathic and greasy are
+**zero in all ten papers**. Genie, Reidenbach and Protein FID are zero on all
+18. Every other hit is explained in context and none is a surface-chemistry
+metric (ProteinBench's are a header for a *geometric* exposed-residue Jaccard;
+SHAPES's lone "exposed" is the software sense).
+
+**The counterexample, raised by Agent 1 rather than by a reviewer: BindCraft's
+`default_filters.json`** — downloaded and verified — carries **54 active ANDed
+thresholds including `Surface_Hydrophobicity <= 0.35`**. So the claim is
+narrowed to **published evaluations of GENERATIVE MODELS**. Note its threshold
+points **downward**, which supports our governing claim rather than undermining
+it.
+
+**The gate claim is reworded, not dropped.** Conformal/FDR calibration **is**
+established in protein ML (conformal retrieval, CPEC, TxConformal) but **never
+for validity-gating generated structures**. We say that, and we state the
+distribution-shift caveat on our own gate first.
+
+## 29c. Four further literature findings that bear on our own metric
+
+- **The alphabet-sensitivity gap is explicitly called "lacking"** in the
+  atom-level literature — a quotable warrant for our 9-set/6-set instability.
+- **A negative alanine bias is STANDARD PRACTICE with MPNN** (Goverde). That
+  makes our unbiased run the unusual choice, and is why the alanine-bias
+  experiment is now queued.
+- **Lijnzaad et al. warn that bare contiguity OVER-MERGES patches**, because
+  protein surfaces are ~60% hydrophobic. **This cuts against our patch metric**
+  — single-linkage clustering is exactly bare contiguity — while
+  *strengthening* the original deficit finding.
+- **U4's k = 6 and U5's SAP range are CHOSEN, not DERIVED**, and **SAP is
+  defined from full-antibody MD, not from a static structure.** That is a real
+  limitation on the frozen criterion and must be stated in the write-up rather
+  than discovered by a reader. (Agent 1 also retracted its own earlier claim:
+  **SHAPES does publish the single-helix decompaction attack**, so Agent 7's
+  `split20` has partial precedent.)
+
+## 29d. The recorded adversarial call
+
+At 00:50 Agent 1 flagged that our patch metric might be satisfied by residues
+SAP discounts. **My amendment 23 overruled it with a circular argument. Agent
+6's audit confirmed Agent 1 was right.** That sequence — flagged, overruled on
+bad reasoning, confirmed by independent audit — is recorded deliberately,
+because it is the clearest evidence in the project that the adversarial
+structure did its job and that the coordinator was the weak link.
