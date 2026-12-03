@@ -214,12 +214,60 @@ La-Proteina lineage specifically, the noise/temperature-versus-diversity trade
 is written down as already known. That is a third independent confirmation
 that item 1 has no method novelty.
 
-**Action for the coordinator:** this paper must be in the related-work section
-and must be answered directly, not cited in passing. It is also worth checking
-whether their `D_SYN` La-Proteina checkpoint is public — if it is, the correct
-baseline for our arm is **their retrained model at default noise**, not stock
-La-Proteina, and B4 as currently defined would be beating a model that has
-already been superseded on precisely this axis.
+**Their numbers, and why they are worse for us than I first thought.** From
+their Tables 8–10, retrained La-Proteina against the `D_AFDB-clstr` baseline:
+
+| setting | CODES-AA (own sequence) | DIV-AA |
+|---|---|---|
+| lengths 100–500, baseline | **68.4%** | **206** |
+| lengths 100–500, `D_SYN-ours` | **86.8%** | **318** |
+| max len 250, baseline / `D_SYN` | 84.4% → 96.2% | 208 → 242 |
+| max len 400, baseline / `D_SYN` | 76.0% → 90.6% | 308 → 460 |
+
+**The 68.4 / 206 baseline row is exactly La-Proteina's published Table 1
+co-designability and diversity**, so that is the real checkpoint, not a weak
+re-implementation. And note what the arrow does: **co-designability and
+diversity both rise.** We are navigating a trade-off; they *removed* it, by
+fixing the training data. Their model reaches 86.8% co-designability with its
+**own** sequence, close to stock MPNN-8's 93.8%, which is what substantiates
+"removes the need for ProteinMPNN re-design".
+
+**And this is the same lab.** Reidenbach et al. are NVIDIA — La-Proteina's own
+authors. The sequence-quality problem our arm exploits has already been
+diagnosed and fixed by the people who built the model we are attacking.
+
+**The testable prediction that now matters more than anything else in this
+section.** Their training sequences *are ProteinMPNN sequences*. Our entire
+surviving chemical claim is that **MPNN redesign improves surface chemistry**.
+A model distilled on MPNN sequences should therefore **inherit MPNN's surface
+chemistry** — which means `D_SYN`-retrained La-Proteina may close our
+exposed-hydrophobic-patch gap *as a side effect*, at default noise, with no
+sequence discarded and no yield cost. **If that is true we have nothing.** I
+cannot test it: the **dataset** is released (NGC, "Consistency Distilled
+Synthetic Protein Database",
+<https://catalog.ngc.nvidia.com/orgs/nvidia/clara/collections/proteina-atomistica/>)
+but **I found no retrained checkpoint or code release** for either
+Proteina-Atomistica or their retrained La-Proteina, on NGC, HuggingFace or the
+`NVIDIA-Digital-Bio` GitHub org. So the experiment is not available to us —
+which is a reprieve on compute and a live risk at review.
+
+**Action for the coordinator, in priority order:**
+1. **Do not let this paper be a passing citation.** It must be answered in
+   related work, by name, with its numbers.
+2. **Our claim must be stated so that their result does not subsume it:** not
+   "La-Proteina's sequences are bad and MPNN's are better" (they showed that
+   and fixed it), but "the surface-chemistry axis is unmeasured, and *neither*
+   stock nor distilled La-Proteina is evaluated on it". Their paper reports
+   CODES-AA, DES-M1, DIV-AA, novelty, secondary-structure content and
+   side-chain geometry, and **no surface, SASA, hydrophobicity or aggregation
+   metric at all** — that absence is now load-bearing for us and should be
+   stated explicitly in the paper.
+3. **If anyone later releases that checkpoint, our result needs re-running
+   against it.** Write that into the limitations section pre-emptively rather
+   than being asked.
+4. Their `D_SYN` *dataset* being public means a reviewer could ask us to
+   retrain. We cannot — one Mac, no CUDA — and the limitations section should
+   say so plainly.
 
 ### What actually survives, and it is narrow
 
