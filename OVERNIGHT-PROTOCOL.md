@@ -297,3 +297,42 @@ scTM **0.967** [0.951, 0.977], median 0.976; **scTM_indexed 0.9652**; scRMSD
 98.3%**; register shift mean +0.002, max +0.047 (clean, confirmed not assumed).
 Throughput 24.1 s/protein, better than the 35.3 planning figure, so the ~600
 refold budget is conservative.
+
+
+## 21i. FOLDSEEK `alntmscore` IS BANNED FOR OUR DIVERSITY METRIC
+
+A literature sub-agent resolved this from primary sources tonight. **Our
+designability numbers are unaffected** — `scripts/a2_refold.py` uses `tmtools`
+(TM-align directly), never Foldseek. The exposure is **population diversity**,
+which is yield measure #4 in the frozen criterion and a required input to Agent
+7's joint metric, and which nobody has computed yet.
+
+**The citation we had was wrong and is retracted.** arXiv:2604.21809 is
+*"Quotient-Space Diffusion Models"*, **not** a Foldseek bug report; Agent 1
+caught this itself (`AGENT-1-literature.md` §4). The correct primary source is
+**github.com/steineggerlab/foldseek/issues/312**, filed 2024-07-23, closed
+2025-01-19, with two defects confirmed by Martin Steinegger in-thread:
+(a) **column-order corruption** — `alntmscore` silently took the value of
+whichever TM-score column preceded it in `--format-output`; (b) a
+**normalisation** change. Note the **v10 release notes never mention the fix**,
+so "fixed in v10" is establishable only from the issue thread, not the
+changelog.
+
+**Three live problems, which is why this is a ban and not a version bump:**
+- **Issue #416 is STILL OPEN**: `alntmscore` is returned **greater than 1** —
+  self-alignments at 1.002/1.006, unrelated pairs at 1.03-1.10. Post-v10 it is
+  still not a valid [0,1] similarity.
+- Because it normalises by **alignment** length, Steinegger notes it "could be
+  > 0.5 for very short fragments, e.g. just a single helix". **That is a direct
+  metric-gaming vector**: a one-helix partial match scores as same-fold. Agent
+  7 must add it to the counterexample battery.
+- **Foldseek 11 shipped 2026-12-01 (two days ago)** fixing `--alignment-type 1`
+  **silently dropping pairs** before TM-align realignment (so v10 and earlier
+  truncated all-vs-all pair sets) and TM-scores **differing between CPU
+  architectures**.
+
+**BINDING: compute all pairwise structural diversity with `tmtools`/TM-align
+directly, not Foldseek `alntmscore`.** If Foldseek is used for anything, record
+the exact version string. Issue #211 was filed by someone whose stated use case
+is verbatim ours — diversity and novelty of generated PDBs — and who got
+TM-scores "sometimes drastically different" from the TM-align server.
