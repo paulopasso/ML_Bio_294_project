@@ -577,6 +577,45 @@ the burial confound explains **none** of the functional claim (ratio 1.007
 (r = 0.857 among the 10 passing structures alone); and the MPNN denominator
 bias runs **opposite** to prediction.
 
+### AMENDMENT 10 — THE FRONTIER, MEASURED (Agent 2, canonical bank)
+
+Both reference arms are now measured on the canonical bank
+(`correction_samples.npz`, seeds 0/1/2, L=128, n=30 each):
+
+| arm | scTM mean [95% CI] | median | scRMSD (med) | pLDDT | % pLDDT>=70 |
+|---|---|---|---|---|---|
+| **B0** default (eta_z 0.1) | **0.933** [0.882, 0.970] | 0.976 | 0.72 A | 84.4 | **93%** |
+| **high noise** (eta_z 1.0) | **0.791** [0.724, 0.851] | 0.850 | 3.93 A | 69.6 | **53%** |
+
+**The CIs do not overlap** (B0 lower bound 0.882 > high-noise upper bound
+0.851), delta ~ **-0.142**. So the noise increase that buys `surf_ratio`
+**+0.326** and 6/30 patches >= 6 costs **0.142 of scTM**. The trade-off is real,
+significant, and — per amendment 4 — **literature-known and not a
+contribution**. B0 sits near ceiling (median 0.976), so this is the bar.
+
+**THE DECISIVE OPEN QUESTION.** Only **53%** of high-noise proteins clear
+pLDDT >= 70, against **93%** of B0. Our patch gain is measured on
+**unfiltered** output. So: **are the 6 patch-bearing high-noise proteins the
+same proteins that fail the confidence filter?** If they are, the gain
+evaporates for any practitioner who filters — and practitioners filter, which
+is the whole force of Agent 1's unfiltered clause and of La-Proteina's own
+co-designable-only reporting. If they are not, we have a real practical claim.
+This is a cheap join on two columns we already have and it is now the single
+highest-value computation left in the project. Whichever way it comes out, it
+is reported.
+
+**pLDDT transfers to generated sequences** (r = 0.883 on B0 vs 0.949 on the
+natural gate set), so the screen is legitimate here — a question Agent 2 had
+explicitly refused to assume from the gate alone.
+
+**Alignment robustness settled.** Under forced residue pairing the arm
+headlines barely move (B0 0.9335 -> 0.9319; high noise 0.7909 -> 0.7784). The
+single register-shift outlier above 0.05 is high-noise seed 1 #4, already a
+failure at scTM 0.447, so it inflates nothing. "B0 is bimodal" is **retracted**:
+deciles run 0.783 -> 0.989 with IQR ~0.022, i.e. unimodal and tight with a
+~13% failure tail; the gap that triggered the label sat between the two lowest
+values, at 3% of the mass.
+
 ## 7. Known pitfalls, paid for already
 
 - `laprot.encoder._add_paths()` must run before `from openfold.np import residue_constants`.
