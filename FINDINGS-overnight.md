@@ -365,7 +365,52 @@ set.)*
 **The separation came from the bottom, not the top** — the lower arms fell away
 as the anchor tightened, rather than the anchor lifting clear of them.
 
-## 3. What we can defend## 3. What we can defend
+## 2d. Patch survival through folding — and it breaks our own headline
+
+The brief warned: *"Preserving a patch on the intended backbone does not
+establish that it survives folding."* **We applied that to the repair arm,
+which passed. We had not applied it to the knob, which fails.**
+
+Protected positions defined as `HYD6 & (nbr <= 17)`, **independently validated
+against the arm author's own count: 30/30 exact at cut 17, 0/30 at 16, 4/30 at
+18** — pinned, not fitted.
+
+**`rep_hyd6` survives** (n=10, 136 protected positions):
+
+| | mean | 95% CI |
+|---|---|---|
+| fraction still exposed after folding | **0.862** | [0.833, 0.891] |
+| protected-pair distance correlation | **0.967** | [0.909, 0.998] |
+| median \|Δ\| of those distances | **0.38 Å** | [0.30, 0.49] |
+| Jaccard of the largest protected cluster | **0.900** | [0.700, 1.000] |
+
+**One complete failure in ten** — and **it self-flags**: distance correlation
+0.705 against >= 0.992 for the other nine. **A usable screen, not a hidden
+risk**, because it is detectable without knowing the answer.
+
+**The knob alone fails**, paired refold − design:
+
+| | **B1 knob** | `rep_hyd6` | `mpnn_highnoise` |
+|---|---|---|---|
+| `largest_patch_h6` | **+4.30 [+1.6, +7.4] SIG** (4.60→8.90) | −1.00 ns | −0.03 ns |
+| `sap_max` | **+0.238 [+0.061, +0.411] SIG** | +0.017 ns | −0.023 ns |
+| `hpatch_sc_frac` | **+0.027 SIG — overshoots crystal** (0.470 vs 0.437) | +0.001 ns | +0.002 ns |
+| `wexp_per_res` | **+0.023 SIG** | −0.007 ns | −0.002 ns |
+| `rg` | **+0.075 SIG** | +0.006 ns | +0.001 ns |
+
+> **B1's patches do not survive — they inflate.** By our own suppression rule
+> (§2), **growth in exposed hydrophobic clustering is the permuted-null
+> direction**: loss of suppression, not success.
+
+**What this costs us and what it buys.** It demotes the headline: the knob's
+chemistry is partly an artifact of scoring a structure the folding model does
+not reproduce. **It also explains the designability gap mechanistically** —
+98.3% vs 47.5% was already saying that **redesign buys fidelity**, and this is
+the same fact measured on the chemistry rather than on the score.
+
+---
+
+## 3. What we can defend
 
 **The latent-noise axis is real and unexplored.** Every shipped La-Proteina
 config pins η_z = 0.1 and sweeps *backbone* noise instead. Raising it buys
