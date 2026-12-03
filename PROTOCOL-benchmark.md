@@ -359,6 +359,15 @@ headline metric does not count, however good it looks:**
 - V3 Rg/L^0.38 in **[1.90, 3.00]** (WIDENED — see amendment 5)
 - V4 mean RSA in [0.20, 0.45]
 - V5 n >= 24 proteins actually measured
+- **V6 (NEW, amendment 8) peptide bond C(i)-N(i+1): mean in [1.30, 1.36] A,
+  and >= 95% of bonds within 0.1 A of 1.329 A.** MANDATORY for any arm that
+  moves coordinates. V1-V4 had no covalent-geometry test at all, so an arm
+  could pass every gate while shredding the backbone — Agent 4's first
+  projection did exactly that: excellent clash numbers with **69% of peptide
+  bonds more than 0.1 A from ideal**, because constraining CA-CA alone leaves
+  C-N free. The fix is to interleave the CA-CA and C(i)-N(i+1) constraints
+  rather than applying them in sequence (achieved C-N sd 0.005,
+  CA-CA 3.816 +/- 0.022).
 
 ### AMENDMENT 5 (coordinator, after Agent 5) — THREE CORRECTIONS, TWO OF THEM MINE
 
@@ -426,6 +435,55 @@ not select metrics or thresholds retrospectively.
 **Aggregation caveat the user requires:** explicitly test whether recovering
 exposed hydrophobic patches raises aggregation risk. Do not assume matching
 natural frequencies is beneficial.
+
+### AMENDMENT 8 (coordinator, after Agent 4) — MECHANISM: WHY GUIDANCE CANNOT FIX THIS
+
+Agent 4's three feasibility gates all PASS, and the two **negative** results are
+worth more than the positive one. Both are structural facts about La-Proteina,
+not tuning outcomes, and together they explain the mechanism of failure the
+brief asked for.
+
+**The identity channel is effectively non-differentiable.** The decoder's
+sequence head is **saturated**: top1-top2 logit margin ~16, softmax max-prob
+**1.000000** at every residue. A softmax-hydrophobicity objective therefore has
+gradient norm **9e-6** and changes the objective by *exactly* 0.0000. Only the
+raw logit margin is usable at all, and flipping identities needs a **~20%
+relative latent displacement** (26/128 flips, 41 -> 63 hydrophobic, clashes
+still passing V2; at 42% displacement clashes fail V2) — **two orders of
+magnitude more than one guidance step delivers**. Since ~43% of our deficit is
+the identity/assignment term, **gradient guidance structurally cannot address
+that component.** This is the single cleanest mechanistic result of the round.
+
+**In-loop projection cannot persist, because the overlap is not in the CA
+trace.** `abs_coors: False` means every atom is `offset + CA`, so translating a
+CA moves its whole residue rigidly with an **exact identity Jacobian** — a
+closed-form steric correction writes straight onto `bb_ca` with no gradient and
+no re-encoding, at **15 ms/protein** (~2300x cheaper than guidance), giving
+83-94% fewer clashes, *better* covalent geometry, and no diversity cost. But
+**re-decoding with the corrected CA returns 110% of the clash reduction**
+(0.0533 -> 0.0183 -> 0.0567), because the steric overlap lives in the
+side-chain conformation carried in `local_latents`, not in the CA trace, and
+0/100 identities change. So CA projection is **post-processing, not a
+sampling-time method**, and belongs beside Agent 5's repackers.
+
+**Two trajectory bounds, both now binding.** Guiding on the noisy `x_t` is
+invalid as warned — at t=0.158 it decodes to CA-CA 3.32 A, sd 0.72, **3.9
+clashes/residue**, against the clean prediction's 3.74 / 0.059 / 0.211. But
+there is also an **unanticipated lower bound**: before **t ~ 0.04 the *clean*
+prediction is a collapsed blob** (CA-CA 0.41 A — it is the conditional mean).
+Any intervention window must start at **t >= 0.15**.
+
+Measured overhead for gradient guidance is **1.81x**, not the 10-100x feared,
+because the decoder is cheaper per step than the flow network. Cost is
+therefore not the reason to reject it; the saturated identity head is.
+
+Implementation notes worth keeping: autograd must call
+`ae.model.decoder(...)` directly, bypassing the `@torch.no_grad()` wrapper, and
+verifies against `laprot.jacobian.latent_jacobian` at **cos sim 1.000000**.
+Finite differences are not a fallback at 149 s per gradient (~500x slower). One
+trap: comparing unmasked decoder output against `latent_jacobian` disagrees by
+**74x**, because `Autoencoder.decode` applies the atom mask and the raw decoder
+does not.
 
 ## 7. Known pitfalls, paid for already
 
