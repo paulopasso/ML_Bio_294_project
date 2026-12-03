@@ -671,3 +671,91 @@ is 0.579, below crystal. **The only genuine overshoot is patch size relative
 to crystallographic proteins, and even that is inside the AFDB range** — so
 the aggregation caveat is about being AFDB-like rather than about being
 unnatural.
+
+---
+
+# OVERNIGHT (2026-12-03): parent backbones
+
+## 15. B1 was redesignated to eta_z = 1.0 — my reversal condition fired
+
+Section 13 limitation 1 said: *"If scTM falls off between eta_z 1.0 and 1.5,
+B1 should be 1.0 — which is already measured on the canonical bank and needs
+no new compute. This is the one result in this report that could reverse."*
+
+Agent 2 then measured scTM_indexed **0.791 [0.724, 0.851] at eta_z=1.0**
+against **0.635 [0.556, 0.718] at eta_z=1.5** — disjoint intervals. The
+condition fired as written, so **B1 := eta_z 1.0, backbone 0.1** (amendment
+20). The eta_z=1.5 configuration is retired.
+
+Worth being clear about what this does and does not vindicate. The *selection*
+was wrong: my pre-registered rule picked 1.5, and 1.5 is not the right answer.
+What held up was the *declaration of the condition under which it would be
+wrong*, written before the deciding quantity existed and in a domain I could
+not measure. The sweep is also why the correction was free: eta_z=1.0 was
+already on the canonical bank at n=30, so no regeneration was needed.
+
+## 16. Parent manifest — `results/a3_parents.parquet` (deliverable 1)
+
+60 parents: B0 (eta_z=0.1) and B1 (eta_z=1.0), 30 proteins each over seeds
+0/1/2 at L=128, both on the canonical bank `results/correction_samples.npz`.
+Columns: `arm, eta_z, eta_bb, seed, index, bank, stage, L, npz_key_X,
+npz_key_aa, a2_arm, protein, ca_ca_mean, rg, rg_norm, sha256_16`.
+
+**Verified, not assumed.** Per-protein Rg and CA-CA mean were recomputed from
+the npz coordinates and matched against the values Agent 2 stored for the same
+(arm, seed, index):
+
+| arm | eta_z | Agent 2's label | matched | max abs dRg | max abs dCA-CA | verdict |
+|---|---|---|---|---|---|---|
+| B0 | 0.1 | `B0_default` | 30/30 | 8.0e-07 | 5.6e-07 | identical population |
+| B1 | 1.0 | `highnoise_global_1.0` | 30/30 | 9.6e-07 | 5.3e-07 | identical population |
+
+Agent 2's measurements on these exact parents: B0 scTM_indexed 0.932 / pLDDT
+84.4; B1 scTM_indexed 0.778 / pLDDT 69.6. A `sha256_16` over
+coordinates+aatype is published per protein so any agent can prove it holds
+the same protein rather than a same-named one.
+
+### 16.1 NAMING HAZARD — do not join on the string "B1"
+
+In `results/a2_designability.parquet`:
+
+| that file's `arm` | what it actually is | scTM |
+|---|---|---|
+| `B1_tuned_noise` | **the RETIRED B1**, eta_z = **1.5**, from `a3_samples.npz` | 0.635 |
+| `highnoise_global_1.0` | **the CURRENT B1**, eta_z = **1.0**, canonical bank | 0.791 |
+
+Anyone selecting `arm == "B1_tuned_noise"` tonight gets the retired
+configuration and a 0.16 scTM penalty they did not ask for. The manifest
+carries `a2_arm` so the join is explicit. **Index on
+`(arm, seed, index)` from `a3_parents.parquet`.**
+
+Loading a parent:
+
+```python
+man = pd.read_parquet("results/a3_parents.parquet")
+z = np.load("results/correction_samples.npz", allow_pickle=True)
+row = man.iloc[0]
+X  = z[row.npz_key_X][row.index]    # (L, 37, 3) Angstrom
+aa = z[row.npz_key_aa][row.index]   # (L,) aatype -- LD1's OWN sequence
+```
+
+## 17. Agent 5's "B1 noise" row is eta_z = 1.0 (deliverable 3) — no recompute needed
+
+Checked three independent ways against `results/a5_b4.parquet`, arm `high`,
+refiner `none`:
+
+1. **Per-protein Rg match.** Agent 5's `rg` is the normalised Rg/L^0.38.
+   Sorted against my manifest's `rg_norm` for B1: **max abs difference
+   1.5e-07 across all 30 proteins.** Against the retired eta_z=1.5 arm the
+   discrepancy is **0.067** — three orders of magnitude larger.
+2. **surf_ratio.** Agent 5 reports 0.4871; canonical eta_z=1.0 is 0.487,
+   retired eta_z=1.5 is 0.579.
+3. **Population shape.** 30 proteins over seeds 0/1/2, matching the canonical
+   bank rather than my n=8 seed-0 exploratory cells.
+
+Its paired low-noise arm (`b0`, surf_ratio 0.1607) likewise matches canonical
+B0's 0.161 at `rg_norm` precision 1.3e-07.
+
+**Conclusion: `surf_ratio_free` 0.652 and the 73.6% gap-closure figure are
+the eta_z = 1.0 arm, i.e. the current B1. The frontier's diversity end does
+not need recomputing.** Amendment 20 can mark this verified.
