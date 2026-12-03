@@ -1033,3 +1033,118 @@ Together with section 12, the noise knob comes out of tonight **better** than I
 predicted at every turn: it is the only arm inside the natural HYD6 CI, and it
 is not substitutable by MPNN temperature. Its cost remains foldability
 (scTM 0.778, 53% confident), which is the trade the project should report.
+
+---
+
+## 15. SELECTIVE REPAIR RESULT — it clears the corrected target, and my own lean was wrong
+
+`scripts/a4_repair.py`, `results/a4_repair.parquet`. n=30 high-noise parents,
+one MPNN draw per backbone, three random-control replicates averaged per
+protein, FASPR-packed with the sequence assertion.
+
+### VERIFICATION — the check the brief asked for and this project had never done
+
+> **3129 protected positions checked residue-by-residue. 0 violations. PASS.**
+
+ProteinMPNN honours `--fixed_positions_jsonl` exactly. This is an assertion in
+the code, not a flag read back from MPNN.
+
+| arm | n protected | ident to parent | **HYD6** | HYD9 | %ALA | hyd_frac | clash | H-bonds | SAP_max |
+|---|---|---|---|---|---|---|---|---|---|
+| `rep_full` (unprotected MPNN) | 0 | 0.379 | 4.133 | 9.133 | 14.32 | 0.488 | 0.0094 | 0.3188 | 0.446 |
+| **`rep_hyd6`** (the method) | 14.9 | 0.474 | **5.700** | 9.200 | **9.87** | 0.496 | **0.0078** | 0.3029 | **0.621** |
+| `rep_rexp` (matched count + exposure) | 14.9 | 0.470 | 4.056 | 8.222 | 12.02 | 0.471 | 0.0075 | 0.3246 | 0.454 |
+| `rep_rand` (matched count only) | 14.9 | 0.462 | 3.867 | 8.589 | 12.68 | 0.470 | 0.0108 | 0.3305 | 0.417 |
+
+Parent (LD1 high-noise) HYD6 **4.967**. Natural HYD6 **5.850 [4.667, 7.217]**,
+median 4.0.
+
+### It clears the corrected target, and NOT by the tautology
+
+The deduction guaranteed HYD6 **>= 4.967**. Measured: **5.700**, i.e. **+0.733
+above the guaranteed floor** — MPNN *added* HYD6 at unprotected positions on
+top of the protected set. And the corrected target's physics condition is met
+with room to spare: clash **0.0078 vs 0.0094**, difference **-0.0016
+[-0.0025, -0.0006]**, i.e. clashes are **better** than unprotected redesign,
+not merely equal.
+
+**This is exactly what I registered as what would change my mind.** My R4 lean
+was **negative** — "I expect HYD6 to move (guaranteed) and nothing physical to
+move with it." That was **wrong**. HYD6 moved more than the guarantee, and
+physics moved with it in the favourable direction.
+
+### R3 answered decisively: it matters enormously WHICH positions
+
+| contrast | HYD6 | 95% CI |
+|---|---|---|
+| `rep_hyd6` - `rep_rexp` (count **and** exposure matched) | **+1.644** | [+1.427, +1.857] |
+| `rep_hyd6` - `rep_rand` (count matched) | **+1.833** | [+1.625, +2.041] |
+| `rep_rexp` - `rep_full` | -0.078 | [-0.266, +0.107] **includes 0** |
+
+**Protecting 15 random exposed positions buys nothing at all** (indistinguishable
+from no protection). Protecting the HYD6 positions buys +1.64. So the effect is
+entirely about *which* positions and not about mutating fewer residues — the
+control the brief required, and it comes out clean.
+
+**My R3 direction is refuted on the physics proxy.** I predicted HYD6
+protection would cost *more* than random protection. On clash it costs
+**less**: `rep_hyd6` - `rep_rand` = **-0.0030 [-0.0040, -0.0019]**. The scTM
+half is unmeasured and is where my prediction could still hold.
+
+### An unregistered side effect: it also fixes the alanine padding
+
+%ALA falls **14.32 -> 9.87** (crystal 7.8), because the protected positions are
+occupied by V/L/I/M/F/W instead of MPNN's alanine, while `hyd_frac` is
+essentially unchanged (0.488 -> 0.496). **HYD9 does not move at all (9.133 ->
+9.200)** — so the HYD9 metric is blind to the entire improvement, which is a
+fourth independent demonstration that HYD9 is the wrong statistic.
+
+### The real cost: aggregation propensity
+
+SAP_max rises **0.446 -> 0.621**, difference **+0.1748 [+0.1491, +0.2001]**,
+and **neither random control does this** (rand -0.028, rexp +0.008). So this is
+specific to protecting the HYD6 residues, as it must be — restoring the
+parent's surface hydrophobics restores the parent's aggregation propensity
+(LD1/high is 0.590). It remains **inside** the natural range [0.143, 1.433].
+H-bonds fall slightly, -0.0159 [-0.0221, -0.0095].
+
+### Where it sits, and the caveat I registered in advance
+
+Against the natural **mean** (5.850), `rep_hyd6` is **the closest arm to
+natural HYD6 in the entire project**:
+
+| arm | HYD6 | |dev from 5.850| |
+|---|---|---|
+| **`rep_hyd6`** | 5.700 | **0.150** |
+| LD1/high (parent) | 4.967 | 0.883 |
+| B4 (MPNN/B0) | 4.200 | 1.650 |
+| `rep_full` (MPNN/high) | 4.133 | 1.717 |
+
+**But under the median reference (4.0) the ranking inverts completely** and
+`rep_hyd6` becomes the **worst** arm by overshooting:
+
+| arm | HYD6 | |dev from 4.0| |
+|---|---|---|
+| `rep_full` | 4.133 | **0.133** |
+| B4 | 4.200 | 0.200 |
+| LD1/high | 4.967 | 0.967 |
+| `rep_hyd6` | 5.700 | **1.700** |
+
+I flagged this skew in section 12 before running the arm, and it is now
+load-bearing rather than hypothetical. **The merit of this result depends on
+whether the natural HYD6 anchor is its mean or its median**, and n=60 crystals
+with median 4.0 against mean 5.850 cannot settle that. Per amendment 37a the
+target is a specific suppressed level rather than a maximum, so **the anchor is
+the whole question** and I am not claiming the win.
+
+### What is needed to close it
+
+**scTM.** Everything above is chemistry and packing; the claim "protect the
+real hydrophobics and repair the rest" stands or falls on whether foldability
+survives. Sequences for `rep_hyd6`, `rep_rexp`, `rep_rand` and `rep_full` are
+in `results/a4_seqs.parquet` (210 rows total with the bias arms), schema
+matching `a2_mpnn_seqs.parquet`, paired 1:1 with `highnoise_global_1.0`.
+**Priority for the 10 budgeted refolds: `rep_hyd6` vs `rep_full`, seed 0**,
+which is the only contrast that can close this. My expectation, stated as
+expectation: scTM between 0.90 and 0.95, below `rep_full`'s 0.965 — and if it
+holds above 0.95 the method clears the corrected target in full.
