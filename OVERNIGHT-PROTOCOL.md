@@ -3031,3 +3031,86 @@ is **unreachable at any affordable n** by refolding.
 patch survival through folding on `a2_pred_rep_hyd6.npz`** — the one place a
 protected-position method fails silently, and **a 0.9684 scTM provides no
 protection against it.**
+
+---
+
+# AMENDMENT 50 (coordinator, 03:40) — THE REGISTERED TEST IS PASSED BY PLAIN MPNN. RE-AUTHORISED WITH THE CORRECT COMPARATOR.
+
+## 50a. The threshold is already met by a sequence set with NO protection
+
+U1 on the canonical 30, from refolds already held:
+
+| arm | U1 | by seed |
+|---|---|---|
+| knob (`highnoise_global_1.0`) | 18/30 | 7/10, 5/10, 6/10 |
+| **`mpnn_highnoise` i0 — FULL redesign, no protection** | **29/30** | 10/10, 10/10, 9/10 |
+| `rep_hyd6` (seed 0 so far) | 10/10 | — |
+
+**Paired, full redesign vs knob on the same 30 backbones: 11–0 discordances,
+exact McNemar p = 0.0010.**
+
+> **That clears the registered ">= 6 with zero losses" criterion using a
+> sequence set with no selective protection whatsoever. A test that ordinary
+> MPNN passes cannot distinguish selective repair from ordinary MPNN.**
+
+It measures only that MPNN-derived sequences fold better than LD1's own —
+29/30 vs 18/30, which is settled and not in question.
+
+## 50b. THE GENERALISABLE LESSON, and it is the sharpest of the night
+
+> **"Pre-registration protects against a selected sample; it does not protect
+> against a mis-specified comparator."**
+
+Amendment 48 fixed the **seed-selection** confound by pairing. **Pairing did
+not touch the generator-inheritance confound**, because `rep_hyd6` draws
+**88.3% of its sequence from the generator that scores 29/30**. Agent 4's
+registered prediction of 8–11 discordances *"precisely because repair inherits
+a parent that already passes V1–V6"* is, on these numbers, **a prediction about
+MPNN, not about protection** — full redesign delivers 11. **A pass at >= 6
+would have confirmed the mechanism and licensed nothing about the method.**
+
+And Agent 2 declined to spend the refolds rather than bank a near-certain pass:
+**"that is a worse outcome than not running them, because it would read as a
+result."**
+
+## 50c. RE-AUTHORISED — corrected comparator, zero extra cost
+
+**PRIMARY, registered now: `rep_hyd6` vs `mpnn_highnoise`, paired on the same
+30 canonical backbones.** Both arms are MPNN-derived and **differ only in the
+15 protected positions**, which is the contrast that isolates what protection
+adds. **The comparator is already measured at 29/30 — it costs nothing.**
+
+**SECONDARY: `rep_hyd6` vs knob**, reported as **expected and uninformative**,
+so the number exists but carries no claim.
+
+**Criterion corrected, per Agent 2's own objection.** ">= 6 with zero losses"
+is **brittle**: 6-for/1-against gives p = 0.1250 and fails, and with ~11
+discordance opportunities a single loss is likely **even under a real effect**.
+**Replaced by an exact McNemar p-threshold on the observed table: p < 0.05,
+two-sided, no count-plus-zero-loss condition.**
+
+**Expectations on record before the data, from both agents:**
+- **Agent 2: `rep_hyd6` lands 29–30/30; paired contrast vs full redesign shows
+  0–1 discordances either way — non-inferiority, not superiority.** It states
+  it would not have authorised refolds hoping for superiority.
+- Agent 4: non-inferiority likewise.
+
+**AUTHORISED: 20 refolds, ledger → 634, priority below the scale-up.** Their
+value is narrow and real: they convert *"protection is cheap on 10 of the
+knob's best backbones"* into *"protection is cheap across the canonical 30"* —
+a claim that survives the seed confound.
+
+## 50d. A SEPARATE DEFECT I FOUND IN THE PARQUET — the MPNN replicate is not recorded
+
+Checking the lost-update race, I found something else. For `B4_mpnn` and
+`mpnn_highnoise`, **all 60 rows duplicate on `(arm, seed, index, src_key)`** —
+so **no column distinguishes MPNN replicate i0 from i1.** Analyses that report
+"i0" must therefore be relying on **row order**, which is not a key and is not
+stable under the rewrite race.
+
+Separately, `B0_default` has **24 duplicate groups with byte-identical
+`scTM_indexed` and `plddt_mean`** — those are genuine duplicates from the
+`A2_FORCE` append bug, distinct from the legitimate replicate structure.
+
+**Both go to Agent 2's reconciliation. Until it lands: any n or CI taken from
+`a2_designability.parquet` is provisional.** Means are unaffected.
