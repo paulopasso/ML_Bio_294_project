@@ -80,8 +80,19 @@ DESIGN = {
 
 def seq_for(arm, seed, idx, mi, mpnn, banks):
     """The sequence that was folded: MPNN's for redesigned arms, LD1's own
-    otherwise. Returns None if it cannot be established -- never guessed."""
-    if arm.startswith("mpnn_"):
+    otherwise. Returns None if it cannot be established -- never guessed.
+
+    Dispatch is by PRESENCE IN THE SEQUENCE TABLE, not by arm name. It used
+    to test `arm.startswith("mpnn_")`, which is true of `mpnn_highnoise` and
+    `mpnn_etaz1.5` but FALSE of `B4_mpnn` -- the plain-ProteinMPNN control,
+    whose name ends with the prefix instead of starting with it. That arm
+    therefore fell through to the own-sequence branch, found no bank, and
+    every one of its 120 proteins was rejected as "sequence not
+    recoverable". The failure was silent at the arm level: the script simply
+    produced no rows for it, which is a plausible reason the plain-MPNN
+    refold comparison was missing from this project entirely.
+    """
+    if (mpnn.arm == arm).any():
         q = mpnn[(mpnn.arm == arm) & (mpnn.seed == seed)
                  & (mpnn["index"] == idx) & (mpnn.mpnn_i == mi)]
         return str(q.iloc[0].seq) if len(q) else None

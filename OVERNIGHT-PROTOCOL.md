@@ -3951,3 +3951,83 @@ for chemically demanding design tasks, and is strictly wasteful otherwise.**
 It moves the frontier rather than sliding along it, because joint yield per
 unit compute -- the quantity that already contains the yield loss -- rises
 by 2.8x. It is not a general improvement to La-Proteina.
+
+## Amendment 62: the plain-ProteinMPNN control, measured on refolded structures
+
+Brief 9 reported plain MPNN as a GAP. It is now measured, and the gap is
+closed. Brief 10's §4 first bullet is complete.
+
+**62a. Why the control was missing, and it was a bug, not a scheduling
+choice.** `a5_refold_chem.seq_for` dispatched on `arm.startswith("mpnn_")`.
+That is true of `mpnn_highnoise` and `mpnn_etaz1.5` and **false of
+`B4_mpnn`**, whose name ends with the prefix rather than starting with it.
+The arm fell through to the own-sequence branch, found no parent bank, and
+all 120 proteins were rejected as "sequence not recoverable" -- emitting
+**zero rows instead of an error**. Any arm whose name merely contains
+`mpnn` was silently unscoreable. Dispatch now tests presence in the sequence
+table. This is the most likely reason the comparison was absent from the
+project entirely, and it means the "gap" in amendment 61e was self-inflicted.
+
+**62b. The refold reproduced bit-identically**, which re-confirms determinism
+and licenses reuse of the earlier rows: on the 60 overlapping proteins,
+`scTM`, `scTM_indexed`, `scRMSD`, `plddt_mean` and `ptm` all agree at
+**max|delta| = 0.000e+00**, and no other arm's rows changed.
+
+**62c. Plain MPNN's chemistry SURVIVES folding, unlike the knob's.** Of its
+weighted exposed-hydrophobicity gain over B0, **102.1%** survives
+(0.0700 -> design 0.0879 -> refold 0.0883 Phe-eq/res; paired refold-design
+n=30, **+0.000 [-0.003, +0.004]**). The knob's patches inflate under folding;
+MPNN's do not. The redesigned arms are the stable ones, as amendment 51 found.
+
+**62d. The joint frontier with every arm present.** Refolded, `apolar_pr >= 28`
+(frozen in amendment 61 before this arm existed), ONE MPNN draw per backbone,
+seeds 0-2 for every arm so the comparison is seed-matched:
+
+| arm | n | usable | joint | joint/100 | chem given usable | joint/h |
+|---|---|---|---|---|---|---|
+| B0 default | 30 | 26 | 1 | 3.3 | 0.038 | 3.29 |
+| **plain MPNN (B4)** | 30 | **29** | 2 | **6.7** | 0.069 | 10.69 |
+| combination B1+MPNN | 30 | 29 | 1 | 3.3 | 0.034 | 3.30 |
+| **knob (eta_z=1.0)** | 30 | 16 | 9 | **30.0** | **0.562** | **29.76** |
+| selective repair | 30 | 26 | 11 | 36.7 | 0.423 | 45.49 |
+
+Per-seed joint counts out of 10, as a matter of format: B0 `0 0 1`,
+plain MPNN `0 1 1`, combination `0 0 1`, knob `2 3 4`, repair `3 2 6`.
+
+**ORDINARY ProteinMPNN DOES NOT ACHIEVE THE SAME PRACTICAL YIELD.** Plain
+MPNN raises exposed apolar area over B0 (mean 25.99 against B0's 23.9, with
+natural at 28.0) and it buys designability -- 29/30 usable against the knob's
+16/30 -- but it converts that into only 6.7 joint per 100 attempts against
+the knob's 30.0. Paired seed-level, the knob is ahead in **3/3** seeds, mean
+**+0.233**. At n=3 seeds that is a DIRECTION, not a test, and is reported as
+one.
+
+**62e. Best-of-N is the real competitor, and it nearly works.** Allowing
+plain MPNN its best of 4 draws per backbone lifts it to **26.7 joint per 100
+generation attempts** -- within striking distance of the knob's 30.0. It
+loses only on compute: four refolds per backbone means **10.70 joint per
+hour against the knob's 29.76**. So the knob's advantage per GENERATION
+ATTEMPT is modest and contestable, while its advantage per UNIT COMPUTE is
+large. That distinction must be stated whenever either number is quoted.
+**The comparison is also incomplete**: only `B4_mpnn` has four refolded
+draws; `mpnn_highnoise` has one, so its best-of-4 cannot be computed and the
+best-of-N contrast is single-armed.
+
+**62f. This contradicts our own frozen joint metric, and the contradiction
+resolves.** `results/a7_population.parquet` (brief 8's JQD_POP, adversarially
+calibrated, near-duplicate collapsed) ranks plain MPNN **above** the knob --
+0.592/0.602 against 0.447, and 14.20 usable/hour against 3.15. That table is
+computed on **FASPR-repacked DESIGN backbones** and uses the composite JQD
+rather than a single chemistry target. On refolded structures with the frozen
+`apolar_pr` target the ranking reverses. Both are honestly computed; they
+measure different things. **The design-backbone ranking is the one to
+discard**, on the same grounds that killed retractions 5 and 51: the design
+backbone is not the structure the sequence folds into. JQD_POP should be
+recomputed on refolded structures before it is used to rank anything.
+
+**62g. Still outstanding.** Near-duplicate collapse has not been recomputed
+on these refolded joint counts (every real arm was `collapse = 1.0` on the
+design-side table, so no correction is expected, but "not expected" is not
+"measured"). An MPNN sampling-temperature arm has not been run, and MPNN
+temperature shifts composition, which makes it a live confound for every
+redesigned arm here.
