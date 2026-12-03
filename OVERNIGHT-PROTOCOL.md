@@ -756,3 +756,76 @@ reports, because nobody calibrates gates on natural structures.
 is explicit: *"If every method fails to outperform established baselines,
 consolidate the negative findings into a coherent scientific result. Do not
 manufacture a positive contribution."* That is now the task.
+
+
+---
+
+# AMENDMENT 26 (coordinator, 01:05) — COST-NORMALISED YIELD, AND THE COHERENT NEGATIVE RESULT
+
+## 26a. The brief's four denominators (U3-conditional, n=30/arm)
+
+| arm | passes | usable /100 attempts | refolds per usable | refold-s per usable |
+|---|---|---|---|---|
+| b4_i0 | LD1 + MPNN + FASPR | **33.3** | 3.00 | 100.3 |
+| **comb_i0** | LD1 + MPNN + FASPR | **33.3** | 3.00 | 72.3 |
+| b4_i1 | LD1 + MPNN + FASPR | 30.0 | 3.33 | 111.5 |
+| comb_i1 | LD1 + MPNN + FASPR | 26.7 | 3.75 | 90.4 |
+| **high** | LD1 only | **10.0** | 10.00 | 339.0 |
+| **b0** | LD1 only | **3.3** | 30.00 | 999.9 |
+
+Hourly figures are **refold time only**, hence a **lower bound** on true cost:
+LD1 generation and ProteinMPNN are not instrumented, and **the redesigned arms
+pay for a second model pass the LD1-only arms do not**. Since the combination
+and B4 are **tied** on yield under U3, any cost difference is a **net loss** for
+the combination. (`comb`'s lower refold-seconds reflects ESMFold throughput on
+those inputs, 24.1 s versus 33.4 s — a throughput artifact, not method quality,
+and it must not be reported as an advantage.)
+
+This is also the one axis where we are **ahead of the literature**:
+Scaffold-Lab's efficiency metric is wall-clock seconds **per backbone** — cost
+per *sample*. **Nobody reports cost per usable design.**
+
+## 26b. THE COHERENT NEGATIVE RESULT, which is what the night actually produced
+
+Both interventions help on their own. **Neither composes with the other.**
+
+| | usable per 100 attempts |
+|---|---|
+| default La-Proteina (B0) | **3.3** |
+| + raise latent noise only | **10.0** (3.0x) |
+| + redesign sequence only (B4) | **33.3** (10.1x) |
+| + **both** (the combination) | **33.3** (10.1x — *no further gain*) |
+
+**Raising latent noise triples usable yield. Redesigning the sequence
+multiplies it tenfold. Doing both is indistinguishable from redesigning
+alone.** The noise knob's entire contribution is subsumed by the redesign.
+
+That is a clean, mechanistically supported finding, and the mechanism is
+measured rather than asserted:
+- **Where the gain comes from.** LD1's own sequence is the binding constraint
+  on usable yield, not its backbone — consistent with La-Proteina's own Table 1
+  (co-designability 68.4 against MPNN-8 designability 93.8), though they never
+  comment on their own gap.
+- **Why the two do not stack.** MPNN relabels 61.3% of residues at eta_z = 1.0
+  and 65.7% at 1.5, so it **overwrites the very placements the noise created**.
+  The paired parent->MPNN delta on surface chemistry **flips sign** between 1.0
+  and 1.5 (amendment 24c). The knob and the redesigner are **competing for the
+  same degrees of freedom**, not contributing independently.
+- **Why it looked otherwise.** The apparent composition was an artifact of a
+  metric whose selection reads the sequence (amendment 25a).
+
+## 26c. What we can defensibly say we established
+
+1. **Sequence redesign, not backbone generation, is the binding constraint** on
+   usable-design yield for an all-atom co-design model — ~10x, under a
+   criterion calibrated on natural structures rather than on generated output.
+2. **Raising La-Proteina's latent noise buys real surface chemistry at flat
+   Rg** (2.122 -> 2.090), so eta_z is a genuine axis, free of the compaction
+   confound, and unexplored upstream (every shipped config pins eta_z = 0.1).
+3. **It does not compose with redesign**, for a measured reason.
+4. **Our own primary diversity metric was gameable** — defeated by a random
+   permutation, and ranking-unstable under the hydrophobic alphabet.
+5. **Generated backbones fail natural-calibrated geometry at 50-60%**, binding
+   almost entirely on clash (2.2x the natural ceiling for the combination,
+   1.1x for B4), and this is invisible to every gate in the literature because
+   nobody calibrates on natural structures.
