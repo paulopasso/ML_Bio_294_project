@@ -20,9 +20,17 @@ Full decision log: `OVERNIGHT-PROTOCOL.md`, amendments 21–51.
 > something constrained redesign of low-noise backbones does not** — stated as
 > a bound, not a ranking (§2c).
 >
-> **The cost is yield**, and ProteinMPNN redesign recovers it but, applied to a
-> high-noise parent, *subtracts* more chemistry than it adds: the two are
-> sub-additive.
+> **The cost is yield, and it is large and precisely estimated.** At matched
+> n=40 per arm: default **87.5%** usable [73.2, 95.8] against the knob's
+> **47.5%** [31.5, 63.9] — **a 40.0-point deficit, 95% CI [+22.5, +57.5]**.
+> ProteinMPNN redesign recovers it but, applied to a high-noise parent,
+> *subtracts* more chemistry than it adds: the two are sub-additive.
+>
+> **Pooling across generation stages is conservative for this claim, not
+> generous.** The knob scores 16/30 on the canonical seeds against **3/10** on
+> the newer ones, so the canonical draw was *favourable* to it and the true
+> deficit is at least this large (difference-in-differences −26.7 [−63.4,
+> +13.3], no interaction detectable).
 
 **Four area-family statistics agree on the ordering** B0 < B4 < combination <
 B1, and each was computed on a different definition:
