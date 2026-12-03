@@ -198,7 +198,8 @@ def main() -> None:
     z = np.load(NPZ, allow_pickle=True)
     keys = sorted(k[:-2] for k in z.files if k.endswith("|X"))
     jobs = [(k.split("|")[0], int(k.split("|")[1][1:]), int(k.split("|")[2][1:]),
-             z[f"{k}|X"], z[f"{k}|aa"], "a3_samples", "exploratory")
+             z[f"{k}|X"], z[f"{k}|aa"], "a3_samples",
+             "final" if k.split("|")[0].endswith("_FINAL") else "exploratory")
             for k in keys]
     jobs += [(arm, L, s_, X, A, "correction_samples", "canonical")
              for arm, L, s_, X, A in canonical_rows()]

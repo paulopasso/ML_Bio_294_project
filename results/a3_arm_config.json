@@ -598,5 +598,305 @@
     "fold_cond": false
    }
   }
+ },
+ "bb0.1_lat1.5|L128": {
+  "spec": "bb=0.1,lat=1.5",
+  "arm": "bb0.1_lat1.5",
+  "L": 128,
+  "n": 8,
+  "nsteps": 400,
+  "seeds": [
+   0
+  ],
+  "sec_per_sample": 45.229563504457474,
+  "realised": {
+   "bb_ca": {
+    "simulation_step_params": {
+     "sampling_mode": "sc",
+     "sc_scale_noise": 0.1,
+     "sc_scale_score": 1.0,
+     "t_lim_ode": 0.98,
+     "t_lim_ode_below": 0.02,
+     "center_every_step": true
+    },
+    "schedule": {
+     "mode": "log",
+     "p": 2.0
+    },
+    "gt": {
+     "mode": "1/t",
+     "p": 1.0,
+     "clamp_val": null
+    }
+   },
+   "local_latents": {
+    "simulation_step_params": {
+     "sampling_mode": "sc",
+     "sc_scale_noise": 1.5,
+     "sc_scale_score": 1.0,
+     "t_lim_ode": 0.98,
+     "t_lim_ode_below": 0.02,
+     "center_every_step": false
+    },
+    "schedule": {
+     "mode": "power",
+     "p": 2.0
+    },
+    "gt": {
+     "mode": "tan",
+     "p": 1.0,
+     "clamp_val": null
+    }
+   },
+   "args": {
+    "nsteps": 400,
+    "self_cond": true,
+    "guidance_w": 1.0,
+    "ag_ratio": 0.0,
+    "ag_ckpt_path": null,
+    "save_trajectory_every": 0,
+    "fold_cond": false
+   }
+  }
+ },
+ "bb0.1_lat2|L128": {
+  "spec": "bb=0.1,lat=2.0",
+  "arm": "bb0.1_lat2",
+  "L": 128,
+  "n": 8,
+  "nsteps": 400,
+  "seeds": [
+   0
+  ],
+  "sec_per_sample": 48.01019895076752,
+  "realised": {
+   "bb_ca": {
+    "simulation_step_params": {
+     "sampling_mode": "sc",
+     "sc_scale_noise": 0.1,
+     "sc_scale_score": 1.0,
+     "t_lim_ode": 0.98,
+     "t_lim_ode_below": 0.02,
+     "center_every_step": true
+    },
+    "schedule": {
+     "mode": "log",
+     "p": 2.0
+    },
+    "gt": {
+     "mode": "1/t",
+     "p": 1.0,
+     "clamp_val": null
+    }
+   },
+   "local_latents": {
+    "simulation_step_params": {
+     "sampling_mode": "sc",
+     "sc_scale_noise": 2.0,
+     "sc_scale_score": 1.0,
+     "t_lim_ode": 0.98,
+     "t_lim_ode_below": 0.02,
+     "center_every_step": false
+    },
+    "schedule": {
+     "mode": "power",
+     "p": 2.0
+    },
+    "gt": {
+     "mode": "tan",
+     "p": 1.0,
+     "clamp_val": null
+    }
+   },
+   "args": {
+    "nsteps": 400,
+    "self_cond": true,
+    "guidance_w": 1.0,
+    "ag_ratio": 0.0,
+    "ag_ckpt_path": null,
+    "save_trajectory_every": 0,
+    "fold_cond": false
+   }
+  }
+ },
+ "bb0.25_lat1|L128": {
+  "spec": "bb=0.25,lat=1.0",
+  "arm": "bb0.25_lat1",
+  "L": 128,
+  "n": 8,
+  "nsteps": 400,
+  "seeds": [
+   0
+  ],
+  "sec_per_sample": 43.855084627866745,
+  "realised": {
+   "bb_ca": {
+    "simulation_step_params": {
+     "sampling_mode": "sc",
+     "sc_scale_noise": 0.25,
+     "sc_scale_score": 1.0,
+     "t_lim_ode": 0.98,
+     "t_lim_ode_below": 0.02,
+     "center_every_step": true
+    },
+    "schedule": {
+     "mode": "log",
+     "p": 2.0
+    },
+    "gt": {
+     "mode": "1/t",
+     "p": 1.0,
+     "clamp_val": null
+    }
+   },
+   "local_latents": {
+    "simulation_step_params": {
+     "sampling_mode": "sc",
+     "sc_scale_noise": 1.0,
+     "sc_scale_score": 1.0,
+     "t_lim_ode": 0.98,
+     "t_lim_ode_below": 0.02,
+     "center_every_step": false
+    },
+    "schedule": {
+     "mode": "power",
+     "p": 2.0
+    },
+    "gt": {
+     "mode": "tan",
+     "p": 1.0,
+     "clamp_val": null
+    }
+   },
+   "args": {
+    "nsteps": 400,
+    "self_cond": true,
+    "guidance_w": 1.0,
+    "ag_ratio": 0.0,
+    "ag_ckpt_path": null,
+    "save_trajectory_every": 0,
+    "fold_cond": false
+   }
+  }
+ },
+ "bb0.35_lat1|L128": {
+  "spec": "bb=0.35,lat=1.0",
+  "arm": "bb0.35_lat1",
+  "L": 128,
+  "n": 8,
+  "nsteps": 400,
+  "seeds": [
+   0
+  ],
+  "sec_per_sample": 43.62137100100517,
+  "realised": {
+   "bb_ca": {
+    "simulation_step_params": {
+     "sampling_mode": "sc",
+     "sc_scale_noise": 0.35,
+     "sc_scale_score": 1.0,
+     "t_lim_ode": 0.98,
+     "t_lim_ode_below": 0.02,
+     "center_every_step": true
+    },
+    "schedule": {
+     "mode": "log",
+     "p": 2.0
+    },
+    "gt": {
+     "mode": "1/t",
+     "p": 1.0,
+     "clamp_val": null
+    }
+   },
+   "local_latents": {
+    "simulation_step_params": {
+     "sampling_mode": "sc",
+     "sc_scale_noise": 1.0,
+     "sc_scale_score": 1.0,
+     "t_lim_ode": 0.98,
+     "t_lim_ode_below": 0.02,
+     "center_every_step": false
+    },
+    "schedule": {
+     "mode": "power",
+     "p": 2.0
+    },
+    "gt": {
+     "mode": "tan",
+     "p": 1.0,
+     "clamp_val": null
+    }
+   },
+   "args": {
+    "nsteps": 400,
+    "self_cond": true,
+    "guidance_w": 1.0,
+    "ag_ratio": 0.0,
+    "ag_ckpt_path": null,
+    "save_trajectory_every": 0,
+    "fold_cond": false
+   }
+  }
+ },
+ "bb0.25_lat1.5|L128": {
+  "spec": "bb=0.25,lat=1.5",
+  "arm": "bb0.25_lat1.5",
+  "L": 128,
+  "n": 8,
+  "nsteps": 400,
+  "seeds": [
+   0
+  ],
+  "sec_per_sample": 41.07754525542259,
+  "realised": {
+   "bb_ca": {
+    "simulation_step_params": {
+     "sampling_mode": "sc",
+     "sc_scale_noise": 0.25,
+     "sc_scale_score": 1.0,
+     "t_lim_ode": 0.98,
+     "t_lim_ode_below": 0.02,
+     "center_every_step": true
+    },
+    "schedule": {
+     "mode": "log",
+     "p": 2.0
+    },
+    "gt": {
+     "mode": "1/t",
+     "p": 1.0,
+     "clamp_val": null
+    }
+   },
+   "local_latents": {
+    "simulation_step_params": {
+     "sampling_mode": "sc",
+     "sc_scale_noise": 1.5,
+     "sc_scale_score": 1.0,
+     "t_lim_ode": 0.98,
+     "t_lim_ode_below": 0.02,
+     "center_every_step": false
+    },
+    "schedule": {
+     "mode": "power",
+     "p": 2.0
+    },
+    "gt": {
+     "mode": "tan",
+     "p": 1.0,
+     "clamp_val": null
+    }
+   },
+   "args": {
+    "nsteps": 400,
+    "self_cond": true,
+    "guidance_w": 1.0,
+    "ag_ratio": 0.0,
+    "ag_ckpt_path": null,
+    "save_trajectory_every": 0,
+    "fold_cond": false
+   }
+  }
  }
 }

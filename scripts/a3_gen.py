@@ -115,10 +115,14 @@ def main() -> None:
     ap.add_argument("--n", type=int, default=8)
     ap.add_argument("--nsteps", type=int, default=400)
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--suffix", default="",
+                    help="appended to the arm name, e.g. _FINAL for the "
+                         "frozen-config run at canonical footing, so it "
+                         "cannot collide with the exploratory sweep keys")
     a = ap.parse_args()
 
     over = parse_spec(a.spec)
-    arm = arm_name(over)
+    arm = arm_name(over) + a.suffix
     seeds = [int(s) for s in a.seeds.split(",")]
 
     cache = dict(np.load(NPZ, allow_pickle=True)) if NPZ.exists() else {}

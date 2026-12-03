@@ -280,3 +280,173 @@ place to have put the headline:
 Rg is **2.12 vs 2.11** across this pair: the latent knob delivers all of this
 at constant compactness. Contrast the bb=1.0 rows in section 3, which reach
 bigger patches only by swelling to Rg 2.8.
+
+## 6. A problem with my own pre-registered tie-break, declared before the fine sweep resolved it
+
+Applying section 2's rule mechanically to the coarse grid:
+
+- Eligible cells (V1–V4, V6, and near-clash <= 1.25x the default's 0.833/res —
+  no cell violates that guard; the three bb=1.0 cells fail V3 and are out).
+- Best eligible by `surf_ratio`: **(0.5, 1.0)** at 0.532, 95% LB 0.436.
+- Parsimony set (eligible, `surf_ratio` >= 0.436), sorted by total noise
+  `bb + lat`:
+
+| cell | bb+lat | surf_ratio | mean largest patch | Rg/L^0.38 |
+|---|---|---|---|---|
+| (0.5, 0.5) | 1.0 | 0.470 | 4.62 | 2.368 |
+| (0.1, 1.0) | 1.1 | 0.496 | 4.62 | **2.116** |
+| (0.5, 1.0) | 1.5 | 0.532 | 5.12 | 2.332 |
+
+So the rule as literally written picks **(0.5, 0.5)**, by a margin of 0.1 in
+total noise over (0.1, 1.0).
+
+**That tie-break is wrong, and I am saying so rather than quietly swapping
+it.** Its distance metric `bb + lat` assumes one unit of backbone noise costs
+the same as one unit of latent noise. Section 3.2 — measured after the rule
+was written — shows they are not commensurable: backbone noise moves Rg
+(+0.987 correlation) and latent noise does not (-0.069). (0.5, 0.5) sits at
+**Rg 2.368 against the V3 ceiling of 2.45**, on 8 proteins; (0.1, 1.0) sits at
+2.116 with the same mean patch size and a *higher* `surf_ratio`. A baseline
+one seed away from failing a validity gate is a bad baseline, and V3
+compliance has to hold on the final 30 proteins, not on the 8 used to tune.
+
+What I am **not** changing: the objective (maximise `surf_ratio` among
+eligible cells) and the requirement to freeze before final numbers. What I am
+doing instead of trusting either reading: carrying **both** candidates to the
+canonical footing and letting the pre-registered gate decide at n=30. If
+(0.5, 0.5) passes V3 on 30 proteins and still beats (0.1, 1.0), it becomes B1
+— that is my own rule's answer and I will take it. If it drifts over 2.45, it
+is disqualified and B1 is (0.1, 1.0).
+
+## 7. Fine sweep on the latent axis — and the tie-break problem dissolves
+
+Still seed 0, n=8, L=128. Measured 43.9–48.0 s/sample. The pre-registered
+fine cells were `lat` in {1.5, 2.0} at bb=0.1, `bb` in {0.25, 0.35} at
+lat=1.0, and the joint point (0.25, 1.5).
+
+Full sweep, with `nclx` = near-clash relative to the default (my designability
+guard, ceiling 1.25x) and `elig` = passes V1–V4, V6 and that guard:
+
+| bb | lat | mean largest patch | area A^2 | surf_ratio | 95% LB | chi1H | TVD | Rg | clash | nclx | elig |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0.1 | 0.1 | 2.62 | 203 | 0.182 | 0.107 | 1.197 | 0.086 | 2.133 | 0.028 | 1.00 | yes |
+| 0.1 | 0.5 | 3.12 | 278 | 0.361 | 0.225 | 1.166 | 0.094 | 2.123 | 0.035 | 1.00 | yes |
+| 0.1 | 1.0 | 4.62 | 350 | 0.496 | 0.384 | 1.256 | 0.063 | 2.116 | 0.034 | 1.03 | yes |
+| **0.1** | **1.5** | **6.38** | **508** | **0.687** | 0.616 | 1.294 | 0.058 | **2.099** | 0.035 | 1.10 | yes |
+| 0.1 | 2.0 | 9.38 | 756 | 0.744 | 0.617 | 1.319 | 0.065 | 2.104 | **0.061** | 1.15 | yes |
+| 0.25 | 1.0 | 5.50 | 399 | 0.563 | 0.419 | 1.273 | 0.064 | 2.138 | 0.038 | 1.06 | yes |
+| 0.5 | 0.1 | 3.50 | 302 | 0.259 | 0.140 | 1.196 | 0.093 | 2.368 | 0.042 | 0.98 | yes |
+| 0.5 | 0.5 | 4.62 | 364 | 0.470 | 0.398 | 1.272 | 0.064 | 2.368 | 0.023 | 1.07 | yes |
+| 0.5 | 1.0 | 5.12 | 412 | 0.532 | 0.436 | 1.314 | 0.050 | 2.332 | 0.035 | 1.07 | yes |
+| 1.0 | 0.1 | 4.38 | 469 | 0.398 | 0.273 | 1.254 | 0.079 | 2.879 | 0.030 | 0.85 | **no, V3** |
+| 1.0 | 0.5 | 9.62 | 895 | 0.640 | 0.497 | 1.309 | 0.050 | 2.862 | 0.026 | 0.88 | **no, V3** |
+| 1.0 | 1.0 | 14.00 | 1258 | 0.723 | 0.586 | 1.363 | 0.049 | 2.783 | 0.030 | 0.93 | **no, V3** |
+
+Best eligible by the objective: (0.1, 2.0), `surf_ratio` 0.744, 95% LB 0.617.
+Parsimony set (eligible, `surf_ratio` >= 0.617): **only (0.1, 1.5) and
+(0.1, 2.0)** — both with the backbone knob at its shipped default.
+
+**So section 6's problem evaporates.** The commensurability of `bb` and `lat`
+in the tie-break no longer matters, because every candidate that survives the
+objective has bb = 0.1. I did not have to adjudicate my own bad metric; the
+data removed the need. Lowest total noise in the set is (0.1, 1.5).
+
+The shape of the frontier, which is the thing worth reporting:
+
+- **The latent axis does not saturate on diversity** through lat = 2.0:
+  mean largest patch 2.62 -> 3.12 -> 4.62 -> 6.38 -> 9.38, monotone and
+  accelerating. `surf_ratio` rises 0.182 -> 0.744.
+- **It is free all the way up on compactness.** Rg/L^0.38 is 2.133, 2.123,
+  2.116, 2.099, 2.104 — flat, and if anything slightly *more* compact than
+  the default. Contrast the backbone axis: 2.133 -> 2.368 -> 2.879.
+- **The physical cost appears at lat = 2.0, not before.** Clashes per residue
+  are flat at 0.028–0.035 through lat = 1.5, then jump to 0.061 at lat = 2.0
+  (still inside V2's 0.10, but doubled). Near-clash rises monotonically,
+  1.00 -> 1.03 -> 1.10 -> 1.15. **lat = 1.5 sits on the knee.**
+- **Rotamer diversity improves with it, not against it:** chi1 entropy 1.197
+  -> 1.294 bits (crystal 1.448, AFDB 1.373) and TVD vs AFDB 0.086 -> 0.058.
+  The noise is not just scattering side chains, it is moving the rotamer
+  distribution *towards* the natural one.
+- The backbone knob adds a small genuine increment on top of the latent knob
+  at matched latent noise — (0.25, 1.0) reaches 0.563 against (0.1, 1.0)'s
+  0.496 — but it is not needed to reach the frontier and it costs compactness.
+
+### 7.1 The overshoot, which has to be flagged rather than claimed as a win
+
+At lat = 1.5, `surf_ratio` is **0.687, above both references** (crystal 0.59,
+AFDB 0.65), and at lat = 2.0 it is 0.744. This is no longer "recovering" the
+natural level; past about lat = 1.3 it is **exceeding** it. The protocol
+requires that recovering exposed hydrophobic patches be tested for raised
+aggregation risk rather than assumed beneficial, so, plainly:
+
+- Largest patch **area** at lat=1.5 is 508 A^2, which is still *inside* the
+  natural range (crystal 436 [366, 513], AFDB 847 [705, 997]). On the metric
+  the protocol names as the aggregation determinant, lat=1.5 looks natural.
+- But composition-normalised surface hydrophobicity is above natural, and at
+  lat=2.0 the patch area (756 A^2) approaches the AFDB mean while clashes
+  double. **I would not describe lat=2.0 as a better protein than lat=1.5**,
+  only as a higher score on a metric that has stopped pointing at quality.
+- This is a reason to prefer the knee, and it is the second independent reason
+  (after the pre-registered parsimony rule) that B1 is lat=1.5 and not 2.0.
+
+## 8. FROZEN CONFIGURATION FOR BENCHMARK ARM B1
+
+**Written before a single final number was generated.** The complete
+pre-registered sweep is 14 cells on seed 0 (section 7 plus the two joint
+cells). Best eligible cell by the objective: (0.1, 2.0), `surf_ratio` 0.744,
+95% LB 0.617. Parsimony set: {(0.1, 1.5), (0.1, 2.0)}. Lowest total noise in
+that set:
+
+```
+ARM B1  ("tuned noise", La-Proteina LD1 + AE1, unconditional)
+  checkpoints          checkpoints/LD1_ucond_notri_512.ckpt
+                       checkpoints/AE1_ucond_512.ckpt
+  nsteps               400
+  self_cond            True
+  guidance_w           1.0      (guidance OFF; structurally unavailable, section 0)
+  ag_ratio             0.0
+
+  model.bb_ca.simulation_step_params.sc_scale_noise           0.1   <- SHIPPED DEFAULT
+  model.local_latents.simulation_step_params.sc_scale_noise   1.5   <- THE ONE CHANGE
+
+  everything else at inference_base.yaml defaults:
+    sampling_mode              sc           (both branches)
+    sc_scale_score             1.0          (both branches)
+    t_lim_ode                  0.98         (both branches)
+    t_lim_ode_below            0.02         (both branches)
+    bb_ca.schedule             log, p=2.0        bb_ca.gt    1/t, p=1.0, clamp null
+    local_latents.schedule     power, p=2.0      local_latents.gt  tan, p=1.0, clamp null
+    bb_ca.center_every_step    True         local_latents.center_every_step  False
+```
+
+**B1 is a one-line change to the shipped config: the latent noise, and only
+the latent noise, from 0.1 to 1.5.** The backbone knob stays at its default —
+not because it does nothing (section 3.2 shows it does) but because what it
+does is decompact the chain, and because it is not needed to reach the
+frontier.
+
+Arm **B0** is the shipped default, `(0.1, 0.1)`, and its benchmark numbers come
+from the canonical bank `results/correction_samples.npz` per amendment 9a.
+
+Final numbers below are computed on **seeds 0, 1, 2 at n=10 = 30 proteins**,
+L=128, matching the canonical bank's protein count exactly. Seeds 1 and 2 had
+never been generated at lat=1.5 before this point.
+
+### 8.1 One more thing the joint cells showed: the knobs interact negatively
+
+The two joint cells were pre-registered and they changed the picture, so they
+are reported whether or not they flatter the conclusion:
+
+| | lat=1.0 | lat=1.5 | change |
+|---|---|---|---|
+| bb = 0.1 | 0.496 | **0.687** | **+0.191** |
+| bb = 0.25 | 0.563 | 0.550 | **-0.013** |
+
+At the default backbone noise, raising the latent noise from 1.0 to 1.5 buys
++0.191 in `surf_ratio`. With the backbone noise raised to 0.25, the same
+latent increase buys nothing. **Backbone noise blunts the latent knob at the
+high end** — the two are not additive there, and the earlier "roughly
+additive" reading from the coarse grid (section 3.2) holds only at low latent
+noise. This is a further reason the best configuration leaves the backbone
+knob alone, and it is a genuine interaction rather than a selection artefact,
+since both cells were specified in advance.
