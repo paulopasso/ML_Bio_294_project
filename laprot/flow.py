@@ -87,7 +87,7 @@ class FlowSampler:
 
     @torch.no_grad()
     def sample(self, nres: int, nsamples: int, seed: int | None = None,
-               hook=None) -> dict:
+               hook=None, extra_batch: dict | None = None) -> dict:
         """Generate `nsamples` proteins of length `nres`.
 
         Returns the raw flow-matching output, so the generated latent is
@@ -109,6 +109,35 @@ class FlowSampler:
         Steps are counted by call, which is exact because `full_simulation`
         calls `simulation_step` exactly once per step and nothing else on this
         object does.
+
+        `extra_batch`, if given, is merged into the batch dict handed to the
+        flow matcher. This is what MOTIF CONDITIONING needs, and it is the
+        only supported way to reach it from here: upstream builds these keys
+        in `GenDataset.__getitem__` (datasets/gen_dataset.py:405-428), which
+        is unreachable because `generate.py:setup()` hard-asserts CUDA. The
+        six keys a motif model expects are
+
+            motif_mask       (bs, nres, 37)     bool
+            x_motif          (bs, nres, 37, 3)  float, MOTIF-CENTERED
+            seq_motif_mask   (bs, nres)         bool
+            seq_motif        (bs, nres)         long, residue types
+            mask             (bs, nres)         bool
+
+        plus `nres`/`nsamples`, which are built here as before. Two
+        requirements that are easy to get wrong and silently degrade results:
+
+        * `x_motif` must be centered on the motif's own centroid and then
+          multiplied by the mask, exactly as upstream does
+          (gen_dataset.py:255-260). Absolute PDB coordinates are wrong.
+        * the motif configs set `center_every_step: False`, unlike the
+          unconditional ones, because per-step zero-CoM projection is
+          incompatible with absolute motif placement. Construct this sampler
+          with `config_name="inference_motif_idx_aa"` so that comes from the
+          config rather than being patched in by hand.
+
+        Nothing is validated here beyond key names: the model's own feature
+        factory will raise if a tensor has the wrong shape, and silently
+        mis-centered coordinates cannot be detected from shapes alone.
         """
         import lightning as L
         if seed is not None:
@@ -117,6 +146,12 @@ class FlowSampler:
         m = self.model
         inf = m.inf_cfg
         batch = {"nres": torch.tensor([nres]), "nsamples": torch.tensor([nsamples])}
+        if extra_batch:
+            unknown = set(extra_batch) & {"nres", "nsamples"}
+            if unknown:
+                raise ValueError(f"extra_batch may not override {sorted(unknown)}")
+            batch.update({k: (v.to(self.device) if torch.is_tensor(v) else v)
+                          for k, v in extra_batch.items()})
 
         fn = partial(m.predict_for_sampling, n_recycle=inf.get("n_recycle", 0))
 
