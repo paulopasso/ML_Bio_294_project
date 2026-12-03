@@ -1215,3 +1215,165 @@ passes all gates 10/10**, with **zero** clashes throughout, CA-CA stable to
 0.003 A (3.823-3.828 at eta_z=1.0; 3.814-3.817 at eta_z=0.1) and the peptide
 bond stable to 0.002 A. The generator's *validity* is not seed-dependent even
 though its *compactness* is.
+
+## 25. FROZEN: the final parent banks
+
+Generation stopped of its own accord at **03:32:16** having completed the
+queue; nothing was cut short by the cutoff. **These banks are frozen. No
+further generation.**
+
+| | eta_z = 0.1 (`baseline`) | eta_z = 1.0 (`noise_global_1.0`) |
+|---|---|---|
+| eta_x | 0.1 | 0.1 |
+| L | 128 | 128 |
+| seeds | **0-11** (12 seeds) | **0-11** (12 seeds) |
+| n per seed | 10 | 10 |
+| **total n** | **120** | **120** |
+| **matched paired n** | **120** | **120** |
+| canonical (`correction_samples.npz`, seeds 0-2) | 30 | 30 |
+| new (`a3_samples.npz`, `_SCALED`, seeds 3-11) | 90 | 90 |
+| gates V1/V2/V3/V6 | **120/120 every seed** | **120/120 every seed** |
+
+**Exactly matched at 120 per arm, 10 per seed, 12 seeds, no gaps** — above the
+113 target, so no honest-shortfall caveat is needed. Of these, **100 per arm
+(seeds 0-9) were refolded**; seeds 10 and 11 are generated, verified and
+frozen but unrefolded, and are available if anything needs re-powering without
+new generation.
+
+Integrity: **220 keys in `a3_samples.npz`, all readable**; no stranded
+temporary files anywhere; `correction_samples.npz` still untouched.
+
+### 25.1 The hardened writer, verified in production
+
+Section 22's `merge_save()` was smoke-tested model-free before use. It then ran
+for real on seeds 9-11, and the key count it prints is direct evidence that it
+**merged rather than overwrote**:
+
+```
+seed  9: 418s total, 41.8s/sample (200 keys in bank)
+seed 10: 427s total, 42.7s/sample (205 keys in bank)
+seed 10: 416s total, 41.6s/sample (210 keys in bank)
+seed 11: 408s total, 40.8s/sample (215 keys in bank)
+seed 11: 402s total, 40.2s/sample (220 keys in bank)
+```
+
+Monotone **+5 keys per seed** (X, aa, z, ca, m), never a fall, ending at the
+220 that are present and readable on disk. An overwriting writer would have
+reported 5. No `*.tmp.npz` or `*.json.tmp` was left behind, so every
+`os.replace` completed and no temporary file leaked.
+
+Throughput across the whole run held at **40.2-42.7 s/sample**, within the
+41.9 s mean projected at 01:37, and the 03:32 finish landed inside the
+03:25-03:34 window predicted then.
+
+## 26. The seed-noise result, standing on its own
+
+This is a methodological finding, not a caveat on anyone's number, and it is
+the part of tonight's work most likely to generalise beyond this project.
+
+**Final per-seed `Rg/L^0.38`, all 12 seeds, n=10 each, every cell 10/10 on all
+gates:**
+
+| seed | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| eta_z=1.0 | 2.098 | 2.094 | 2.140 | 2.151 | **2.166** | 2.123 | 2.104 | 2.148 | **2.087** | 2.141 | 2.123 | 2.100 |
+| eta_z=0.1 | **2.078** | 2.160 | 2.128 | 2.172 | 2.141 | **2.176** | 2.151 | 2.138 | 2.121 | 2.142 | 2.154 | 2.157 |
+
+| | eta_z=1.0 | eta_z=0.1 |
+|---|---|---|
+| pooled mean | 2.123 | 2.143 |
+| per-seed range | **0.078** | **0.098** |
+| per-seed sd | **0.026** | **0.026** |
+| max deviation of one seed from pooled | **0.043** | **0.065** |
+
+**The finding.** The between-arm difference on this statistic is **0.020**
+pooled (2.143 vs 2.123), and within-stage it ran -0.011 to -0.024
+(section 23). A **single seed** deviates from its own arm's pooled mean by up
+to **0.043** and **0.065**. So:
+
+> **The seed-level noise is two to three times the size of the effect being
+> measured, at n=10 per seed.**
+
+A one-seed experiment on these arms does not measure the arms. It measures
+which seeds were drawn, and it will do so while reporting a perfectly
+respectable per-protein bootstrap CI, because **the bootstrap resamples
+proteins and cannot see a component of variance that is constant within the
+seed.** That is the trap: the interval looks tight and is honestly computed,
+and it is answering a narrower question than the one being asked. Ten proteins
+is an adequate sample for a per-protein bootstrap and **one seed is a sample
+of size one** for anything varying at seed level.
+
+It also explains section 23 without anything mysterious: the canonical bank
+read "low" because seeds 0 and 1 are the two lowest draws at eta_z=1.0 and
+seed 0 is the lowest of all twelve at eta_z=0.1. The generator never changed —
+section 22.2 proved bit-identity — the first three seeds were simply a compact
+draw. **Three seeds was not enough to know that, and twelve was.**
+
+Practical rules this supports, in descending order of how much they would have
+saved tonight:
+
+1. **Never report a single-seed number as an arm's value.** Report per-seed
+   values, or pool across seeds and say how many.
+2. **Stratify the bootstrap by seed** (as `strat_boot` in `a3_analyze.py`
+   does) so the resampling respects the design.
+3. **Compare arms within stage, or pool both arms equally.** Absolutes are
+   stage-dependent; contrasts are not (difference-in-differences -0.0128
+   [-0.0537, +0.0292], ns).
+4. **Keep `seed` on every row.** `a3_parents.parquet` does, which is the only
+   reason the per-seed view above could be reconstructed after the fact.
+
+### 26.1 My seed-3 call: the prediction held, the mechanism did not
+
+I flagged seed 3 as expanded in both arms (eta_z=0.1's most expanded of
+twelve, 2.172; eta_z=1.0's second most, 2.151) and predicted it was the worst
+seed in the bank to measure on. **The prediction was confirmed** — 3/10 usable
+against a 53% arm mean, the lowest of the ten refolded seeds.
+
+**My proposed mechanism was wrong, and the correction matters more than the
+prediction.** I reasoned that an expanded backbone is a harder folding target,
+so compactness would transmit to the chemistry measurement. Agent 5's
+recomputation across all nine seeds **refutes** that:
+rho(design Rg, apolar inflation) = **-0.015, p = 0.885**, with no association
+at any level of aggregation. The one result pointing my way,
+rho(Rg, pLDDT) = **-0.178, p = 0.081**, is not significant: expanded backbones
+fold slightly worse, but it does not reach the chemistry.
+
+The real mechanism is **failure rate, not geometry** — inflation tracks the
+proportion that fails to fold (48% usable -> +3.575; 88% -> +1.089; 97% ->
+-0.355; 100% -> -0.186), and conditioned on folding every arm is n.s. So seed
+3 was **aggravating rather than causal**: it was a bad seed to measure on
+because it folded badly, and its expansion was a correlate of that, not the
+cause of the artifact.
+
+Recording this plainly because the failure mode is my own: I had a correct
+prediction and inferred a mechanism from it that the data did not support.
+**The right reading of section 26 is the variance claim — one seed is a sample
+of one — and not any claim that compactness drives chemistry.** Section 21's
+result is the converse and still stands: across the dose-response, chemistry
+rose while Rg stayed flat, i.e. the two are *decoupled*, which is consistent
+with Agent 5's null and was the point.
+
+## 27. What the scaled banks did to my own headline
+
+Honesty requires my section to carry this, since I own the sampling claim.
+At the n=100 per arm the scaled banks made possible, Agent 2 measured usable
+design yield:
+
+> **eta_z=0.1 (default): 92/100 = 92.0% [84.8, 96.5]**
+> **eta_z=1.0 (the knob): 53/100 = 53.0% [42.8, 63.1]**
+> **deficit 39.0 points [+28.0, +50.0], Fisher p = 4.5e-10, and the knob is
+> lower in ALL TEN seeds.**
+
+That is decisive, and it goes against the knob. The chemistry gain in
+section 21 is real and was measured on identity-free statistics, but at
+eta_z = 1.0 it costs **39 points of usable yield** — not the modest
+designability cost the earlier n=30 estimates suggested. **The knob is not a
+free improvement, and nothing in my sections should be read as claiming it
+is.** My pre-registered reversal condition (section 2) was built to catch
+exactly this kind of cost; it fired once already at eta_z = 1.5, and the
+n=100 measurement shows the same cost is substantial at 1.0.
+
+The "lower in all ten seeds" clause is the part worth keeping: it is only
+sayable because the banks carry per-seed provenance, and it rules out the
+possibility that the deficit is a draw artifact — which, after section 26, is
+exactly the alternative one has to rule out.
