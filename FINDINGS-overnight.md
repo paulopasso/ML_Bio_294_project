@@ -2,7 +2,7 @@
 
 **For Abdullah and Prof.** Draft of 2026-12-03, ~01:30 PST. Everything below is
 committed and reproducible. Items still running are marked **[open]**.
-Full decision log: `OVERNIGHT-PROTOCOL.md`, amendments 21–41.
+Full decision log: `OVERNIGHT-PROTOCOL.md`, amendments 21–51.
 
 ---
 
@@ -34,7 +34,27 @@ B1, and each was computed on a different definition:
 | `hpatch_sc_frac` (parameter-free) | 0.361 | 0.405 | 0.431 | **0.445** | 0.437 (crystal) |
 | `wsurf_ratio` (weighted) | 0.384 | 0.481 | 0.572 | **0.624** | 0.656 (crystal) |
 
-**Read this table carefully, because three caveats change what it means.**
+> ### THE CAVEAT THAT MATTERS MOST, ADDED LAST
+>
+> **Every number in this section is measured on the GENERATED backbone, and the
+> arms do not fold equally faithfully.** Patch survival through ESMFold (§2d):
+> **the knob's hydrophobic patches do not survive — they INFLATE**
+> (`largest_patch_h6` **+4.30 [+1.6, +7.4]**, `sap_max` **+0.238 [+0.061,
+> +0.411]**, both significant; `hpatch_sc_frac` rises to **0.470, overshooting
+> crystals' 0.437**). **The redesigned arms do not move at all.**
+>
+> **So the fidelity ordering INVERTS the chemistry ordering.** The redesigned
+> arms have *less* exposed hydrophobic chemistry **and what they have is real
+> in the folded structure**; the knob has *more*, and **part of it is an
+> artifact of scoring a structure ESMFold does not reproduce.**
+>
+> **"The knob reaches natural" is established of the generated backbone and NOT
+> of the folded one.** The anchored comparison is being recomputed on folded
+> structures at zero refold cost; both versions will be reported, because the
+> difference between them is itself the finding. **[open]**
+
+**Read this table carefully, because three further caveats change what it
+means.**
 
 1. **B1 does not sit below natural on all four — it *overshoots* on two**
    (apolar area 27.20 vs 27.04; `hpatch_sc_frac` 0.445 vs 0.437). Since the
