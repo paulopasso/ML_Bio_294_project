@@ -3114,3 +3114,77 @@ Separately, `B0_default` has **24 duplicate groups with byte-identical
 
 **Both go to Agent 2's reconciliation. Until it lands: any n or CI taken from
 `a2_designability.parquet` is provisional.** Means are unaffected.
+
+---
+
+# AMENDMENT 51 (coordinator) — PATCH SURVIVAL INVERTS THE MAIN RESULT. THE KNOB'S CHEMISTRY IS PARTLY AN ARTIFACT OF SCORING THE INPUT.
+
+## 51a. `rep_hyd6` survives folding — the method is not falsified
+
+Protected set `HYD6 & (nbr <= 17)`, **validated against Agent 4's independent
+`n_protected`: 30/30 exact at cut 17, 0/30 at 16, 4/30 at 18** — pinned, not
+fitted. n=10, 136 protected positions:
+
+| | mean | 95% CI |
+|---|---|---|
+| fraction still exposed after folding | **0.862** | [0.833, 0.891] |
+| protected-pair distance correlation | **0.967** | [0.909, 0.998] |
+| median \|Δ\| of those distances | **0.38 Å** | [0.30, 0.49] |
+| largest protected cluster, design → refold | 4.60 → 4.70 | |
+| Jaccard of that cluster | **0.900** | [0.700, 1.000] |
+
+**One complete failure in ten** (`s0_01_m0`, Jaccard 0.000) and **it
+self-flags**: distance correlation 0.705 against >= 0.992 for the other nine.
+**A usable screen, not a hidden risk.**
+
+## 51b. THE KNOB ALONE FAILS THE SAME TEST — AND THIS BREAKS WHAT I HAD BEEN LEADING WITH
+
+Paired refold − design:
+
+| | **B1 noise** | `rep_hyd6` | `mpnn_highnoise` |
+|---|---|---|---|
+| `largest_patch_h6` | **+4.30 [+1.6, +7.4] SIG** (4.60→8.90) | −1.00 ns | −0.03 ns |
+| `sap_max` | **+0.238 [+0.061, +0.411] SIG** | +0.017 ns | −0.023 ns |
+| `hpatch_sc_frac` | **+0.027 SIG — OVERSHOOTS crystal** (0.470 vs 0.437) | +0.001 ns | +0.002 ns |
+| `wexp_per_res` | **+0.023 SIG** | −0.007 ns | −0.002 ns |
+| `rg` | **+0.075 SIG** | +0.006 ns | +0.001 ns |
+
+> **B1's patches do not survive — they INFLATE. ESMFold does not reproduce
+> B1's intended structure.**
+
+By Agent 5's own suppression rule, **growth in exposed hydrophobic clustering
+is the permuted-null direction**: loss of suppression, not success.
+
+## 51c. WHAT THIS DOES TO THE HEADLINE
+
+Every chemistry number in amendment 46 and `fig6_anchor.png` is computed **on
+the intended (generated) backbone**. That was defensible when all arms were
+assumed to fold comparably. **They do not.**
+
+> **THE ORDERING ON FIDELITY INVERTS THE ORDERING ON CHEMISTRY.** The
+> redesigned arms have **less** exposed hydrophobic chemistry **and what they
+> have is real in the folded structure**. The knob has **more**, and a
+> significant part of it **is an artifact of scoring a structure ESMFold does
+> not reproduce**.
+
+**So "B1 reaches natural" is true of the generated backbone and NOT established
+of the folded one — and on `hpatch_sc_frac` the folded B1 OVERSHOOTS crystals
+(0.470 vs 0.437).** The statement that survives is narrower and must be said in
+the same breath as the fidelity result.
+
+**This is the brief's own warning turned on our own headline:** *"Preserving a
+patch on the intended backbone does not establish that it survives folding."*
+We applied it to the repair arm, which passed. **We had not applied it to the
+knob, which fails.**
+
+## 51d. ACTION — recompute the anchor on REFOLDED structures
+
+The decisive follow-up costs **zero refolds**: the predictions already exist for
+all four arms. **Amendment 46's anchored comparison must be recomputed on
+ESMFold structures rather than generated ones**, and whichever way it falls,
+**both versions get reported with the fidelity result beside them.**
+
+`fig6_anchor.png` carries a **provisional** marker until that lands.
+
+**Credit where due: Agent 5 ran the test that broke the claim it had itself
+been defending, and said so in its first line.**
