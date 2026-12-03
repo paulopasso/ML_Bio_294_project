@@ -16,9 +16,14 @@ Three corrections from the coordinator's audit are built in:
     (0.1, lat) -- isolating the backbone knob -- and (bb, 0.1) -- isolating
     the latent knob. Comparing a two-knob arm against the shipped default
     conflates both knobs and inflates significance.
-  * **Banks are never mixed.** `--bank` selects one of `correction_samples`
-    (canonical, protocol amendment 9a) or `a3_samples` (this agent's
-    exploratory sweep). Rows carry `bank` and `stage` and the table names them.
+  * **Banks are never mixed by accident.** `--bank` selects one of
+    `correction_samples` (canonical, protocol amendment 9a) or `a3_samples`
+    (this agent's sweep). Rows carry `bank` and `stage` and the table names
+    them. A comma list is accepted ONLY for the one sanctioned cross-bank
+    pair -- canonical B0 against the frozen B1 regenerated on the canonical
+    footing -- because B1 cannot live in another agent's npz. That pair is
+    matched on seeds (0/1/2), n (10), L (128) and nsteps (400); only the file
+    differs. Any such call prints a loud banner naming what is being crossed.
 
 Validity gates V1-V5 as pre-registered, plus **V6** (peptide bond C-N mean in
 [1.30, 1.36] A with >= 95% within 0.1 A of 1.329 A).
@@ -94,12 +99,28 @@ def main() -> None:
     ap.add_argument("--bank", default="a3_samples")
     ap.add_argument("--baseline", default="bb0.1_lat0.1")
     ap.add_argument("--arms", default=None)
+    ap.add_argument("--stage", default=None,
+                    help="comma list of stages to keep (exploratory, "
+                         "canonical, final). Without it every stage for the "
+                         "selected banks is kept, which can silently pool an "
+                         "arm's canonical and exploratory proteins -- so the "
+                         "final B0/B1 report always passes it explicitly.")
     ap.add_argument("--final", action="store_true")
     a = ap.parse_args()
     seeds = [int(s) for s in a.seeds.split(",")]
 
     df = pd.read_parquet(RES / "a3_noise_sweep.parquet")
-    df = df[(df.L == a.L) & df.seed.isin(seeds) & (df.bank == a.bank)]
+    banks = a.bank.split(",")
+    df = df[(df.L == a.L) & df.seed.isin(seeds) & df.bank.isin(banks)]
+    if len(banks) > 1:
+        print("!" * 78)
+        print("CROSS-BANK COMPARISON -- sanctioned only for canonical B0 vs the")
+        print("frozen B1 at canonical footing. Matched on seeds, n, L and nsteps;")
+        print("the npz file differs because B1 cannot be written into another")
+        print(f"agent's bank. Banks crossed: {banks}")
+        print("!" * 78)
+    if a.stage:
+        df = df[df.stage.isin(a.stage.split(","))]
     if a.arms:
         df = df[df.arm.isin(a.arms.split(","))]
     if not len(df):
@@ -114,7 +135,7 @@ def main() -> None:
 
     stage = df.stage.unique()
     print(f"=== {'FINAL (frozen config)' if a.final else 'EXPLORATORY (tuning)'}"
-          f" :: bank={a.bank} stage={list(stage)} L={a.L} seeds={seeds} "
+          f" :: bank={a.bank} stage={sorted(stage)} L={a.L} seeds={seeds} "
           f"{len(df)} proteins {len(arms)} arms ===")
     print(f"Bonferroni over {m} non-baseline arms: corrected alpha = "
           f"{alpha:.5f} ({100 * (1 - alpha):.3f}% CI)")

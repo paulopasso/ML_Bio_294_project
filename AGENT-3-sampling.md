@@ -450,3 +450,87 @@ additive" reading from the coarse grid (section 3.2) holds only at low latent
 noise. This is a further reason the best configuration leaves the backbone
 knob alone, and it is a genuine interaction rather than a selection artefact,
 since both cells were specified in advance.
+
+## 9. FINAL NUMBERS for the frozen configuration — seeds 0, 1, 2, n=10, L=128
+
+Generated after section 8 was written. 30 proteins per arm, matched seeds.
+Measured **44.0 s/sample** (43.5 / 44.9 / 43.5 by seed). B0 and the lat=1.0
+row are the canonical bank; B1 is the frozen config regenerated at the
+canonical footing (same seeds, n, L and nsteps — only the npz differs, because
+B1 cannot be written into another agent's bank). `a3_analyze.py` prints a
+banner whenever those two files are crossed, and `--stage` prevents an arm's
+canonical and exploratory proteins from being silently pooled.
+
+Bonferroni over 2 non-baseline arms: **corrected alpha = 0.025**.
+
+| arm | n | mean largest patch | area A^2 | expSASA | surf_ratio | chi1H | TVD | P(>=6) | CA-CA | caSd | clash | nclash | Rg | RSA | pep | gates |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **B0** (0.1, 0.1) | 30 | 1.53 | 168 | 429 | 0.161 | 1.139 | 0.100 | 0.000 | 3.816 | 0.021 | 0.029 | 1.00x | 2.12 | 0.276 | 1.320 / 1.000 | **PASS** |
+| (0.1, 1.0) | 30 | 4.33 | 366 | 1356 | 0.487 | 1.297 | 0.074 | 0.200 | 3.824 | 0.024 | 0.033 | 1.03x | 2.11 | 0.279 | 1.325 / 0.999 | **PASS** |
+| **B1** (0.1, 1.5) | 30 | **8.67** | **706** | **1847** | **0.579** | **1.337** | **0.069** | 0.667 | 3.829 | 0.030 | 0.041 | 1.05x | **2.09** | 0.280 | 1.329 / 0.997 | **PASS** |
+
+All of V1–V6 pass for B1, and they pass **on every seed separately**, not only
+pooled — Rg 2.075 / 2.081 / 2.113, caSd 0.032 / 0.027 / 0.031, clash 0.036 /
+0.044 / 0.043, RSA 0.275 / 0.281 / 0.286, peptide bond 1.328–1.330 with
+99.4–99.9% in tolerance. Near-clash is 1.05x the default, far inside my 1.25x
+designability guard.
+
+B1 vs B0, protein-level bootstrap stratified by seed, 4000 draws, intervals at
+the corrected alpha:
+
+| metric | B0 | B1 | difference [97.5% CI] |
+|---|---|---|---|
+| **mean largest patch** (primary) | 1.53 | 8.67 | **+7.15 [+5.13, +10.17]** |
+| largest patch area A^2 | 168 | 706 | +540 [+361, +819] |
+| exposed hydrophobic SASA A^2 | 429 | 1847 | +1418 [+1207, +1664] |
+| surf_ratio | 0.161 | 0.579 | +0.418 [+0.328, +0.506] |
+| patches >= 3 | 0.17 | 2.30 | +2.13 [+1.70, +2.57] |
+| chi1 rotamer entropy, bits | 1.139 | 1.337 | +0.198 [+0.149, +0.248] |
+| chi1 TVD vs AFDB | 0.100 | 0.069 | -0.031 [-0.051, -0.013] |
+| within-well chi1 sd, deg | 59.3 | 63.5 | +4.20 [+1.08, +7.25] |
+| composition entropy, bits | 3.266 | 3.893 | +0.627 [+0.516, +0.739] |
+
+Every one of these clears the corrected alpha. Mann-Whitney on the
+threshold-free largest patch: p < 1e-4. The k-sweep, which is the honest form
+of the patch claim:
+
+| | k=3 | k=4 | k=5 | k=6 | k=7 | k=8 | k=9 | k=10 |
+|---|---|---|---|---|---|---|---|---|
+| B0 (0.1, 0.1) | 0.167 | 0.067 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 |
+| (0.1, 1.0) | 0.767 | 0.600 | 0.433 | 0.200 | 0.200 | 0.133 | 0.067 | 0.000 |
+| **B1 (0.1, 1.5)** | **1.000** | **0.967** | **0.833** | **0.667** | **0.500** | **0.467** | **0.333** | **0.267** |
+
+B1 is above the AFDB reference at k=6 (0.667 vs 0.656) and above crystal at
+every k up to 6. The effect is significant across the whole range rather than
+at one cut.
+
+### 9.1 Where the tuning estimate was wrong, which is the point of freezing
+
+The seed-0 n=8 tuning run and the frozen 30-protein evaluation disagree, in
+both directions:
+
+| | tuning (seed 0, n=8) | final (seeds 0/1/2, n=30) |
+|---|---|---|
+| surf_ratio | 0.687 | **0.579** |
+| mean largest patch | 6.38 | **8.67** |
+| clash | 0.035 | 0.041 |
+
+`surf_ratio` was **over**-estimated by 0.108 and the patch size
+**under**-estimated by 2.3 at n=8. This is not regression to the mean in one
+direction; it is just how wide n=8 is. Anyone who had quoted the tuning
+numbers as B1's benchmark numbers would have been wrong by more than the
+difference between crystal and AFDB. It also means the overshoot worry from
+section 7.1 **largely dissolves**: B1's true `surf_ratio` of 0.579 sits just
+*below* crystal (0.59) and well below AFDB (0.65), so B1 lands essentially at
+the natural level rather than past it. The aggregation caveat still stands on
+the area metric — 706 A^2 is above crystal's 436 and inside AFDB's
+[705, 997] — so B1 is AFDB-like, not crystal-like, in patch area.
+
+A second caveat on precision: between-seed spread is large. Mean largest patch
+by seed is **5.40 / 8.80 / 11.80**. The direction is unambiguous (every seed is
+far above B0's 1.53) but the point estimate 8.67 rests on three seeds and
+should not be quoted to two decimals. Relatedly, seed 0 at n=10 gives 5.40
+where seed 0 at n=8 gave 6.38 for the identical config: **the seed alone does
+not pin the sample once n changes**, because the batch draw changes. Matched
+comparisons therefore have to match n as well as seed, which is why B1 was
+regenerated at n=10 rather than reusing the n=8 tuning run.
