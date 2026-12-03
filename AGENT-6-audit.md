@@ -866,3 +866,78 @@ ProteinMPNN fail on all 30 inputs; and two of my three pre-stated attacks (the
 burial confound A6, and the direction of the MPNN denominator bias A2) were
 wrong. The controls and the pre-registration are what made each of those
 visible as my error rather than as a finding.
+
+---
+
+## 8. Addendum — later landings, checked after section 7 was written
+
+### F14 **(i, if not fixed now)** — there are now TWO B0 banks, and the two halves of the Pareto comparison are being computed on different proteins
+
+`results/a2_designability.parquet` measures arm `B0_default` from
+`src_key in {baseline, baseline_s1, baseline_s2}`, i.e. the older
+`results/correction_samples.npz` banks (10 per seed). Agent 3's
+`results/a3_samples.npz` contains an independently generated default cell,
+`bb0.1_lat0.1|L128|s0`, and Agent 5 has already pulled the a3 cells into
+`a5_proteins.parquet` as arms.
+
+So B0 currently exists twice, from two different generation drivers. If
+designability (the quality axis) is measured on the `correction_samples` B0 and
+diversity (the other axis) on the `a3_samples` B0, then **the Pareto comparison
+that decides the project's success criterion is assembled from two different
+sets of proteins** — and protocol section 3's matched-seed rule ("arm A seed 1
+must be compared against arm B seed 1") is satisfied in name while being
+violated in substance. This is cheap to fix now and expensive later: pick one
+B0 bank, in writing, and make every agent key off it. I flag it as (i) because
+if it is not fixed it invalidates the headline comparison rather than any
+individual number.
+
+Related and benign: `a2_designability.parquet` is at n = 23 (10 + 10 + 3), i.e.
+seed 2 is mid-run, not a V5 failure. Worth re-checking at completion.
+
+### Agent 2's designability of B0, first read
+
+n = 23 so far: **scTM 0.9282**, scRMSD 2.200, pLDDT 83.77, ptm 0.857.
+Two things worth saying now:
+- **The register-shift diagnostic works and shows nothing.**
+  `max |scTM - scTM_indexed| = 0.0324` across all 23, so TM-align's free
+  alignment and a forced 1:1 index correspondence agree. The coordinator's
+  concern about a silent one-residue offset is answered empirically, not only
+  by argument.
+- **The two designability metrics disagree in emphasis and both should be
+  quoted.** scTM 0.928 is excellent, but 3 of 23 proteins are below
+  scTM 0.8 (min 0.424) and only 87% are under the conventional scRMSD < 2 A.
+  Reporting the mean scTM alone would make B0 look uniformly designable when
+  13% of it is not. The success criterion in protocol section 6 keys on scTM,
+  so this should be stated rather than left to the mean.
+
+### F8 extended — PyRosetta too
+
+With the Rosetta arms now landed, `worst_bond` is **0.0455 +/- 0.0002 in every
+single arm** after PyRosetta (crystal 0.04547, AFDB 0.04551, low 0.04559, high
+0.04549, and all five a3 cells between 0.04533 and 0.04565), against unrefined
+values spanning 0.0203 to 0.1735. FASPR is the same at 0.0310-0.0325. Both
+repackers pin covalent geometry to their library's ideal values, so
+`worst_bond` and `worst_angle` carry **zero** information about a refined arm.
+F8's recommendation stands and now covers both tools.
+
+### F1 corroborated by a second independent repacker
+
+My F1 argument leans on FASPR not raising LD1's `surf_ratio`. PyRosetta,
+validated independently at chi1 recovery **0.8383** against FASPR's **0.8346**
+(the two tools agree to 0.004 on 40 deposited crystals, which is the kind of
+cross-tool agreement that makes a pipeline believable), does the same thing:
+
+| arm | none | FASPR | PyRosetta | greedy |
+|---|---|---|---|---|
+| low (LD1 default) | 0.1607 | 0.1628 | **0.1512** | 0.1501 |
+| high (noise 1.0) | 0.4871 | 0.5055 | **0.4684** | 0.4331 |
+| crystal | 0.5946 | 0.5986 | **0.5351** | 0.5582 |
+
+Neither physics-based repacker raises LD1's surface-hydrophobic ratio, and
+PyRosetta *lowers* it — including on deposited crystals, by more (-0.060) than
+on LD1 (-0.010), which is the crystal control doing its job again. So the
+placement term in F1 is not a bad-rotamer artifact that repacking can undo: it
+is the conformation the backbone dictates. (Note this also means the earlier
+chi1 recovery figure I quoted as 0.837 for FASPR is **0.8346** measured
+directly from `results/a5_faspr_validation.parquet`; the difference is
+immaterial to any argument here.)
