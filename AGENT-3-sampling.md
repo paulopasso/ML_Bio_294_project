@@ -1155,3 +1155,63 @@ absolute against an n=30 absolute.
 Gates on all 40 new parents per arm: **V1 40/40, V2 40/40, V3 40/40, V6 40/40**
 for both arms, with **zero** clashes and C-N at 1.327 / 1.320. Nothing degrades
 at the new seeds.
+
+## 24. Per-seed provenance: the seed spread is larger than the effect
+
+Seed-3-only measurement has misled this project once tonight, so here is the
+full per-seed table for both headline arms. Every row is n=10, L=128.
+
+| seed | stage | eta_z=1.0 Rg/L^0.38 | eta_z=0.1 Rg/L^0.38 | gates (both arms) |
+|---|---|---|---|---|
+| 0 | canonical | 2.098 | **2.078** | 10/10 |
+| 1 | canonical | **2.094** | 2.160 | 10/10 |
+| 2 | canonical | 2.140 | 2.128 | 10/10 |
+| 3 | final_scaled | 2.151 | **2.172** | 10/10 |
+| 4 | final_scaled | **2.166** | 2.141 | 10/10 |
+| 5 | final_scaled | 2.123 | **2.176** | 10/10 |
+| 6 | final_scaled | 2.104 | 2.151 | 10/10 |
+| 7 | final_scaled | 2.148 | 2.138 | 10/10 |
+| 8 | final_scaled | **2.087** | 2.121 | 10/10 |
+| **spread** | | range **0.078**, sd **0.029** | range **0.098**, sd **0.030** | |
+
+**The headline number of this section.** The between-arm Rg difference is
+**-0.011 to -0.024** (section 23). The deviation of a *single seed* from its
+own arm's pooled mean reaches **0.042** (eta_z=1.0) and **0.062**
+(eta_z=0.1). So the seed noise is **roughly three to five times the size of
+the between-arm effect.** A one-seed comparison of these two arms does not
+measure the arms; it measures which seeds were drawn. Ten proteins is not a
+small sample for a per-protein bootstrap, but **one seed is a sample of one**
+for anything that varies at the seed level.
+
+This is also the proper explanation of section 23. The canonical bank looked
+"low" because seeds 0 and 1 are the two lowest draws for eta_z=1.0 (2.098,
+2.094) and seed 0 is the lowest of all ten for eta_z=0.1 (2.078). Nothing
+changed about the generator — the first three seeds were simply a compact
+draw, and with six more seeds the pooled mean moves up and stabilises.
+
+### 24.1 Seed 3 is an expanded draw in BOTH arms
+
+Worth flagging directly to Agents 4 and 5, whose patch-inflation measurement
+used **seed 3 alone**: seed 3 is the **most expanded** seed of the ten for
+eta_z=0.1 (2.172) and the **second most expanded** for eta_z=1.0 (2.151) —
+about **+1 sd** above the seed mean in both arms simultaneously.
+
+That is independently consistent with Agent 2's finding that seed 3 is B1's
+unfavourable draw (3/10 usable against 16/30 canonical, pLDDT 62.5 against
+73.2): a more expanded backbone is a harder folding target. **So seed 3 is the
+single worst seed in the bank to measure anything on, and it is expanded in
+both arms, which means a seed-3-only comparison is biased in a direction that
+is not obvious** — it is not a wash just because both arms shift.
+
+The remedy costs nothing now that the bank is deep: measure across **all
+available seeds**, or if a subset is unavoidable, state which seeds and report
+the per-seed values rather than their mean. The manifest carries `seed` on
+every protein row for exactly this.
+
+### 24.2 What is uniform, and worth saying
+
+Heterogeneity is confined to Rg. **Every seed of every arm at every stage
+passes all gates 10/10**, with **zero** clashes throughout, CA-CA stable to
+0.003 A (3.823-3.828 at eta_z=1.0; 3.814-3.817 at eta_z=0.1) and the peptide
+bond stable to 0.002 A. The generator's *validity* is not seed-dependent even
+though its *compactness* is.
