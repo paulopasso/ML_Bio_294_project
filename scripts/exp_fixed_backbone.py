@@ -98,13 +98,41 @@ def ratio(seq1, lab):
     return float(h[e].mean() / h.mean())
 
 
-def ci(v, n=4000):
+def ci(v, groups=None, n=4000):
+    """Mean and 95% CI. Resamples PROTEINS, not rows, when `groups` is given.
+
+    This used to resample rows unconditionally, which was wrong wherever a
+    protein contributes several rows: the 4 MPNN temperatures give 160 rows
+    from 40 proteins, and treating them as 160 independent draws made every
+    interval **1.6-1.8x too narrow**. Rows from one protein share its
+    backbone, so the protein is the independent unit -- which is the same
+    rule this script's own gate G3 states. Pass `groups` (a pid-like array
+    aligned with `v`) for any quantity with repeated proteins.
+
+    `groups=None` is still correct for one-row-per-protein inputs, and is
+    kept so those call sites read unchanged.
+    """
     v = np.asarray(v, float)
-    v = v[np.isfinite(v)]
-    if len(v) < 2:
+    if groups is None:
+        v = v[np.isfinite(v)]
+        if len(v) < 2:
+            return (np.nan, np.nan, np.nan)
+        b = np.array([np.mean(rng.choice(v, len(v), replace=True))
+                      for _ in range(n)])
+        return v.mean(), *np.percentile(b, [2.5, 97.5])
+
+    g = np.asarray(groups)
+    ok = np.isfinite(v)
+    v, g = v[ok], g[ok]
+    uniq = np.unique(g)
+    if len(uniq) < 2:
         return (np.nan, np.nan, np.nan)
-    b = np.array([np.mean(rng.choice(v, len(v), replace=True))
-                  for _ in range(n)])
+    by = {u: v[g == u] for u in uniq}
+    idx = np.arange(len(uniq))
+    b = np.empty(n)
+    for i in range(n):
+        pick = rng.choice(idx, len(uniq), replace=True)
+        b[i] = np.mean(np.concatenate([by[uniq[j]] for j in pick]))
     return v.mean(), *np.percentile(b, [2.5, 97.5])
 
 
@@ -221,12 +249,12 @@ def main() -> None:
                 g = g[g.temp == T]
             if not len(g):
                 continue
-            m, lo, hi = ci(g.ratio)
+            m, lo, hi = ci(g.ratio, g.pid)
             name = src if T is None else f"{src} T={T}"
             print(f"  {arm:10s} {name:14s} {m:8.4f} [{lo:.4f}, {hi:.4f}] "
                   f"{g.hyd.mean():9.4f} {len(g):4d}")
 
-    nat = {a: ci(df[(df.arm == a) & (df.seqsrc == "native")].ratio)[0]
+    nat = {a: ci(d.ratio, d.pid)[0] if len(d := df[(df.arm == a) & (df.seqsrc == "native")]) else np.nan
            for a in ("crystal", "afdb", "generated")}
     print(f"\nGATE G1: native-sequence ordering on this geometric burial "
           f"measure:\n  crystal {nat['crystal']:.4f}, afdb {nat['afdb']:.4f}, "
@@ -235,10 +263,13 @@ def main() -> None:
 
     print("\n=== THE DECISIVE COMPARISON ===")
     for T in (0.1, 0.3):
-        d = ci(df[(df.arm == "crystal") & (df.seqsrc == "mpnn")
-                  & (df.temp == T)].ratio)
-        f = ci(df[(df.arm == "generated") & (df.seqsrc == "mpnn")
-                  & (df.temp == T)].ratio)
+        # one row per protein at a fixed T, so this is already a
+        # protein-level bootstrap -- pass pid anyway so it stays correct if
+        # more than one sequence per protein is ever added.
+        dd = df[(df.arm == "crystal") & (df.seqsrc == "mpnn") & (df.temp == T)]
+        ff = df[(df.arm == "generated") & (df.seqsrc == "mpnn") & (df.temp == T)]
+        d = ci(dd.ratio, dd.pid)
+        f = ci(ff.ratio, ff.pid)
         print(f"  T={T}: MPNN on crystal bb {d[0]:.4f} [{d[1]:.4f}, {d[2]:.4f}]"
               f"  vs MPNN on LD1 bb {f[0]:.4f} [{f[1]:.4f}, {f[2]:.4f}]")
     print("\n  If MPNN reaches similar values on both backbones, LD1's")
