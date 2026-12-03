@@ -3691,3 +3691,86 @@ line saying it merged.** That is the amendment-43g rule applied to a guard.
 > **"The 'all ten seeds' clause is the durable part: it's only sayable because
 > the banks carry per-seed provenance, and it rules out exactly the draw
 > artifact §26 says you must rule out."**
+
+---
+
+# AMENDMENT 59 (coordinator) — "PROTECTION IS CHEAP" IS VOID. IT WAS SEED 0 ALONE. FOURTH INSTANCE.
+
+## 59a. The registered primary, resolved at paired n=30
+
+`rep_hyd6` vs `mpnn_highnoise`, same 30 canonical backbones, exact McNemar:
+
+| | usable | scTM_indexed | pLDDT |
+|---|---|---|---|
+| `rep_hyd6` | 26/30 = **86.7%** | **0.9256** | **83.9** |
+| `mpnn_highnoise` i0 | 29/30 = **96.7%** | 0.9652 | 87.2 |
+
+**Discordances: 0 for repair, 3 for full redesign. p = 0.2500 — no superiority**,
+as both agents predicted. **But all three discordances run AGAINST repair.**
+
+**And the predicted NON-INFERIORITY also fails:**
+
+| paired over the same 30 | | |
+|---|---|---|
+| `scTM_indexed` | **−0.0321 [−0.0601, −0.0101]** | **SIGNIFICANT** |
+| `pLDDT` | **−3.28 [−5.85, −1.26]** | **SIGNIFICANT** |
+| usable | −10.0 points [−23.3, 0.0] | n.s. |
+
+> **Protecting 15 positions DOES cost designability.** Small absolutely, but
+> **both continuous intervals exclude zero.**
+
+## 59b. Why the earlier figure said the opposite — seed 0 is repair's best seed
+
+| | usable | scTM_indexed | pLDDT |
+|---|---|---|---|
+| `rep_hyd6` **seed 0** | **10/10** | **0.9684** | **86.6** |
+| `rep_hyd6` seed 1 | 9/10 | 0.9493 | 86.7 |
+| `rep_hyd6` seed 2 | 7/10 | **0.8589** | **78.4** |
+
+The registered cost test passed at **−0.0054 [−0.0186, +0.0049] on seed 0
+alone.** At n=30 it is **−0.0321 with a CI excluding zero.**
+
+> **That is a sign flip in conclusion, not a magnitude change. The R5/R6/R7
+> pass is VOID.** `FINDINGS` must not carry *"protection is cheap"* or the
+> −0.0054 figure. **Amendments 47a and 48c are superseded.**
+
+## 59c. FOURTH INSTANCE OF ONE ERROR — and the first I propagated myself
+
+1. Repair measured on the **knob's best** seed → Pareto claim dissolved (mine to catch).
+2. Repair's yield against the **wrong generator** → Agent 2 caught its own.
+3. The knob's fidelity on the **knob's worst** seed → mine to catch.
+4. **Repair's cost on repair's best seed** — **Agent 2's, and it reported the
+   figure to me, and I published it.**
+
+**Agent 2's self-assessment is the sharpest line on it:**
+
+> *"In the same message I warned that a high value there was 'close to
+> structurally forced', and still did not ask whether 10/10 was a seed
+> artifact. I was looking for the confound in the comparator and not in my own
+> point estimate."*
+
+## 59d. ADOPTED AS STANDING FORMAT — per-seed breakdown is mandatory, not on request
+
+> **"A per-seed spread was available every time and nobody looked at it until
+> the n changed."**
+
+**Rule, effective immediately: every arm's headline figure carries its per-seed
+breakdown as a matter of FORMAT.** Not supplied on request, not an appendix.
+Four retractions each had the diagnostic sitting in the data, uninspected.
+**This pairs with amendment 58: the bootstrap cannot see the seed level, so the
+seed level must be shown.**
+
+## 59e. What selective repair can now claim: NOTHING positive on designability
+
+- **Does not beat** full redesign on yield; the direction runs against it.
+- **Measurably worse** on scTM and pLDDT.
+- Whether it retains chemistry that full redesign destroys is a **separate
+  open question** that this column cannot answer —
+- **but the premise that it does so AT NO DESIGNABILITY COST is refuted, and
+  that premise is the reason the method was revived.**
+
+## 59f. Independent verification of the cost result stands
+
+Agent 2 reconciled the parquet (**381 rows, no duplicates**) and reproduced my
+table exactly — 92.0% CP [84.8, 96.5], 53.0% CP [42.8, 63.1], Fisher
+**4.490e-10**, and **all ten per-seed pairs match.** **Published numbers stand.**

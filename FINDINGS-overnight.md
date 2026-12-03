@@ -336,8 +336,27 @@ protecting the real hydrophobics lets a *redesigned* sequence hold near-natural
 chemistry **while folding** — which is exactly what the queued refolds measure,
 and nothing else can.
 
-**Folding is now measured, and it supports only the weak claim.** `rep_hyd6`
-refolds at scTM_indexed **0.9684**, **10/10 usable** — but **full redesign is
+> ### RETRACTED: "protection is free" was SEED 0 ALONE
+>
+> At paired **n=30** on the same canonical backbones, protection **does** cost
+> designability: `scTM_indexed` **−0.0321 [−0.0601, −0.0101]** and pLDDT
+> **−3.28 [−5.85, −1.26]**, both excluding zero. Repair is **26/30 (86.7%)**
+> against full redesign's **29/30 (96.7%)**, with **all three discordances
+> running against repair.**
+>
+> **The −0.0054 "no cost" figure below was computed on seed 0, which is
+> repair's best seed by a wide margin** (seed 0: 10/10, 0.9684; seed 2: 7/10,
+> **0.8589**). **That is a sign flip, not a magnitude change — the registered
+> pass is void.** Fourth instance of the same seed-selection error (§7).
+>
+> **So selective repair claims nothing positive on designability.** Whether it
+> retains chemistry that redesign destroys is a separate open question — but
+> **the premise that it does so at no cost, which is why the method was
+> revived, is refuted.**
+
+*(Superseded, kept to show what the single-seed measurement looked like:)*
+**Folding was measured on seed 0 and supported only the weak claim.** `rep_hyd6`
+refolded at scTM_indexed **0.9684**, **10/10 usable** — but **full redesign is
 also 10/10 on the identical ten backbones** (0.9768). With **88.3% of the
 sequence written by ProteinMPNN**, the yield is **inherited from the high-yield
 generator, not earned by the protection**.
