@@ -36,14 +36,25 @@ B2, and the reason is structural rather than statistical.**
    covalent geometry, a decoder-idealisation artifact. Raising noise moves
    salt bridges, buried unsatisfied polars and the burial odds ratio *toward*
    their crystal values, not away.
-4. **The one apparent win is an artifact, and I am reporting it as such.**
-   `high/rosetta` reaches P(largest patch >= 6) = 9/30 = 0.300 vs 0/30 at
-   default noise, Fisher p = 0.0019 against the corrected alpha of 0.01 — it
-   passes the pre-registered test. It is not real: it separates from
-   unrefined high noise **only at k = 6** (9/30 vs 6/30) and is identical at
-   k = 4, 5, 7 and 8. Rosetta inflates mean RSA by +0.009, converting three
-   proteins sitting exactly at 5 into 6s. Mean largest patch moves +0.200
-   [-0.133, +0.600] — unchanged. **Do not put this in the paper as a win.**
+4. **The one apparent win is not real, and my first diagnosis of *why*
+   was wrong.** `high/rosetta` reaches P(largest patch >= 6) = 9/30 = 0.300
+   vs 0/30 at default noise, Fisher p = 0.0019 against a corrected alpha of
+   0.01 — it passes the pre-registered test. **The defect is the comparator,
+   not the threshold.** That 0/30 is B0, which differs from `high/rosetta`
+   in *two* ways: the noise and the refinement. Against its own matched
+   control — high noise, refinement off — it is **9 v 6, p = 0.552,
+   significant at no k at all.** So nearly all of the apparent effect was
+   the noise change, and comparing to B0 credited it to Rosetta. Agent 6
+   established this independently; it is now protocol-wide (9f), and the
+   general rule is the one to carry: **when the question is what a
+   refinement step adds, the comparator is the same pipeline with
+   refinement off, never B0.** My original diagnosis — that Rosetta's
+   +0.009 RSA inflation flipped three 5s into 6s at a knife-edge cut — was
+   a true observation about the metric but *not* the mechanism driving this
+   number, and section 3.5 is corrected accordingly. The k-sweep that
+   observation produced was independently useful and is now mandatory, so
+   the reflex was right even though the attribution was not.
+   **Do not put this in the paper as a win.**
 
 > **Verdict.** Arm B2 is a negative result for the arm and a real
 > strengthening of the baseline. Established refinement does **not** already
@@ -235,13 +246,36 @@ rotamer-library repacking, not damage specific to LD1 — it is roughly twice as
 large on real proteins.** Any claim that "the repacker broke the H-bond
 network" has to clear this bar, and FASPR clears it comfortably.
 
-### 3.5 The apparent Rosetta win, and why it is an artifact
+### 3.5 The apparent Rosetta win: a comparator error, not a threshold error
 
-`high/rosetta` passes the pre-registered primary test: P(largest >= 6) = 9/30
-vs 0/30 for default noise, Fisher p = **0.0019** < corrected alpha 0.01, all
-gates PASS. Reporting it as a win would be a confounded positive. The
-robustness check (cut held at the pre-registered 6; this is a labelled
-sensitivity analysis, not a replacement metric):
+**Corrected after Agent 6's audit.** `high/rosetta` passes the pre-registered
+primary test: P(largest >= 6) = 9/30 vs 0/30 for default noise, Fisher
+p = **0.0019** < corrected alpha 0.01, all gates PASS. I reported it as a
+win-to-be-rejected, which was right, but I attributed it to the wrong cause.
+
+The cause is the **comparator**. The 0/30 is B0 — default noise, no
+refinement — which differs from `high/rosetta` in both the noise and the
+refinement. Against the matched control, `high/none`, Rosetta is **9 v 6,
+p = 0.552, significant at no k in 3..10**. The apparent effect is the noise,
+not the packer. This is why protocol 9f now fixes the comparator for any
+"what does this step add?" question, and why every refinement contrast in
+this report is paired against the same pipeline with refinement off.
+
+Two further reasons the number should never have been read as a refinement
+effect, both of which I did establish and both of which still stand:
+
+* **It is inside the packer's own sampling noise.** Rosetta's packer is a
+  simulated-annealing search. Re-seeding it alone moves P(>=6) from 1/10 to
+  2/10 to 2/10 across three seeds (`results/a5_packer_variance.parquet`) — a
+  ten-percentage-point swing, the same size as the 6/30 -> 9/30 margin. My
+  originally committed Rosetta rows were also *not reproducible*, because
+  the seed was unpinned; that is fixed (`-constant_seed`, re-pinned per
+  protein) and the arms were rescored.
+* **The crystal control kills it outright** (table below).
+
+The threshold observation below is retained as a labelled sensitivity
+analysis, because the k-sweep it motivated is now mandatory protocol-wide —
+but it is **not** the explanation for this row:
 
 | arm | d mean RSA | d n_exposed_hyd | P(>=4) | P(>=5) | **P(>=6)** | P(>=7) | P(>=8) | mean largest patch |
 |---|---|---|---|---|---|---|---|---|
@@ -250,14 +284,15 @@ sensitivity analysis, not a replacement metric):
 | **high/rosetta** | **+0.0091** | **+1.07** | 19/30 | 13/30 | **9/30** | 6/30 | 4/30 | 4.533 |
 | high/greedy | +0.0103 | +0.43 | 18/30 | 11/30 | **6/30** | 6/30 | 4/30 | 4.333 |
 
-Rosetta is identical to unrefined at k = 4, 5, 7 and 8 and separates **only at
-k = 6**. The per-protein sorted largest-patch vectors make the mechanism
-explicit — unrefined `[9 9 8 8 7 7 5 5 5 5 5 5 5 ...]`, Rosetta
-`[9 9 9 8 7 7 6 6 6 5 5 5 5 ...]`: the distribution piles up at exactly 5, and
-a +0.009 inflation in mean RSA pushes three of those residues over the
-RSA >= 0.25 exposure cut, turning three 5s into 6s. The continuous metric moves
-+0.200 [-0.133, +0.600] — nothing. **This is a threshold-crossing artifact of a
-binarised primary metric, not a diversity gain, and it is reported as such.**
+Rosetta is identical to unrefined at k = 4, 5, 7 and 8 and separates from it
+at k = 6 only, by three proteins. The sorted largest-patch vectors show the
+distribution piling up at exactly 5 — unrefined `[9 9 8 8 7 7 5 5 5 5 5 ...]`,
+Rosetta `[9 9 9 8 7 7 6 6 6 5 5 ...]` — and the continuous metric moves
++0.200 [-0.133, +0.600], i.e. nothing. **Read correctly, this table is not
+evidence of a threshold artifact; it is evidence that the refinement does
+nothing at any k.** Which is the same conclusion, reached by the comparison
+that actually licenses it. Per protocol 9f the headline is now the
+threshold-free mean plus the full k = 3..10 sweep, never a single cut.
 
 **And the crystal control kills it outright.** The RSA inflation that drives
 the crossing is intrinsic to the Rosetta packer and is *larger* on real

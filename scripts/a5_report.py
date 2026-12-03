@@ -14,10 +14,10 @@ independent, so pooled residue statistics -- chi1 entropy, rotamer TVD,
 burial odds ratio -- are recomputed inside each bootstrap draw from a
 resampled set of PROTEINS, never from resampled residues.
 
-Bonferroni: FIVE arms are compared against the default-noise baseline
-(high/none, high/faspr, high/rosetta, high/greedy, low/faspr), so the
-corrected alpha is 0.05 / 5 = 0.01 and the corrected interval is the
-0.5-99.5 percentile. Both the nominal 95% and the corrected interval are
+Bonferroni: SIX arms are compared against the default-noise baseline
+(high/none, high/faspr, high/rosetta, high/project, high/project_faspr,
+high/greedy), so the corrected alpha is 0.05 / 6 = 0.00833 and the corrected
+interval is the 0.417-99.583 percentile. Both the nominal 95% and the corrected interval are
 printed. The count was 4 before PyRosetta installed and became 5 when the
 Rosetta packer arm was added; raising it only makes every test STRICTER, so
 no conclusion here was reached under a looser threshold than it is reported
@@ -34,6 +34,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from scipy.stats import spearmanr, theilslopes
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
@@ -41,9 +42,11 @@ warnings.filterwarnings("ignore")
 
 RES = Path("results")
 NDRAW = 4000
+KSWEEP = (3, 4, 5, 6, 7, 8, 9, 10)   # protocol 9f: threshold-free primary
+                                     # plus the full sweep, never one k
 BURIED_RSA = 0.25
 WELLS = np.array(["m", "t", "p"])
-N_COMPARED = 5
+N_COMPARED = 6
 ALPHA = 0.05 / N_COMPARED
 PCT = [100 * ALPHA / 2, 100 * (1 - ALPHA / 2)]
 rng = np.random.default_rng(0)
@@ -199,13 +202,21 @@ def fisher(k1, n1, k2, n2):
 
 # ---------------------------------------------------------------- reporting
 def gates(g):
+    """V1-V6. V3 band is the WIDENED [1.90, 3.00] of amendment 5a; V6 is the
+    peptide-bond gate of amendment 8, measured for every arm rather than
+    assumed for the ones that "do not touch the backbone"."""
     v1 = (3.75 <= g.ca_mean.mean() <= 3.85) and g.ca_sd.mean() <= 0.10
     v2 = g.clash.mean() <= 0.10
-    v3 = 1.95 <= g.rg.mean() <= 2.45
+    v3 = 1.90 <= g.rg.mean() <= 3.00
     v4 = 0.20 <= g.mean_rsa.mean() <= 0.45
     v5 = len(g) >= 24
-    bad = "".join(n for n, ok in zip("12345", (v1, v2, v3, v4, v5)) if not ok)
-    return ("PASS" if not bad else "FAIL:" + bad), (v1, v2, v3, v4, v5)
+    if "cn_mean" in g and g.cn_mean.notna().any():
+        v6 = (1.30 <= g.cn_mean.mean() <= 1.36) and g.cn_bad.mean() <= 0.05
+    else:
+        v6 = True                      # not measured; flagged separately
+    bad = "".join(n for n, ok in zip("123456", (v1, v2, v3, v4, v5, v6))
+                  if not ok)
+    return ("PASS" if not bad else "FAIL:" + bad), (v1, v2, v3, v4, v5, v6)
 
 
 def line(label, stat):
@@ -217,6 +228,23 @@ def line(label, stat):
 def main() -> None:
     dp = pd.read_parquet(RES / "a5_proteins.parquet")
     dr = pd.read_parquet(RES / "a5_residues.parquet")
+    # SAP and gate V6 come from the cheap geometry pass in a5_sap.py, keyed
+    # identically. Both refiners are deterministic, so re-deriving the
+    # structure there gives the same coordinates scored here.
+    sp = RES / "a5_sap.parquet"
+    if sp.exists():
+        sapd = pd.read_parquet(sp)
+        keep = ["protein", "refiner"] + [c for c in sapd.columns
+                                         if c.startswith(("sap_", "cn_"))]
+        dp = dp.merge(sapd[keep], on=["protein", "refiner"], how="left")
+        miss = int(dp.sap_max.isna().sum())
+        if miss:
+            print(f"  WARNING: {miss} rows have no SAP (run a5_sap.py)")
+    else:
+        print("  NOTE: results/a5_sap.parquet absent -- no SAP or V6 columns")
+        for c in ("sap_max", "sap_hyd_max", "sap_mean", "sap_frac_pos",
+                  "cn_mean", "cn_sd", "cn_bad"):
+            dp[c] = np.nan
     dp["armn"] = dp.apply(arm_name, axis=1)
     dr["armn"] = dr.source + "/" + dr.refiner
     order = ["crystal", "afdb", "low", "high"]
@@ -242,7 +270,8 @@ def main() -> None:
     print("1. VALIDITY GATES V1-V5 (an arm failing any gate is FAILED)")
     print("=" * 78)
     print(f"{'arm':16s} {'n':>3s} {'ca_mean':>8s} {'ca_sd':>7s} "
-          f"{'clash/res':>9s} {'Rg/L^.38':>9s} {'meanRSA':>8s} {'gates':>9s}")
+          f"{'clash/res':>9s} {'Rg/L^.38':>9s} {'meanRSA':>8s} "
+          f"{'C-N':>6s} {'badCN':>6s} {'gates':>9s}")
     gate_ok = {}
     for a in arms:
         g = dp[dp.armn == a]
@@ -250,7 +279,8 @@ def main() -> None:
         gate_ok[a] = tag == "PASS"
         print(f"{a:16s} {len(g):3d} {g.ca_mean.mean():8.3f} "
               f"{g.ca_sd.mean():7.3f} {g.clash.mean():9.4f} "
-              f"{g.rg.mean():9.3f} {g.mean_rsa.mean():8.3f} {tag:>9s}")
+              f"{g.rg.mean():9.3f} {g.mean_rsa.mean():8.3f} "
+              f"{g.cn_mean.mean():6.3f} {g.cn_bad.mean():6.3f} {tag:>9s}")
 
     # ============================ 2. headline table =====================
     print("\n" + "=" * 78)
@@ -335,13 +365,19 @@ def main() -> None:
     print("3. WHAT REFINEMENT DOES, paired on the SAME protein")
     print("=" * 78)
     pairs = [("high", "faspr", "none"), ("high", "rosetta", "none"),
+             ("high", "project", "none"),
+             ("high", "project_faspr", "none"),
              ("high", "greedy", "none"),
              ("low", "faspr", "none"), ("low", "rosetta", "none"),
+             ("low", "project", "none"),
+             ("low", "project_faspr", "none"),
              ("low", "greedy", "none"),
              # CONTROL: what the refiner does to a REAL protein. If FASPR
              # costs 20% of salt bridges on deposited crystals too, then the
              # same 20% on LD1 says nothing about LD1.
              ("crystal", "faspr", "none"), ("crystal", "rosetta", "none"),
+             ("crystal", "project", "none"),
+             ("crystal", "project_faspr", "none"),
              ("crystal", "greedy", "none")]
     for src, ref, base in pairs:
         A = dp[(dp.source == src) & (dp.refiner == ref)].set_index("protein")
@@ -376,6 +412,46 @@ def main() -> None:
                    boot_counts_paired(CA, CB, lambda v: _tvd_from(v, REF))))
         print(line("burial/hydrophobicity OR",
                    boot_counts_paired(BA, BB, _or_from)))
+
+    # ================ 3b. REFINER HEAD-TO-HEAD, one row each ============
+    # The coordinator's question: at ~10-15 ms, does the closed-form CA
+    # correction match FASPR on clashes AND covalent geometry, and does it
+    # avoid FASPR's H-bond cost? One row per refiner, paired on the same 30
+    # high-noise proteins, so the trade-off is visible at a glance.
+    print("\n" + "=" * 78)
+    print("3b. REFINER HEAD-TO-HEAD on the same 30 high-noise proteins")
+    print("=" * 78)
+    B = dp[(dp.source == "high") & (dp.refiner == "none")].set_index("protein")
+    print(f"\n  {'refiner':14s} {'ms':>6s} {'clash':>16s} {'dHB %':>8s} "
+          f"{'dSB %':>8s} {'sc angle dev':>14s} {'C-N mean':>9s} "
+          f"{'badCN':>6s} {'d largest':>9s} {'d surf_r':>9s} {'SAPmax':>7s}")
+    print(f"  {'(unrefined)':14s} {0:6.0f} {B.clash.mean():16.4f} "
+          f"{0:8.1f} {0:8.1f} {B.worst_angle.mean():14.2f} "
+          f"{B.cn_mean.mean():9.3f} {B.cn_bad.mean():6.3f} "
+          f"{0:9.3f} {0:9.4f} {B.sap_max.mean():7.3f}")
+    for ref in ("project", "faspr", "project_faspr", "rosetta", "greedy"):
+        A = dp[(dp.source == "high") & (dp.refiner == ref)]
+        if A.empty:
+            continue
+        A = A.set_index("protein")
+        c = A.index.intersection(B.index)
+        dhb = (100 * (A.loc[c, "hb_per_res"]
+                      / B.loc[c, "hb_per_res"] - 1)).mean()
+        dsb = (100 * (A.loc[c, "sb_per_res"]
+                      / B.loc[c, "sb_per_res"].replace(0, np.nan)
+                      - 1)).mean()
+        print(f"  {ref:14s} {A.seconds.mean() * 1000:6.0f} "
+              f"{A.clash.mean():8.4f} ({100 * (A.loc[c, 'clash'].mean() / B.loc[c, 'clash'].mean() - 1):+5.0f}%) "
+              f"{dhb:8.1f} {dsb:8.1f} {A.worst_angle.mean():14.2f} "
+              f"{A.cn_mean.mean():9.3f} {A.cn_bad.mean():6.3f} "
+              f"{(A.loc[c, 'largest_patch'] - B.loc[c, 'largest_patch']).mean():9.3f} "
+              f"{(A.loc[c, 'surf_ratio'] - B.loc[c, 'surf_ratio']).mean():9.4f} "
+              f"{A.sap_max.mean():7.3f}")
+    print("\n  V6 requires C-N mean in [1.30, 1.36] and badCN <= 0.05.")
+    print("  'sc angle dev' is the worst side-chain angle deviation in deg:")
+    print("  a rigid per-residue translation cannot change it, so projection")
+    print("  leaves it exactly where it found it while the rotamer-library")
+    print("  repackers rebuild side chains from ideal internal coordinates.")
 
     # ============================ 4. noise effect =======================
     print("\n" + "=" * 78)
@@ -414,10 +490,22 @@ def main() -> None:
     print("  Q1 does it KEEP the diversity the noise recovered? -- paired")
     print("     vs the SAME unrefined high-noise proteins")
     print("  Q2 does it RESTORE quality? -- paired, same proteins")
-    print("  Q3 does the result still beat default noise on diversity?")
-    print("     -- Fisher exact on P(patch>=6) vs low/none")
-    todo = [("high", "faspr"), ("high", "rosetta"), ("high", "greedy"),
-            ("low", "faspr"), ("low", "rosetta")]
+    print("  Q3 how much of the arm's gap over B0 is the REFINEMENT, and")
+    print("     how much is the noise change? -- decomposed, because")
+    print("     comparing a refined high-noise arm straight to B0 differs in")
+    print("     TWO ways at once and credits the noise to the refiner.")
+    print("\n  Protocol 9f, learned the hard way on this agent's own Rosetta")
+    print("  row: that arm read 9/30 vs 0/30 against B0, apparently")
+    print("  significant, but 9 v 6 (p = 0.552) against its matched control.")
+    print("  The effect was the noise, not the refinement. When the question")
+    print("  is what a refinement STEP adds, the comparator is the same")
+    print("  pipeline with refinement off -- never B0.")
+    print("\n  Headline metric is the threshold-free MEAN largest patch plus")
+    print("  the k = 3..10 sweep, not a single thresholded proportion.")
+    todo = [("high", "faspr"), ("high", "rosetta"), ("high", "project"),
+            ("high", "project_faspr"), ("high", "greedy"),
+            ("low", "faspr"), ("low", "rosetta"), ("low", "project"),
+            ("low", "project_faspr")]
     todo += [(s, r) for s in sorted(dp.source.unique()) if s.startswith("a3_")
              for r in ("faspr", "rosetta")]
     for src, ref in todo:
@@ -438,8 +526,6 @@ def main() -> None:
         cl = boot_paired(A.loc[cm, "clash"], B.loc[cm, "clash"])
         lp = boot_paired(A.loc[cm, "largest_patch"],
                          B.loc[cm, "largest_patch"])
-        p = fisher(int(r.patch6_k), int(r.n), int(base.patch6_k), int(base.n))
-
         def verdict(stat, good_if_positive, name):
             m, lo, hi_, blo, bhi = stat
             sig = not (blo <= 0 <= bhi)
@@ -455,10 +541,169 @@ def main() -> None:
         print(f"    Q2 quality        : {verdict(cl, False, 'clashes      ')}")
         print(f"                        {verdict(hb, True, 'H-bonds      ')}")
         print(f"                        {verdict(sb, True, 'salt bridges ')}")
-        print(f"    Q3 vs low/none    : P(patch>=6) {r.patch6:.3f} vs "
-              f"{base.patch6:.3f}, Fisher p = {p:.4f} "
-              f"(corrected alpha {ALPHA:.4f}) -> "
-              f"{'WINS' if p < ALPHA else 'not significant'}")
+        # Q3, decomposed. Totals are unpaired (different proteins at
+        # different noise); the refinement term is paired and is the only
+        # one that is evidence about the refiner.
+        bn = tab[tab.arm == f"{src}/none"].iloc[0]
+        total = r.largest_patch - base.largest_patch
+        noise = bn.largest_patch - base.largest_patch
+        refine_m, _, _, rblo, rbhi = lp
+        share = (100 * refine_m / total) if abs(total) > 1e-9 else float("nan")
+        print(f"    Q3 attribution    : mean largest patch "
+              f"{base.largest_patch:.3f} (B0) -> {bn.largest_patch:.3f} "
+              f"(noise) -> {r.largest_patch:.3f} (refined)")
+        print(f"                        total vs B0 {total:+.3f} = "
+              f"noise {noise:+.3f} + refinement {refine_m:+.3f} "
+              f"bonf[{rblo:+.3f},{rbhi:+.3f}]")
+        print(f"                        the REFINEMENT accounts for "
+              f"{share:+.1f}% of the gap, and is "
+              f"{'significant' if not (rblo <= 0 <= rbhi) else 'INDISTINGUISHABLE FROM ZERO'}")
+        ks = ", ".join(f"k={k}: {int((A.largest_patch >= k).sum())}/{len(A)}"
+                       f" v {int((B.largest_patch >= k).sum())}/{len(B)}"
+                       for k in KSWEEP)
+        print(f"                        vs matched control, k-sweep: {ks}")
+    # ======== 4b. PATCH RECOVERY AND AGGREGATION, IN ONE TABLE ============
+    # The coordinator's requirement (amendment 6): a patch gain and an
+    # aggregation cost must be read together, so they share a table. The
+    # aggregation descriptor is SAP (Chennamsetty 2009), which Ovo validates
+    # against HIC retention on clinical mAbs at Spearman rho = 0.58 -- the only
+    # wet-lab anchor in this argument, and it points against us.
+    print("\n" + "=" * 78)
+    print("4b. PATCH RECOVERY *AND* AGGREGATION RISK, IN ONE TABLE")
+    print("    aggregation proxy = SAP (Chennamsetty 2009); Ovo reports")
+    print("    Hydrophobic SAP vs HIC retention at Spearman rho = 0.58, so a")
+    print("    SAP rise is a real developability cost, not a bookkeeping one.")
+    print("=" * 78)
+    nat_rows = dp[dp.source.isin(("crystal", "afdb")) & (dp.refiner == "none")]
+    nat_sap = nat_rows.sap_max.to_numpy(float)
+    nat_sap = nat_sap[np.isfinite(nat_sap)]
+    if len(nat_sap) >= 10:
+        SAP_LO, SAP_HI = np.percentile(nat_sap, [2.5, 97.5])
+    else:
+        SAP_LO, SAP_HI = np.nan, np.nan
+    print(f"\n  NATURAL SAP_max RANGE (pre-registered: 2.5-97.5 pct of the")
+    print(f"  pooled crystal+AFDB population, n = {len(nat_sap)}):"
+          f"  [{SAP_LO:.3f}, {SAP_HI:.3f}]")
+    print(f"  crystal mean {nat_rows[nat_rows.source == 'crystal'].sap_max.mean():.3f}"
+          f"   AFDB mean {nat_rows[nat_rows.source == 'afdb'].sap_max.mean():.3f}")
+
+    hdr = (f"\n  {'arm':16s} {'n':>3s} {'patch':>6s} "
+           + "  ".join(f"P>={k}" for k in KSWEEP)
+           + f" {'surf_r':>7s} {'expSASA':>8s} {'patchA':>7s}"
+           + f" {'SAPmax':>7s} {'SAPhyd':>7s} {'SAP>0':>6s} {'range':>8s}")
+    print(hdr)
+    for a in arms:
+        if a.startswith("a3_"):
+            continue
+        g = dp[dp.armn == a]
+        ks = "  ".join(f"{int((g.largest_patch >= k).sum()):2d}/{len(g)}"
+                       for k in KSWEEP)
+        sm = g.sap_max.mean()
+        inside = ("--" if not np.isfinite(SAP_LO) or not np.isfinite(sm)
+                  else "inside" if SAP_LO <= sm <= SAP_HI
+                  else "ABOVE" if sm > SAP_HI else "below")
+        print(f"  {a:16s} {len(g):3d} {g.largest_patch.mean():6.2f} {ks}"
+              f" {g.surf_ratio.mean():7.3f} {g.exposed_hyd_sasa.mean():8.0f}"
+              f" {g.largest_patch_area.mean():7.0f}"
+              f" {sm:7.3f} {g.sap_hyd_max.mean():7.3f}"
+              f" {g.sap_frac_pos.mean():6.3f} {inside:>8s}")
+
+    print("\n  --- does any patch-recovering arm LEAVE the natural SAP range?")
+    print("  Test (a): does the arm's mean SAP_max CI lie outside the range?")
+    print("  Test (b): does more than 2.5% of the arm sit above the natural")
+    print("            97.5th percentile, by Fisher exact at the corrected")
+    print(f"            alpha {ALPHA:.4f}?")
+    n_above_nat = int((nat_sap > SAP_HI).sum())
+    for a in [x for x in arms if not x.startswith("a3_")
+              and x.split("/")[0] in ("low", "high")]:
+        g = dp[dp.armn == a]
+        m, lo, hi, blo, bhi = boot_mean(g.sap_max)
+        k = int((g.sap_max > SAP_HI).sum())
+        p = fisher(k, len(g), n_above_nat, len(nat_sap))
+        out_a = (lo > SAP_HI) or (hi < SAP_LO)
+        out_b = (k / len(g) > 0.025) and (p < ALPHA)
+        verdict = ("LEAVES the natural range" if (out_a or out_b)
+                   else "stays inside the natural range")
+        print(f"    {a:16s} SAP_max {m:.3f} [{lo:.3f}, {hi:.3f}]  "
+              f"{k}/{len(g)} above natural 97.5pct "
+              f"(natural {n_above_nat}/{len(nat_sap)}, p = {p:.3f})"
+              f"  -> {verdict}")
+    print("\n  Ovo's counter-position is that a LOW exposed-hydrophobic-patch")
+    print("  fraction is 'optimal'. If our patch-recovering arms sit inside")
+    print("  the natural SAP range, the recovery is not an aggregation")
+    print("  liability by the field's own wet-lab-anchored descriptor, and")
+    print("  that is the strongest practical claim available to us. If they")
+    print("  sit above it, Ovo wins and we must say so.")
+
+    # ========== 4c. IS THE PATCH METRIC JUST MEASURING COMPACTNESS? ======
+    # Found while scoring Agent 3's backbone-noise arms: the arm with by far
+    # the largest patches (a3_bb1_lat0.5, 9.62) is also the least compact
+    # (Rg/L^0.38 = 2.86 against crystal 2.34). Across the 60 natural proteins
+    # the two are tied at rho = +0.711, so a less compact protein has more
+    # exposed hydrophobic surface for ordinary geometric reasons and scores
+    # higher on our headline metric without being any more "native-like".
+    # Every raw patch comparison in this report is therefore confounded
+    # unless compactness is held fixed. This section holds it fixed.
+    print("\n" + "=" * 78)
+    print("4c. PATCH COUNT ADJUSTED FOR COMPACTNESS")
+    print("    rho(Rg, largest_patch) over the 60 natural proteins, which")
+    print("    fixes the trend, and over the generated ones:")
+    print("=" * 78)
+    gnone = dp[dp.refiner == "none"]
+    nat = gnone[gnone.source.isin(("crystal", "afdb"))]
+    gen = gnone[~gnone.source.isin(("crystal", "afdb"))]
+    for nm, pop in (("natural", nat), ("generated", gen)):
+        rho, pv = spearmanr(pop.rg, pop.largest_patch)
+        print(f"    {nm:10s} rho = {rho:+.3f}  p = {pv:.2g}  n = {len(pop)}")
+    sl, ic, slo, shi = theilslopes(nat.largest_patch, nat.rg)
+    print(f"\n  Natural trend (Theil-Sen, n = {len(nat)}):")
+    print(f"    largest_patch = {sl:.2f} * Rg/L^0.38 {ic:+.2f}"
+          f"   slope 95% CI [{slo:.2f}, {shi:.2f}]")
+    print(f"  {sl:.2f} patch residues per unit of Rg/L^0.38: compactness")
+    print("  alone moves the headline metric by more than the effect we are")
+    print("  trying to measure, so the excess over this trend -- not the raw")
+    print("  count -- is the quantity that answers the question.")
+    print("\n  Crystal and AFDB define the line, so their excess is ~0 by")
+    print("  construction; they are listed as a check on the fit, not as a")
+    print("  result. CIs are the corrected 0.417-99.583 percentile.")
+    print(f"\n  {'arm':28s} {'n':>3s} {'Rg':>6s} {'patch':>6s} "
+          f"{'exp@Rg':>7s} {'excess':>7s} {'corrected CI':>18s}  verdict")
+    order = (["low", "high"]
+             + sorted(x for x in gnone.source.unique() if x.startswith("a3_"))
+             + ["crystal", "afdb"])
+    for src in order:
+        gg = gnone[gnone.source == src]
+        if gg.empty:
+            continue
+        ex = (gg.largest_patch - (sl * gg.rg + ic)).to_numpy(float)
+        rg_ = np.random.default_rng(0)
+        n = len(ex)
+        bs = ex[rg_.integers(0, n, (NDRAW, n))].mean(axis=1)
+        lo, hi = np.percentile(bs, PCT)
+        v = ("above natural" if lo > 0 else
+             "BELOW natural" if hi < 0 else "on the natural trend")
+        print(f"  {src:28s} {n:3d} {gg.rg.mean():6.3f} "
+              f"{gg.largest_patch.mean():6.2f} {(sl * gg.rg + ic).mean():7.2f} "
+              f"{ex.mean():+7.2f} {f'[{lo:+.2f}, {hi:+.2f}]':>18s}  {v}")
+    print("\n  What this changes, read off the rows above:")
+    print("  * The DEFICIT is not a compactness artifact. Default-noise LD1")
+    print("    sits below the natural trend at its own Rg, and the adjusted")
+    print("    gap is nearly as large as the raw one. This is the single")
+    print("    most important robustness check on our central claim.")
+    print("  * Latent noise recovers patches WITHOUT decompacting: the")
+    print("    high-noise arm reaches the natural trend at Rg ~2.11, i.e.")
+    print("    while staying MORE compact than any natural protein in the")
+    print("    reference set. That is the clean form of the claim.")
+    print("  * Backbone noise does the opposite. The bb1.0 arms are the")
+    print("    least compact of all, and the largest raw patch count in the")
+    print("    whole benchmark (9.62) buys nothing once its Rg is accounted")
+    print("    for -- while bb1.0 with little latent noise is the WORST")
+    print("    arm here despite being the most expanded. Backbone noise")
+    print("    inflates the metric through geometry, not composition.")
+    print("  * So the backbone-vs-latent distinction survives the control")
+    print("    that kills the raw comparison, which is the opposite of what")
+    print("    a confound usually does to a favoured hypothesis.")
+
     # ---------------- threshold fragility of the binarised primary ---------
     print("\n" + "-" * 78)
     print("  THRESHOLD FRAGILITY of P(largest >= 6). The pre-registered")
@@ -468,11 +713,12 @@ def main() -> None:
     print("  cut stays at 6 (pre-registered); this is a labelled robustness")
     print("  check, not a replacement metric.")
     print(f"\n  {'arm':16s} {'dRSA':>7s} {'dNexp':>7s}  "
-          + "  ".join(f"P(>={k})" for k in (4, 5, 6, 7, 8))
+          + "  ".join(f"P(>={k})" for k in KSWEEP)
           + "   mean largest patch")
     for src in ("low", "high"):
         B = dp[(dp.source == src) & (dp.refiner == "none")].set_index("protein")
-        for ref in ("none", "faspr", "rosetta", "greedy"):
+        for ref in ("none", "faspr", "rosetta", "project",
+                    "project_faspr", "greedy"):
             g = dp[(dp.source == src) & (dp.refiner == ref)]
             if g.empty:
                 continue
@@ -482,7 +728,7 @@ def main() -> None:
             dn = (A.loc[c, "n_exposed_hyd"]
                   - B.loc[c, "n_exposed_hyd"]).mean()
             ks = "  ".join(f"{int((g.largest_patch >= k).sum()):2d}/{len(g)}"
-                           for k in (4, 5, 6, 7, 8))
+                           for k in KSWEEP)
             print(f"  {src + '/' + ref:16s} {drsa:+7.4f} {dn:+7.3f}  {ks}"
                   f"       {g.largest_patch.mean():.3f}")
     print("\n  If an arm separates from unrefined ONLY at k = 6 and not at")

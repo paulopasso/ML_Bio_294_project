@@ -67,7 +67,7 @@ sys.path.insert(0, str(HERE))
 warnings.filterwarnings("ignore")
 
 from laprot import knob  # noqa: E402
-from laprot.constants import AA3, AA_INDEX, ATOM37_INDEX  # noqa: E402
+from laprot.constants import AA3, AA_INDEX, ATOM37, ATOM37_INDEX  # noqa: E402
 from laprot.encoder import _add_paths  # noqa: E402
 from laprot.features import chi_angles, load_atom37  # noqa: E402
 
@@ -121,14 +121,25 @@ def run_faspr(X, am, aa, tag):
 
 
 _PYROSETTA = {}
+JRAN = 0          # Rosetta RNG seed; set from --jran
 
 
 def _pyrosetta():
+    """Initialise PyRosetta with a FIXED RNG seed.
+
+    Rosetta's packer is a simulated-annealing search, not a deterministic
+    optimiser: without `-constant_seed` two calls on the same input differ by
+    up to 3.3 A in side-chain coordinates. That is a reproducibility defect,
+    so the seed is pinned here AND re-pinned before every pack (below) so a
+    protein's result does not depend on how many proteins preceded it.
+    FASPR needs none of this -- it is exactly deterministic.
+    """
     if "ok" not in _PYROSETTA:
         try:
             import pyrosetta
-            pyrosetta.init("-mute all -ignore_unrecognized_res "
-                           "-ignore_zero_occupancy false", silent=True)
+            pyrosetta.init(f"-mute all -ignore_unrecognized_res "
+                           f"-ignore_zero_occupancy false "
+                           f"-constant_seed -jran {JRAN}", silent=True)
             _PYROSETTA["pr"] = pyrosetta
             _PYROSETTA["ok"] = True
         except Exception as e:                # noqa: BLE001
@@ -152,6 +163,8 @@ def run_rosetta(X, am, aa, tag):
     knob.write_pdb(pin, X, am, aa)
     t0 = time.time()
     try:
+        # re-seed per protein, so the result is independent of call order
+        pr.rosetta.basic.random.init_random_generators(JRAN, "mt19937")
         pose = pr.pose_from_pdb(str(pin))
         sf = pr.get_fa_scorefxn()
         tf = pr.rosetta.core.pack.task.TaskFactory()
@@ -186,8 +199,123 @@ def run_greedy(X, am, aa, tag):
     return Y, am, time.time() - t0
 
 
+def run_project(X, am, aa, tag):
+    """Agent 4's closed-form CA projection, as a refinement arm.
+
+    Agent 4 established that this CANNOT work in-loop -- re-decoding with the
+    corrected CA gives back 110% of the clash reduction, because the steric
+    overlap lives in the side-chain conformation carried in `local_latents`,
+    not in the CA trace. That makes it post-processing, i.e. a refinement
+    method, i.e. mine. Agent 4's operator is IMPORTED, not reimplemented, so
+    there is one projection in the project and the comparison is against
+    their numbers, not a second implementation of their idea.
+
+    Mode is "atom": the all-atom residue-residue clearance drives the steric
+    push and the C/N offsets are supplied so the peptide bond is projected
+    alongside CA-CA, interleaved. Constraining CA-CA alone leaves 69% of
+    peptide bonds off ideal and fails the new gate V6.
+    """
+    import torch
+    from a4_guide import _pad_atoms, project_ca, residue_min_dist
+    t0 = time.time()
+    co = torch.tensor(np.asarray(X), dtype=torch.float32)
+    amt = torch.tensor(np.asarray(am, dtype=bool))
+    ca = co[:, iCA]
+    pad, msk = _pad_atoms(co[None], amt[None])
+    dres = residue_min_dist(pad[0], msk[0])
+    new = project_ca(ca, dres,
+                     off_c=co[:, ATOM37_INDEX["C"]] - ca,
+                     off_n=co[:, ATOM37_INDEX["N"]] - ca)
+    # abs_coors is False, so every atom is (offset + CA): translating a CA
+    # moves its whole residue rigidly and the correction is exact.
+    Y = (co + (new - ca)[:, None, :]).numpy().astype(float)
+    return Y, am, time.time() - t0
+
+
+POLAR_ATOMS = np.array([k for k, a in enumerate(ATOM37)
+                        if a != "OXT" and a[0] in ("N", "O")])
+
+
+def _nonpolar_residue_min_dist(co, amt):
+    """Residue-residue minimum heavy-atom distance IGNORING polar-polar pairs.
+
+    Why this exists. Agent 4's operator pushes apart any residue pair whose
+    all-atom clearance is below tau = 3.4 A. A hydrogen bond is an N/O-N/O
+    contact at 2.8-3.2 A, so it sits *below* that threshold: measured,
+    **92.7% of hydrogen-bonded residue pairs are targeted by the steric push**
+    and 15.1% of hydrogen bonds are broken outright, which is why the
+    projection arm costs 21.6% of H-bonds despite never changing a rotamer.
+    Agent 4 predicted it "cannot cause" those losses because it does not touch
+    chi angles; that reasoning conflates intra-residue geometry, which is
+    indeed preserved exactly, with inter-residue contacts, which are precisely
+    what the operator moves.
+
+    The fix is to tell the operator that a hydrogen bond is not a clash: a
+    contact counts toward the clearance only if at least one of its two atoms
+    is non-polar. Everything else -- the operator, its thresholds, its
+    interleaved chain and peptide-bond constraints -- is Agent 4's, unchanged.
+    """
+    import torch
+    from a4_guide import _pad_atoms
+    pad, msk = _pad_atoms(co[None], amt[None])
+    pad, msk = pad[0], msk[0]
+    L, Aa = pad.shape[0], pad.shape[1]
+    # which padded slot holds a polar atom
+    pol = torch.zeros(L, Aa, dtype=torch.bool)
+    for i in range(L):
+        k = torch.nonzero(amt[i], as_tuple=True)[0][:Aa]
+        pol[i, :len(k)] = torch.tensor(np.isin(k.numpy(), POLAR_ATOMS))
+    f = pad.reshape(L * Aa, 3)
+    mf = msk.reshape(-1)
+    pf = pol.reshape(-1)
+    d = torch.cdist(f, f)
+    valid = (mf[:, None] & mf[None]) & ~(pf[:, None] & pf[None])
+    d = d.masked_fill(~valid, float("inf"))
+    return d.reshape(L, Aa, L, Aa).amin(dim=(1, 3))
+
+
+def run_project_polar(X, am, aa, tag):
+    """Agent 4's projection with hydrogen bonds exempted from the steric push."""
+    import torch
+    from a4_guide import project_ca
+    t0 = time.time()
+    co = torch.tensor(np.asarray(X), dtype=torch.float32)
+    amt = torch.tensor(np.asarray(am, dtype=bool))
+    ca = co[:, iCA]
+    dres = _nonpolar_residue_min_dist(co, amt)
+    new = project_ca(ca, dres,
+                     off_c=co[:, ATOM37_INDEX["C"]] - ca,
+                     off_n=co[:, ATOM37_INDEX["N"]] - ca)
+    Y = (co + (new - ca)[:, None, :]).numpy().astype(float)
+    return Y, am, time.time() - t0
+
+
+def run_project_faspr(X, am, aa, tag):
+    """Projection THEN FASPR -- the strongest existing-method composite.
+
+    Motivated by what the two arms measurably buy, not by trying things:
+    projection removes clashes best (-87%) but, because it shoves whole
+    residues apart rigidly, it pulls hydrogen-bond partners out of range
+    (-21.6%) and cannot touch side-chain internal geometry. FASPR preserves
+    H-bonds (-4.7%, n.s.) and idealises side-chain geometry but removes fewer
+    clashes. Composing them should give projection's clash removal with
+    FASPR's rotamer re-optimisation repairing the H-bonds it broke. If that
+    holds, this -- not FASPR alone -- is the baseline every other arm must
+    beat, and it costs 53 ms.
+    """
+    Y, amy, t1 = run_project(X, am, aa, tag + "_p")
+    if Y is None:
+        return None, None, t1
+    Z, amz, t2 = run_faspr(Y, amy, aa, tag + "_pf")
+    if Z is None:
+        return None, None, t1 + t2
+    return Z, amz, t1 + t2
+
+
 REFINERS = {"none": None, "faspr": run_faspr, "rosetta": run_rosetta,
-            "greedy": run_greedy}
+            "greedy": run_greedy, "project": run_project,
+            "project_polar": run_project_polar,
+            "project_faspr": run_project_faspr}
 
 
 # --------------------------------------------------------- patch geometry
@@ -281,8 +409,15 @@ def validate(n_proteins: int, which: str = "faspr") -> None:
 
 # ------------------------------------------------------------------- arms
 def load_sources():
-    """(arm_source, seed) -> (X[n,L,37,3], aa[n,L]). Prefers Agent 3's tuned
-    high-noise bank if it has appeared, else the coordinator's noise sweep."""
+    """(arm_source, seed) -> (X[n,L,37,3], aa[n,L]).
+
+    Bank discipline, per protocol amendment 9f: there were two B0 banks in
+    this project and a cross-bank comparison would have mixed proteins from
+    both. `results/correction_samples.npz` is the CANONICAL one (30 proteins,
+    seeds 0/1/2, L=128) and supplies every benchmark row here. Agent 3's
+    `a3_samples.npz` is carried as clearly-labelled EXPLORATORY rows only,
+    and every row records which bank it came from in its `bank` column.
+    """
     out = {}
     d = dict(np.load(RES / "correction_samples.npz", allow_pickle=True))
     for src, key in SOURCES.items():
@@ -308,6 +443,16 @@ def load_sources():
             out[(f"a3_{arm}_{L}", int(s[1:]))] = (
                 e[k].astype(float), np.clip(e[f"{stem}|aa"], 0, 20))
     return out
+
+
+def bank_of(source: str) -> str:
+    """Which sample bank a row came from. Protocol 9f requires this on every
+    row so that no table can silently mix the two B0 banks."""
+    if source.startswith("a3_"):
+        return "a3_samples.npz:exploratory"
+    if source in ("crystal", "afdb"):
+        return source.upper() if source == "afdb" else "PDB"
+    return "correction_samples.npz:canonical"
 
 
 def row_for(X0, aa, am0, source, seed, i, ref, geom):
@@ -338,7 +483,7 @@ def row_for(X0, aa, am0, source, seed, i, ref, geom):
     d = AUD.analyse(X, am, aa, tag, geom)
     d["arm"], d["source"], d["refiner"] = tag, source, ref
     d["seed"], d["protein"] = seed, f"{source}_s{seed}_{i}"
-    row = dict(
+    row = dict(bank=bank_of(source), 
         protein=f"{source}_s{seed}_{i}", source=source, refiner=ref,
         seed=seed, L=len(aa), seconds=dt,
         n_exposed_hyd=int(sel.sum()),
@@ -414,9 +559,55 @@ def ca_check(want) -> None:
     print("  are therefore invariant: arm B2's designability EQUALS arm B1's.")
 
 
+def packer_variance(seeds=(0, 1, 2)) -> None:
+    """How much of the Rosetta arm's result is packer sampling noise?
+
+    Rosetta's packer is a simulated-annealing search: before `-constant_seed`
+    was pinned, two calls on the same input differed by up to 3.3 A in
+    side-chain coordinates. That matters because the Rosetta arm's apparent
+    win on P(largest patch >= 6) rests on three proteins crossing k = 6. If
+    re-seeding the packer moves that count around on its own, the win is noise
+    twice over. Only the cheap metrics are recomputed, because the expensive
+    per-residue audit is not what the question needs.
+    """
+    global JRAN
+    d = np.load(RES / "correction_samples.npz", allow_pickle=True)
+    rows = []
+    for key, src in (("noise_global_1.0", "high"), ("baseline", "low")):
+        Xs, aas = d[f"{key}_X"].astype(float), np.clip(d[f"{key}_aa"], 0, 20)
+        for s in seeds:
+            JRAN = s
+            for i in range(len(aas)):
+                aa = aas[i]
+                am = rc.restype_atom37_mask[aa].astype(bool)
+                Y, amy, dt = run_rosetta(Xs[i], am, aa, f"pv_{src}_{s}_{i}")
+                if Y is None:
+                    continue
+                m = measure(Y, aa)
+                if m:
+                    rows.append(dict(source=src, jran=s, i=i, seconds=dt, **m))
+            print(f"  {src} jran={s}: done", flush=True)
+    JRAN = 0
+    df = pd.DataFrame(rows)
+    df.to_parquet(RES / "a5_packer_variance.parquet", index=False)
+    print(f"\nwrote {RES / 'a5_packer_variance.parquet'}: {len(df)} rows\n")
+    print(f"  {'source':8s} {'jran':>4s} {'clash':>7s} {'largest':>8s} "
+          + "  ".join(f"P>={k}" for k in (4, 5, 6, 7, 8))
+          + f" {'surf_r':>7s}")
+    for (src, s), g in df.groupby(["source", "jran"]):
+        ks = "  ".join(f"{int((g.largest_patch >= k).sum()):2d}/{len(g)}"
+                       for k in (4, 5, 6, 7, 8))
+        print(f"  {src:8s} {s:4d} {g.clash.mean():7.4f} "
+              f"{g.largest_patch.mean():8.3f} {ks} {g.surf_ratio.mean():7.3f}")
+    print("\n  If P(>=6) moves across seeds by as much as the arm's apparent")
+    print("  margin over unrefined high noise (6/30 -> 9/30), the margin is")
+    print("  packer sampling noise and must not be reported as an effect.")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--validate", action="store_true")
+    ap.add_argument("--packer-variance", action="store_true")
     ap.add_argument("--ca-check", action="store_true",
                     help="show that refinement cannot change CA-based scTM")
     ap.add_argument("--reference", action="store_true",
@@ -424,7 +615,13 @@ def main() -> None:
     ap.add_argument("--ref-n", type=int, default=30)
     ap.add_argument("--val-n", type=int, default=40)
     ap.add_argument("--refiners", default="none,faspr,greedy,rosetta")
+    ap.add_argument("--jran", type=int, default=0,
+                    help="Rosetta RNG seed; vary it to measure packer variance")
+    ap.add_argument("--out-suffix", default="",
+                    help="write to results/a5_proteins<suffix>.parquet")
     args = ap.parse_args()
+    global JRAN
+    JRAN = args.jran
 
     SCRATCH.mkdir(parents=True, exist_ok=True)
     assert FASPR.exists(), f"FASPR not built at {FASPR}"
@@ -433,6 +630,9 @@ def main() -> None:
         print(f"  pyrosetta unavailable ({_PYROSETTA.get('err')}) -- skipping")
         want = [r for r in want if r != "rosetta"]
     print(f"refiners: {want}")
+    if args.packer_variance:
+        packer_variance()
+        return
     if args.ca_check:
         ca_check(want)
         return
@@ -491,8 +691,9 @@ def main() -> None:
     dp = pd.DataFrame(prot)
     dr = pd.concat(resid, ignore_index=True)
     done = set(zip(dp.source, dp.refiner))
-    for path, new in ((RES / "a5_proteins.parquet", dp),
-                      (RES / "a5_residues.parquet", dr)):
+    sfx = args.out_suffix
+    for path, new in ((RES / f"a5_proteins{sfx}.parquet", dp),
+                      (RES / f"a5_residues{sfx}.parquet", dr)):
         if path.exists():
             old = pd.read_parquet(path)
             keep = ~pd.Series(list(zip(old.source, old.refiner)),
