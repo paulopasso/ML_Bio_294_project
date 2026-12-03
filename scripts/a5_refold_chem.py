@@ -7,37 +7,45 @@ sequence was designed FOR. That does not establish that a patch exists on the
 structure the sequence actually FOLDS INTO. If the identity-free patches that
 reach 10.37 on the design backbone collapse toward B0's 3.97 in the ESMFold
 prediction, the headline is an artifact of scoring the input rather than the
-output, and scTM does not protect against it: scTM is a CA-level global fold
-agreement, and a patch is a local side-chain-placement property. A structure
-can have scTM 0.97 and still bury the residues we were counting as exposed.
+output.
 
-This measures both, paired per protein, and reports the survival fraction.
+scTM does NOT protect against this, which is the whole reason the test is
+worth running: scTM is a CA-level global fold agreement, while a patch is a
+local side-chain-placement property. A structure can score scTM 0.97 and still
+bury the residues we were counting as exposed.
 
-What it needs. ESMFold's all-atom output, which `a2_refold.fold()` already
-computes and returns as `atom_coords` (L,37,3) plus `atom_mask`, and which
-`a2_designability.py` currently DISCARDS at line 166 (`pred = refold(seq)`,
-then only scalars are kept). Saving it is a few lines in Agent 2's driver:
+Reads Agent 2's persisted predictions (format theirs, per their spec):
+    results/a2_pred_<arm>.npz        with "." in the arm replaced by "_"
+    keys "<tag>|atom37" (L,37,3) float32 ANGSTROM, openfold atom37 layout
+         "<tag>|mask"   (L,37) bool  -- which slots actually exist
+         "<tag>|plddt"  (L,)  float32, 0-100
+    tag  f"s{seed}_{index:02d}_m{mpnn_i}"  for redesigned arms (mpnn_*)
+         f"s{seed}_{index:02d}"            for own-sequence arms (B0, highnoise)
 
-    preds[f"{arm}_s{seed}_{i}_X"] = pred["atom_coords"]
-    preds[f"{arm}_s{seed}_{i}_M"] = pred["atom_mask"]
-    preds[f"{arm}_s{seed}_{i}_seq"] = pred["seq"]
-    ...
-    np.savez_compressed(RES / "a2_pred_structures.npz", **preds)
-
-This agent does NOT run ESMFold (slot `a` is Agent 2's, serial, 15.6 GB).
+Agent 2's indexing warnings, all honoured below:
+  * the |mask MUST be applied before any SASA or neighbour count -- unset
+    slots hold meaningless coordinates and including them inflates burial;
+  * N/CA/C are atom37 slots 0/1/2 and always present, which is what the
+    virtual-CB construction needs;
+  * these are Angstrom. The `ca` field in a3_samples.npz is NANOMETRES and is
+    never touched here.
+  * join on eta_z + redesign_of, not the arm string: "B1" has been reassigned.
 
 Two measurement choices, both stated because they change the reading:
 
 * ESMFold's side chains are PREDICTIONS, not packings. To compare like with
-  like against the design backbone -- which was FASPR-packed -- the predicted
-  backbone is ALSO FASPR-packed, and both versions are reported. The
+  like against the design-backbone numbers -- which were FASPR-packed -- the
+  predicted backbone is ALSO FASPR-packed, and both are reported. The
   identity-free metrics do not care either way, which is the point of them.
 * The sequence is identical on both sides by construction, so composition is
-  held fixed and any change is placement-and-geometry.
+  held fixed and any change is placement and geometry.
+
+This agent does NOT run ESMFold (slot `a`, 15.6 GB, Agent 2's alone).
 """
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from pathlib import Path
 
@@ -58,136 +66,220 @@ from openfold.np import residue_constants as rc             # noqa: E402
 
 RES = HERE.parent / "results"
 ONE = {v: k for k, v in THREE_TO_ONE.items()}
-PRED = RES / "a2_pred_structures.npz"
+TAG = re.compile(r"^s(\d+)_(\d+)(?:_m(\d+))?$")
+
+# design-side arm in a5_b4.parquet / a5_eta15_mpnn.parquet for each refold arm
+DESIGN = {
+    "mpnn_highnoise": ("a5_b4.parquet", "comb_i{m}/faspr"),
+    "B4_mpnn": ("a5_b4.parquet", "b4_i{m}/faspr"),
+    "mpnn_etaz1.5": ("a5_eta15_mpnn.parquet", "mpnn_eta15_i{m}/faspr"),
+    "B0_default": ("a5_b4.parquet", "b0/faspr"),
+    "highnoise_global_1.0": ("a5_b4.parquet", "high/faspr"),
+}
 
 
-def describe_need():
-    print("=" * 78)
-    print(f"{PRED} DOES NOT EXIST -- blocked, by design")
-    print("=" * 78)
-    print("""
-This agent cannot run ESMFold (slot `a`, 15.6 GB, Agent 2's alone), and the
-predicted coordinates are computed and thrown away rather than saved.
+def seq_for(arm, seed, idx, mi, mpnn, banks):
+    """The sequence that was folded: MPNN's for redesigned arms, LD1's own
+    otherwise. Returns None if it cannot be established -- never guessed."""
+    if arm.startswith("mpnn_"):
+        q = mpnn[(mpnn.arm == arm) & (mpnn.seed == seed)
+                 & (mpnn["index"] == idx) & (mpnn.mpnn_i == mi)]
+        return str(q.iloc[0].seq) if len(q) else None
+    key = banks.get(arm)
+    if key is None:
+        return None
+    src, fmt = key
+    aa = src.get(fmt.format(seed=seed, field="aa"))
+    if aa is None or idx >= len(aa):
+        return None
+    return "".join(THREE_TO_ONE[B4.AA3[int(a)]]
+                   for a in np.clip(aa[idx], 0, 20))
 
-THE FIX, in a2_designability.py around line 166, where `pred = refold(seq)`
-already holds everything needed:
 
-    preds[f"{arm}_s{seed}_{i}_X"]   = pred["atom_coords"]   # (L,37,3) Angstrom
-    preds[f"{arm}_s{seed}_{i}_M"]   = pred["atom_mask"]     # (L,37) bool
-    preds[f"{arm}_s{seed}_{i}_seq"] = pred["seq"]
-    # after the loop
-    np.savez_compressed(RES / "a2_pred_structures.npz", **preds)
-
-No refold is repeated: this is the output of folds already paid for. Arms
-needed, in priority order:
-    mpnn_highnoise  (the combination arm -- the one that could be defeated)
-    B4_mpnn         (the strongest baseline, same test)
-    highnoise_global_1.0, B0_default  (parents, for the survival baseline)
-
-Then: a5_refold_chem.py
-""")
+def load_banks():
+    """Own-sequence arms need their parent bank to recover the sequence."""
+    out = {}
+    try:
+        c = dict(np.load(RES / "correction_samples.npz", allow_pickle=True))
+        out["B0_default"] = (c, "baseline{suf}_{field}")
+        out["highnoise_global_1.0"] = (c, "noise_global_1.0{suf}_{field}")
+    except FileNotFoundError:
+        pass
+    return out
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--pred", default=str(PRED))
+    ap.add_argument("--arms", nargs="*", default=None,
+                    help="arm names; default every a2_pred_*.npz found")
     ap.add_argument("--cut", type=int, default=17)
     ap.add_argument("--out", default=str(RES / "a5_refold_chem.parquet"))
     a = ap.parse_args()
-    p = Path(a.pred)
-    if not p.exists():
-        describe_need()
+
+    files = sorted(RES.glob("a2_pred_*.npz"))
+    if not files:
+        print("No results/a2_pred_*.npz yet.\n"
+              "Agent 2 persists these as a by-product of the scale-up; the arm "
+              "this test needs most is mpnn_highnoise (the headline arm).\n"
+              "Nothing to do until one lands.")
         return
 
     geom = np.load(RES / "sidechain_geometry.npy", allow_pickle=True).item()
     sapref = SAP.load_ref()
-    design = pd.read_parquet(RES / "a5_b4.parquet")
-    d = dict(np.load(p, allow_pickle=True))
+    mpnn = pd.read_parquet(RES / "a2_mpnn_seqs.parquet")
+    banks = load_banks()
     rows, fails = [], []
 
-    stems = sorted({k.rsplit("_", 1)[0] for k in d if k.endswith("_X")})
-    for stem in stems:
-        X = np.asarray(d[f"{stem}_X"], dtype=float)
-        M = (np.asarray(d[f"{stem}_M"]).astype(bool)
-             if f"{stem}_M" in d else None)
-        seq = str(d[f"{stem}_seq"]) if f"{stem}_seq" in d else None
-        if seq is None:
-            fails.append((stem, "no sequence stored"))
+    for f in files:
+        arm_file = f.name[len("a2_pred_"):-len(".npz")]
+        d = dict(np.load(f, allow_pickle=True))
+        tags = sorted({k.split("|")[0] for k in d if k.endswith("|atom37")})
+        # recover the true arm name: the file mangles "." to "_"
+        arm = next((x for x in DESIGN if x.replace(".", "_") == arm_file),
+                   arm_file)
+        if a.arms and arm not in a.arms:
             continue
-        aa = np.array([AA_INDEX[ONE[c]] for c in seq])
-        canon = rc.restype_atom37_mask[aa].astype(bool)
-        if M is None:
-            M = canon
-        # ESMFold emits every canonical slot; mask to the canonical set so the
-        # SASA denominators match every other arm in the study
-        M = M & canon
+        print(f"{f.name}: arm={arm}, {len(tags)} proteins", flush=True)
 
-        # (a) predicted structure exactly as ESMFold produced it
-        r = B4.row_for(X, M, aa, f"{stem}__pred", stem, "esmfold",
-                       a.cut, geom, sapref)
-        if r:
-            rows.append(r)
-        else:
-            fails.append((stem, "metric failure on raw prediction"))
+        for t in tags:
+            m = TAG.match(t)
+            if not m:
+                fails.append((arm, t, "unparseable tag"))
+                continue
+            seed, idx = int(m.group(1)), int(m.group(2))
+            mi = int(m.group(3)) if m.group(3) is not None else None
+            X = np.asarray(d[f"{t}|atom37"], dtype=float)
+            M = np.asarray(d[f"{t}|mask"]).astype(bool)
+            seq = seq_for(arm, seed, idx, mi, mpnn, banks)
+            if seq is None:
+                fails.append((arm, t, "sequence not recoverable"))
+                continue
+            if len(seq) != len(X):
+                fails.append((arm, t, f"length {len(seq)} vs {len(X)}"))
+                continue
+            aa = np.array([AA_INDEX[ONE[c]] for c in seq])
+            # mask to the canonical set so SASA denominators match every other
+            # arm in the study, AND honour Agent 2's existence mask
+            M = M & rc.restype_atom37_mask[aa].astype(bool)
 
-        # (b) predicted BACKBONE, FASPR-packed -- like-for-like with the
-        #     design-side numbers, which were also FASPR-packed
-        Z, amz, aaz = SAP.faspr_with_seq(X, M, aa, seq, f"rf_{stem}")
-        if Z is None:
-            fails.append((stem, "FASPR failed on prediction"))
-        else:
-            r = B4.row_for(Z, amz, aaz, f"{stem}__pred", stem, "faspr",
-                           a.cut, geom, sapref)
+            base = dict(refold_arm=arm, parent_seed=seed, parent_index=idx,
+                        mpnn_i=mi, tag=t,
+                        plddt_mean=float(np.mean(d[f"{t}|plddt"]))
+                        if f"{t}|plddt" in d else np.nan)
+            pr = f"{arm}_s{seed}_{idx}" + (f"_m{mi}" if mi is not None else "")
+
+            # (a) the prediction exactly as ESMFold produced it
+            r = B4.row_for(X, M, aa, arm, pr, "esmfold", a.cut, geom, sapref)
             if r:
-                rows.append(r)
+                rows.append({**r, **base})
+            else:
+                fails.append((arm, t, "metrics failed on raw prediction"))
+
+            # (b) predicted BACKBONE, FASPR-packed: like-for-like with the
+            #     design-side numbers, which were also FASPR-packed
+            Z, amz, aaz = SAP.faspr_with_seq(X, M, aa, seq, f"rf_{pr}")
+            if Z is None:
+                fails.append((arm, t, "FASPR failed on prediction"))
+            else:
+                r = B4.row_for(Z, amz, aaz, arm, pr, "faspr", a.cut, geom,
+                               sapref)
+                if r:
+                    rows.append({**r, **base})
 
     if not rows:
         print("no rows produced")
+        for x in fails[:20]:
+            print("  ", x)
         return
     df = pd.DataFrame(rows)
     df["armn"] = df.arm + "/" + df.refiner
     df.to_parquet(a.out, index=False)
-    print(f"wrote {a.out}: {len(df)} rows; {len(fails)} failures")
-    for f in fails[:15]:
-        print("  ", f)
+    print(f"\nwrote {a.out}: {len(df)} rows; {len(fails)} failures")
+    for x in fails[:20]:
+        print("  ", x)
+    report(df, a.cut)
 
-    # ---------------- the comparison that answers the question ------------
-    print("\n" + "=" * 90)
+
+def report(df, cut):
+    print("\n" + "=" * 92)
     print("PATCH SURVIVAL THROUGH FOLDING: design backbone vs ESMFold "
           "prediction")
-    print("=" * 90)
-    print("\nSequence is identical on both sides, so composition is fixed and")
-    print("any change is placement and geometry. The identity-free metrics")
-    print("are the ones to read: they depend only on the backbone, and the")
-    print("backbone is exactly what folding changes.")
+    print("=" * 92)
+    print("\nThe sequence is identical on both sides, so composition is fixed")
+    print("and any change is placement and geometry. Read the identity-free")
+    print("metrics: they depend only on the backbone, and the backbone is")
+    print("exactly what folding changes. scTM does not protect against a")
+    print("local collapse -- that is why this test exists.")
+
     cols = ("largest_patch_free", "surf_ratio_free", "largest_patch",
             "surf_ratio", "sap_max", "hb_per_res", "rg")
-    # map predicted stems back onto the design-side arms
-    pairs = [("mpnn_highnoise", "comb_i0/faspr"),
-             ("B4_mpnn", "b4_i0/faspr"),
-             ("highnoise_global_1.0", "high/faspr"),
-             ("B0_default", "b0/faspr")]
-    for pref, darm in pairs:
-        pg = df[df.arm.str.startswith(pref) & (df.refiner == "faspr")]
-        dg = design[design.armn == darm]
-        if pg.empty or dg.empty:
+    b4 = pd.read_parquet(RES / "a5_b4.parquet")
+    b0f = b4[b4.armn == "b0/faspr"].largest_patch_free.mean()
+
+    for arm, g in df[df.refiner == "faspr"].groupby("refold_arm"):
+        spec = DESIGN.get(arm)
+        if spec is None:
             continue
-        print(f"\n  {pref}  (design arm {darm})   "
-              f"n_design={len(dg)} n_pred={len(pg)}")
-        print(f"    {'metric':20s} {'design':>9s} {'refold':>9s} "
-              f"{'retained':>9s}")
-        for c in cols:
-            dv, pv = dg[c].mean(), pg[c].mean()
-            ret = 100 * pv / dv if dv else float("nan")
-            print(f"    {c:20s} {dv:9.3f} {pv:9.3f} {ret:8.1f}%")
-        b0 = design[design.armn == "b0/faspr"].largest_patch_free.mean()
-        dv = dg.largest_patch_free.mean()
-        pv = pg.largest_patch_free.mean()
-        if dv > b0:
-            kept = 100 * (pv - b0) / (dv - b0)
-            print(f"    -> of the identity-free patch gain over B0, "
-                  f"{kept:.1f}% survives folding")
-            print(f"       (B0 {b0:.2f} -> design {dv:.2f} -> refold {pv:.2f})")
+        path, fmt = spec
+        try:
+            dsrc = pd.read_parquet(RES / path)
+        except FileNotFoundError:
+            continue
+        for mi, gg in (g.groupby("mpnn_i") if g.mpnn_i.notna().any()
+                       else [(None, g)]):
+            darm = fmt.format(m=int(mi)) if mi is not None else fmt
+            dg = dsrc[dsrc.armn == darm] if "armn" in dsrc else dsrc.iloc[:0]
+            if dg.empty:
+                continue
+            # pair on the proteins that actually have both sides
+            keys = set(zip(gg.parent_seed, gg.parent_index))
+            dp = dg[[(s, i) in keys for s, i in
+                     zip(dg.parent_seed, dg.parent_index)]] \
+                if "parent_seed" in dg else dg
+            print(f"\n  {arm}" + (f" mpnn_i={int(mi)}" if mi is not None
+                                  else "")
+                  + f"   design n={len(dp)}  refold n={len(gg)}")
+            print(f"    {'metric':20s} {'design':>9s} {'refold':>9s} "
+                  f"{'retained':>9s}")
+            for c in cols:
+                dv, pv = dp[c].mean(), gg[c].mean()
+                print(f"    {c:20s} {dv:9.3f} {pv:9.3f} "
+                      f"{100 * pv / dv if dv else float('nan'):8.1f}%")
+            dv = dp.largest_patch_free.mean()
+            pv = gg.largest_patch_free.mean()
+            if dv > b0f:
+                print(f"    -> of the identity-free patch gain over B0, "
+                      f"{100 * (pv - b0f) / (dv - b0f):.1f}% survives folding")
+                print(f"       (B0 {b0f:.2f} -> design {dv:.2f} -> "
+                      f"refold {pv:.2f})")
+            # paired, same protein, which is the strongest form here
+            if "parent_seed" in dp and len(dp) and len(gg):
+                mg = dp[["parent_seed", "parent_index",
+                         "largest_patch_free"]].merge(
+                    gg[["parent_seed", "parent_index", "largest_patch_free"]],
+                    on=["parent_seed", "parent_index"],
+                    suffixes=("_d", "_r"))
+                if len(mg):
+                    dl = (mg.largest_patch_free_r
+                          - mg.largest_patch_free_d).to_numpy(float)
+                    r = np.random.default_rng(0)
+                    bs = dl[r.integers(0, len(dl), (4000, len(dl)))].mean(1)
+                    lo, hi = np.percentile(bs, [2.5, 97.5])
+                    print(f"    paired refold - design, n={len(dl)}: "
+                          f"{dl.mean():+.3f} [{lo:+.3f}, {hi:+.3f}]"
+                          + ("" if lo <= 0 <= hi else "  SIGNIFICANT"))
+
+    print("\nESMFold's own side chains vs FASPR on the same prediction "
+          "(identity-free metrics should barely move):")
+    for arm, g in df.groupby("refold_arm"):
+        e = g[g.refiner == "esmfold"]
+        p = g[g.refiner == "faspr"]
+        if e.empty or p.empty:
+            continue
+        print(f"  {arm:24s} patch_free {e.largest_patch_free.mean():6.2f} vs "
+              f"{p.largest_patch_free.mean():6.2f}   "
+              f"patch_SASA {e.largest_patch.mean():6.2f} vs "
+              f"{p.largest_patch.mean():6.2f}")
 
 
 if __name__ == "__main__":
