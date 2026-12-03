@@ -1024,3 +1024,34 @@ confirmed to be a **label collision across stages** (that arm name pools my
 n=8 exploratory cell with the canonical 30 inside
 `a3_noise_sweep.parquet`), not a parameterisation difference. `stage`
 separates them.
+
+### 22.3 Baseline arm, and a second independent poolability check
+
+The same bit-identity test was run for **`baseline`** (eta_z = 0.1, i.e.
+`DEFAULTS`), since a verification that covers only the treatment arm is not
+much of a verification. `scripts/a3_parents.py` recomputes both on every run
+and prints them, and stamps the measured difference into a
+`max_abs_diff_vs_canonical` column, so the number travels with the data.
+
+Bit-identity settles *provenance*. It does not by itself show that the **later
+seeds** — which cannot be bit-identical to anything, because they are
+different draws — land in the same distribution. So the new parents are also
+checked against the canonical 30 on geometry and gates:
+
+| arm | n | CA-CA | sd | Rg/L^0.38 | clash/res | C-N | V1 | V2 | V3 | V6 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| eta_z=1.0 **new seed 3** | 10 | 3.826 | 0.025 | 2.151 | 0.0000 | 1.327 | 10/10 | 10/10 | 10/10 | 10/10 |
+| eta_z=1.0 canonical s0-2 | 30 | 3.824 | 0.024 | 2.111 | 0.0000 | 1.325 | 30/30 | 30/30 | 30/30 | 30/30 |
+| eta_z=0.1 **new seed 3** | 10 | 3.817 | 0.017 | 2.172 | 0.0000 | 1.321 | 10/10 | 10/10 | 10/10 | 10/10 |
+| eta_z=0.1 canonical s0-2 | 30 | 3.816 | 0.021 | 2.122 | 0.0000 | 1.320 | 30/30 | 30/30 | 30/30 | 30/30 |
+
+**CA-CA agrees to 0.002 A, the peptide bond to 0.002 A, clashes are zero in
+both, and all four gates pass on every new protein.** `Rg/L^0.38` sits 0.04
+higher in the new seed, which is a single seed of 10 and well inside the
+seed-to-seed spread the canonical bank itself shows; it is the one number to
+re-check once all seeds are in rather than to read anything into now. **V6 was
+measured, not assumed**, as the amendment requires.
+
+So poolability rests on three independent legs: identical configuration (by
+field), identical realisation at matched batch and threads (by hash), and
+indistinguishable geometry at new seeds (by measurement).
