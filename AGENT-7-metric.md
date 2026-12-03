@@ -205,6 +205,61 @@ This also reproduces Agent 5's null exactly (patch 16.30 vs their 16.42) and
 extends it: **the weighted replacement does not fix the problem** — permuted
 crystals beat crystals on `wexp_mass` too (28.69 vs 18.93).
 
+### 4.1a Area weighting does not fix it, and that reframes the whole axis
+
+Agent 1 identified Rosetta's **`hpatch`** (Jacak, Leaver-Fay & Kuhlman,
+*Proteins* 2012, PMID 22223219, Rosetta v3.3) as the published, atom-level,
+**area-weighted** patch metric with no residue alphabet anywhere — and
+proposed the right test: do the permutation nulls still win under area
+weighting? If yes, "the problem is deeper than the alanine artifact."
+
+**It is deeper.** Run on the nearest alphabet-free, atom-level, SASA-weighted
+statistics available on disk (`sap_atom_max`, `sap_hyd_max`,
+`exposed_hyd_sasa`), each null still beats **its own parent**, every time:
+
+| comparison | `largest_patch_free` (count) | `exposed_hyd_sasa` (area) | `sap_atom_max` (atom-level area) |
+|---|---|---|---|
+| permuted LD1 seq vs its parent | 8.93 vs 3.97 | 2194 vs 408 | **1.102 vs 0.341** |
+| adversarial permutation vs parent | 23.97 vs 3.97 | 4555 vs 408 | **1.652 vs 0.341** |
+| **permuted crystal vs that same crystal** | 56.87 vs 13.73 | 6822 vs 2047 | **1.849 vs 0.933** |
+
+So the alanine artifact and the null-beats-its-parent phenomenon are **two
+different problems**, and only the first is a metrology defect:
+
+1. **Alanine inflation is an artifact** of counting residues over a hand-picked
+   set. Area weighting plausibly does fix it (§6.2).
+2. **Null-beats-parent is not an artifact at all.** Exposed hydrophobic area is
+   a quantity real proteins *actively suppress*. Permutation removes the
+   suppression, so the random baseline necessarily sits **above** the protein it
+   was derived from — for counts, for weighted counts, and for area alike.
+   **There is no statistic of exposed hydrophobic clustering for which "more"
+   is better**, because the entire quantity is one nature minimises.
+
+**This reframes the project's diversity axis and retrospectively justifies
+design decision (a).** The target is not a maximum; it is a specific
+*suppressed level*, with the permutation null marking the unsuppressed
+baseline. Our generators sit **below** natural — over-suppressed, not
+under-suppressed — and the goal is to move up *toward* natural without
+continuing on toward random. A saturating, two-sided term is then not a
+defensive choice but the only coherent one.
+
+**Correction to my own §4.1.** The robust claim is the **paired** one — a
+permutation of a protein's own sequence raises every exposed-hydrophobicity
+statistic *for that same protein*. The unpaired "nulls beat deposited crystals"
+is weaker and partly confounded: on `sap_atom_max`, crystals (0.866) sit below
+the permuted-LD1 null (1.102) but **AFDB (1.194) sits above it**. The natural
+populations straddle the null baseline. I overstated this earlier and the
+paired form is what should be quoted.
+
+**Prior art we must cite and must not claim.** `hpatch`'s stated motivation is
+our governing distinction verbatim — native surfaces "do not expose large
+amounts of hydrophobic surface area" though "about 30% of the surface-exposed
+residues are hydrophobic", while designs "do tend to expose large amounts". So
+**"composition is solved, placement is not" is published, 2012.** And because
+`hpatch` is a real patch metric in the most widely used design package, any
+claim that surface chemistry is unmeasured must be narrowed to **evaluations of
+generative models**. §7 is narrowed accordingly.
+
 ### 4.2 The resolution of the Agent 5 / Agent 6 contradiction
 
 They were measuring three different quantities, and the combination arm is off
@@ -350,6 +405,49 @@ Proteina Table 13):
 The real arms contain no near-duplicates at any threshold; the padding arms
 collapse at every threshold. The rule is not threshold-sensitive **on this
 data**, which is a weaker claim than threshold-insensitivity in general.
+
+### 6.2 Under alphabet-free area statistics the method contrast IS sign-stable
+
+The §6 instability was specific to **residue-count** statistics. Repeating the
+paired bootstrap on the alphabet-free, atom-level, SASA-weighted family:
+
+| statistic | comb_i0 − b4_i0 | 95% CI |
+|---|---|---|
+| `sap_atom_max` | **+0.142** | [+0.045, +0.247] |
+| `sap_hyd_max` | **+0.119** | [+0.042, +0.200] |
+| `sap_max` | **+0.164** | [+0.074, +0.260] |
+| `exposed_hyd_sasa` | **+482.5** | [+198, +753] |
+| `sap_mean` | **+0.188** | [+0.098, +0.279] |
+
+All five sign-stable, all five CIs excluding zero — against the count
+statistics' flip from **+3.533** (HYD9) to **−0.367** (HYD6). **So Agent 1's
+prediction is confirmed: the instability was the alphabet, not the contrast.**
+
+**This does NOT make the combination the winner, and the reason is the heart of
+the matter.** These statistics *are* the SAP family — they are `t_A`, the
+**aggregation** term. "comb exceeds B4" here means "comb exposes more
+hydrophobic area", which is meritorious only relative to where natural sits.
+The ladder on `sap_atom_max`:
+
+```
+B0 0.341  <  B4 0.494  <  combination 0.637  <  high noise 0.805  <  crystal 0.866
+                                                    |                      |
+                                      permuted-LD1 null 1.102      AFDB 1.194
+```
+
+**`high noise` (0.805) is closer to crystal (0.866) than the combination
+(0.637) is** — consistent with amendment 34's finding that the knob alone is
+closest to natural. The combination is *second*. So the alphabet-free statistic
+resolves the *magnitude ordering* while leaving the *merit ordering* dependent
+entirely on the natural anchor, which is precisely the role `t_D`'s
+gap-closure shape plays.
+
+**Recommended next step, and it needs no regeneration:** recompute `t_D` on
+`hpatch` proper over the existing structures. If the project's gain survives a
+peer-reviewed area-weighted statistic, the retraction was a metric artifact; if
+it vanishes, the retraction is confirmed by an independent published measure.
+Either is worth more than our own strict-set variant. I have **not** done this
+and have **not** re-frozen on it — the freeze stands at `a7-1.0`.
 
 ### 6.1 The length confound, and why it does not rescue the one real weakness
 
@@ -552,5 +650,9 @@ science rests on — is the clause that protects against nothing.*
 - **Full physical scoring of the helix adversary** (FASPR refuses the backbone).
 - **Length stratification — now partly measured, §6.1 below.**
 - **An alphabet-invariant `t_D`.** Agent 5's `wexp_mass` is the right shape but
-  is *also* beaten by the permutation null (§4.1), so it is not a drop-in fix.
-  This is the main open problem the framework leaves.
+  is *also* beaten by the permutation null (§4.1), and so are atom-level area
+  statistics (§4.1a) — so no statistic escapes the paired null, and that is now
+  understood rather than open (§4.1a). What remains genuinely owed is
+  recomputing `t_D` on Rosetta's `hpatch` proper, which §6.2 shows should
+  stabilise the method contrast; it needs no regeneration and I have not done
+  it.
