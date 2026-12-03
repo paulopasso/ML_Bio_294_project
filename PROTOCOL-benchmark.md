@@ -993,6 +993,89 @@ shape as its no-H-bond-loss inference: both came from reasoning about an
 operator's structure instead of measuring its output. That is the most
 transferable lesson of the round.
 
+### AMENDMENT 18 (Agent 5) — THE DECIDING EXPERIMENT: BOTH HALVES TRUE
+
+**Does MPNN redesign recover exposed hydrophobic patches, or was it the RSA
+denominator artifact? Both. The recovery is real; the headline advantage was
+the artifact.**
+
+| metric | as published | repacked | |
+|---|---|---|---|
+| `surf_ratio` | 0.5831 | **0.3377** | **+72.6% overstated** |
+| `largest_patch` | 4.500 | 4.567 | -1.5%, unchanged |
+| mean RSA vs B0 | **+0.0330** | **-0.0035** | inflation gone |
+
+The artifact hit the two metrics **unequally, and that is what decides things**:
+`surf_ratio` uses an RSA > 0.5 cut and is highly sensitive to an RSA shift, so
+it was badly inflated; `largest_patch` uses RSA >= 0.25 plus CB-CB linkage and
+is geometry-dominated, so it barely moved. Corrected, MPNN's 0.338 sits
+**below** the noise knob's 0.487.
+
+**An identity-free metric that cannot be faked.** Burial from a **virtual CB
+built from N/CA/C**, reading no side-chain atom, so it cannot depend on
+identity — and it validates itself: `b0+FASPR` minus `b0` is **+0.0000,
+CI [+0.0000, +0.0000]**, bit-identical, because repacking cannot move an
+identity-free quantity. Cutoff calibrated on 30 crystals **before any generated
+arm was seen**. MPNN paired against `b0+FASPR` (only identity differs):
+`surf_ratio_free` **+0.1491 [+0.0861, +0.2250]**, largest patch free
+**+2.867 [+1.467, +4.667]**. Its one real cost is H-bonds **-23.5%**, which the
+noise knob does not pay.
+
+**THE DECISION — fraction of the gap to natural closed, on the artifact-immune
+metric:**
+
+| identity-free metric | B4 MPNN | B1 noise |
+|---|---|---|
+| largest patch | 29.6% | **38.2%** |
+| `surf_ratio` | 40.1% | **73.6%** |
+
+**THE ABANDONMENT RULE DOES NOT FIRE.** The noise knob recovers **1.8x more**
+on the artifact-immune metric. This is a **two-point frontier, not domination.**
+
+**18a. BUT B0 IS PARETO-DOMINATED BY B4 AND IS NO LONGER THE BASELINE.** MPNN
+moves **both** axes against raw LD1 — scTM **0.964 vs 0.933**, co-designability
+**96.7% vs 86.7%** — at **zero** diversity cost on the artifact-immune metric.
+Per the brief ("improvement over the **strongest existing baseline**, not simply
+an improvement over default La-Proteina"), **every success claim is now measured
+against B4, not B0.** Our target is the **40% MPNN already closes, not 0%.**
+That shrinks the headroom and is to be stated without hedging.
+
+**18b. THE SHARPEST RESULT, AND IT CAME FROM THE EXPERIMENT MEANT TO KILL US.**
+
+| | hydrophobic fraction (**how many**) | `surf_ratio_free` (**where**) |
+|---|---|---|
+| B0 | 0.3708 (-14.8%) | 0.379 (-49.5%) |
+| B4 MPNN | 0.4461 (**+2.5%**) | 0.528 (-29.6%) |
+| B1 noise | 0.4547 (**+4.4%**) | 0.652 (-13.1%) |
+
+**Composition is a solved problem for both methods; placement is solved by
+neither.** `surf_ratio_free` is composition-normalised by construction, so a
+method that only *rebalances composition* cannot close a *placement* gap — and
+that is exactly what ProteinMPNN is. It is why the best available sequence model
+closes **less** of the placement gap than a noise knob: MPNN relabels a fixed
+backbone, while the noise knob moves backbone and latent together. This
+sharpens the retracted "43% identity / 57% backbone" split into something
+defensible: **once composition is matched, what remains is placement.**
+
+**18c. THE MOST SOBERING NUMBER: NEITHER ARM GETS CLOSE TO NATURAL.** The best
+figure anywhere in the study is **38.2%** of the identity-free patch gap. That
+applies to **our** method too, and it must appear in the abstract.
+
+**18d. THE HIGHEST-VALUE REMAINING EXPERIMENT: MPNN ON HIGH-NOISE BACKBONES.**
+Nobody has run it. The two mechanisms are not obviously redundant — they close
+different fractions of different metrics, and 18b explains why (composition vs
+placement). Assigned to **Agent 2**, which holds both ProteinMPNN and ESMFold.
+
+**Metric provenance, which every table must carry.** Identity-free and verified
+invariant to exactly zero: virtual-CB burial, all `*_free` metrics, Rg, CA-CA,
+C-N. Dependent on the repacking being correct: every SASA-derived quantity, SAP,
+H-bonds, salt bridges, buried unsatisfied polars, clashes. **The two families
+agree on direction and significance for every arm**, which is the strongest
+cross-check available. All arms pass V1', V2' (SG-SG excluded), V3 and V6 with
+the 2.0 A break cut; **B4 has the lowest clash and clash30 of any generated
+arm**, and its Rg is identical to B0 to 1.2e-05, so the Rg adjustment cannot
+flatter it.
+
 ## 7. Known pitfalls, paid for already
 
 - `laprot.encoder._add_paths()` must run before `from openfold.np import residue_constants`.
