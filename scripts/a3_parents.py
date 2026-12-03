@@ -11,8 +11,16 @@ B1 was redesignated to eta_z = 1.0 by amendment 20 (Agent 3's pre-registered
 reversal condition fired). Both parent arms therefore live on the canonical
 bank `results/correction_samples.npz`:
 
-    B0  eta_z = 0.1   keys baseline,            baseline_s1,            baseline_s2
-    B1  eta_z = 1.0   keys noise_global_1.0,    noise_global_1.0_s1,    noise_global_1.0_s2
+    B0  eta_x 0.1 / eta_z 0.1   keys baseline, baseline_s1, baseline_s2
+    B1  eta_x 0.1 / eta_z 1.0   keys noise_global_1.0{,_s1,_s2}
+
+**The key name `noise_global_1.0` is misleading and is NOT a both-knobs arm.**
+It sets `sc_scale_noise` on `local_latents` only; `bb_ca` stays at its 0.1
+default. "global" there means "at all timesteps" (as opposed to the windowed
+variant in `exp_correction_noise.py`), NOT "both knobs". Its true setting is
+**eta_x = 0.1, eta_z = 1.0**. Every row here carries `eta_x` and `eta_z`
+explicitly so the name never has to be interpreted, plus
+`npz_key_note` recording this.
 
 **NAMING HAZARD, read this before joining on arm name.** In
 `results/a2_designability.parquet` the arm literally labelled
@@ -73,12 +81,12 @@ EXTRA = {
     "eta0.5":    (0.5, "bb0.1_lat0.5_FINAL",  "final"),
     "eta1.5_old":(1.5, "bb0.1_lat1.5_FINAL",  "final"),
     "B1_scaled": (1.0, "bb0.1_lat1_SCALED",   "final_scaled"),
+    "eta2.0_pilot_only": (2.0, "bb0.1_lat2_PILOT", "pilot"),
     # NOTE: eta1.5_pilot is a BIT-EXACT DUPLICATE of eta1.5_old seed 0 -- same
     # spec, same seed, same n=10, so all 10 SHA-256 hashes match. Kept only as
     # a reproducibility record and marked `duplicate_of` so it can never be
     # pooled with eta1.5_old and double-count those 10 proteins.
     "eta1.5_pilot": (1.5, "bb0.1_lat1.5_PILOT", "pilot"),
-    "eta2.0_pilot": (2.0, "bb0.1_lat2_PILOT",   "pilot"),
 }
 A3 = RES / "a3_samples.npz"
 
@@ -110,8 +118,12 @@ def main() -> None:
                     + np.ascontiguousarray(A[i], dtype=np.int64).tobytes()
                 ).hexdigest()[:16]
                 rows.append(dict(
-                    arm=arm, eta_z=eta, eta_bb=0.1, seed=seed, index=i,
+                    arm=arm, eta_z=eta, eta_x=0.1, seed=seed, index=i,
                     bank="results/correction_samples.npz", stage="canonical",
+                    npz_key_note=("'noise_global_1.0' = local_latents only, "
+                                  "bb_ca at 0.1; 'global' means all timesteps, "
+                                  "not both knobs")
+                    if "noise_global" in k else "",
                     L=int(X[i].shape[0]), npz_key_X=f"{k}_X",
                     npz_key_aa=f"{k}_aa", a2_arm=a2arm,
                     protein=f"{arm}_s{seed}_{i:02d}",
@@ -124,8 +136,9 @@ def main() -> None:
                 + np.ascontiguousarray(A[i], dtype=np.int64).tobytes()
             ).hexdigest()[:16]
             rows.append(dict(
-                arm=arm, eta_z=eta, eta_bb=0.1, seed=seed, index=i,
+                arm=arm, eta_z=eta, eta_x=0.1, seed=seed, index=i,
                 bank="results/a3_samples.npz", stage=stage, L=Lv,
+                npz_key_note="",
                 npz_key_X=f"{key}|L{Lv}|s{seed}|X",
                 npz_key_aa=f"{key}|L{Lv}|s{seed}|aa", a2_arm="",
                 protein=f"{arm}_s{seed}_{i:02d}",

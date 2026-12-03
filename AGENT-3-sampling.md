@@ -845,3 +845,62 @@ higher parent noise gives the redesigner more room to erase exactly the
 placements the noise created. If Agent 5's identity-free chemistry on
 `mpnn_etaz1.5` washes out, eta_z=1.5 is the worse arm despite folding better,
 and the simpler 1.0 wins. Scaling it is the right bet, not a prediction.
+
+## 21. The eta_z dose-response: chemistry rises, compactness does not (the sampling claim)
+
+This is the cleanest support for the project's sampling contribution, and it
+rests on Agent 5's identity-free metrics over my four matched n=30 arms
+(`results/a5_b4.parquet`, `results/a5_eta.parquet`, unrefined parents):
+
+| eta_z | n | `surf_ratio_free` | identity-free largest patch | **Rg/L^0.38** | **backbone exposure frac** |
+|---|---|---|---|---|---|
+| 0.1 | 30 | 0.3789 [0.333, 0.423] | 3.97 [3.23, 4.77] | **2.122** [2.103, 2.142] | **0.5768** |
+| 0.5 | 30 | 0.5421 [0.509, 0.571] | 5.90 [5.03, 6.83] | **2.110** [2.093, 2.126] | **0.5773** |
+| 1.0 | 30 | 0.6521 [0.627, 0.677] | 7.67 [6.43, 8.97] | **2.111** [2.092, 2.129] | **0.5768** |
+| 1.5 | 30 | 0.6942 [0.665, 0.727] | 9.47 [7.23, 13.03] | **2.090** [2.069, 2.111] | **0.5516** |
+| crystal | 30 | 0.6954 [0.648, 0.745] | 11.10 [7.97, 14.70] | 2.337 [2.217, 2.472] | 0.6138 |
+| AFDB | 30 | 0.8052 [0.768, 0.841] | 16.20 [13.20, 19.53] | 2.734 [2.542, 2.944] | 0.7174 |
+
+Slopes per unit eta_z over 0.1 -> 1.5:
+
+| quantity | change | slope |
+|---|---|---|
+| `surf_ratio_free` | 0.3789 -> **0.6942** | **+0.221** |
+| identity-free largest patch | 3.97 -> **9.47** | **+3.87** |
+| **Rg/L^0.38** | 2.122 -> **2.090** | **-0.021 (flat, if anything tighter)** |
+| **backbone exposure fraction** | 0.5768 -> **0.5516** | **-0.017 (flat)** |
+
+**The chemistry nearly doubles while compactness does not move.** `Rg/L^0.38`
+goes *down* slightly, 2.122 -> 2.090, and the fraction of positions that are
+backbone-exposed — computed from N/CA/C only, so no sequence can change it —
+is **flat to slightly lower**, 0.577 -> 0.552. Both references are *less*
+compact than every one of our arms (crystal 2.337, AFDB 2.734) and offer
+*more* exposed positions (0.614, 0.717).
+
+So the gain is not bought by inflating the protein and not bought by the
+backbone offering more places to put hydrophobics. It is **pure placement on
+an essentially fixed backbone geometry.** Set against section 3.2 — where the
+backbone knob moved Rg with correlation **+0.987** and bought its patches by
+decompacting to Rg 2.88 — the two knobs are now cleanly separated by
+measurement rather than by argument:
+
+- **eta_x (backbone noise): a compactness knob.** Buys the patch metric by
+  expansion, fails V3 at 1.0, blunts the latent knob when combined.
+- **eta_z (latent noise): a genuine surface-chemistry knob.** Monotone
+  chemistry at flat Rg and flat backbone exposure, all gates passing at every
+  dose measured.
+
+And eta_z = 1.5 reaches `surf_ratio_free` **0.6942 against crystal's 0.6954** —
+statistically indistinguishable from deposited crystal structures, and the
+best raw surface chemistry anywhere in the study. That it is the best *parent*
+and still the wrong arm for the *combination* is the subject of section 22.
+
+### 21.1 A naming fix, before it misleads anyone
+
+The canonical bank's key `noise_global_1.0` is **not** a both-knobs arm. It
+sets `sc_scale_noise` on `local_latents` only, leaving `bb_ca` at its 0.1
+default. **"global" means "at all timesteps"** — as opposed to the windowed
+variant in `exp_correction_noise.py` — **not "both knobs".** Its true setting
+is **eta_x = 0.1, eta_z = 1.0**. `results/a3_parents.parquet` now carries
+`eta_x` and `eta_z` as separate explicit columns plus an `npz_key_note`
+recording this, so the key name never has to be interpreted again.
