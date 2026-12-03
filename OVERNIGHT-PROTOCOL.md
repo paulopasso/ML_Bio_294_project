@@ -1544,3 +1544,99 @@ and both have been corrected in `FINDINGS-overnight.md`.
 **Also adopted:** at n=113 the cost side is load-bearing, so B1's U1&U2 rate
 will be reported with a **Clopper-Pearson interval** rather than a bare 53.3% —
 at n=30 that figure carries roughly +/-18 points.
+
+
+---
+
+# AMENDMENT 34 (coordinator, 01:28) — THE RETRACTION IS FINAL, AND THE KNOB ALONE IS CLOSEST TO NATURAL
+
+## 34a. Experiment 1: a standard alanine bias erases the entire advantage
+
+n = 30 high-noise backbones, one MPNN draw each:
+
+| arm | %ALA | %ALA in patch | **HYD9 patch** | HYD6 patch | KD/res |
+|---|---|---|---|---|---|
+| unbiased (the retracted arm) | 13.36 | 30.1 | **9.700** | 4.333 | 2.38 |
+| ALA bias **-0.5** | 6.95 | 11.9 | **6.733** | 4.200 | 2.70 |
+| ALA bias **-1.0** | 5.08 | 3.1 | **5.700** | 4.200 | 2.74 |
+
+Differences from unbiased: **-2.967 [-5.867, -0.600]** and **-4.000 [-6.733,
+-1.800]**, both excluding zero. **With a standard alanine bias the combination
+sits at or BELOW B4's 6.833 and below its own unredesigned parent's 7.667. The
+entire headline advantage was alanine.** Since a negative alanine bias is
+**standard practice** with ProteinMPNN (Goverde), our unbiased run was the
+unusual choice. **The retraction is final.**
+
+Mechanism confirmed quantitatively and as pre-registered: ALA falls **8.3
+points** while total hydrophobic fraction falls **7.5** — **essentially every
+alanine removed became non-hydrophobic**, i.e. MPNN replaces it with polars,
+not with large hydrophobics.
+
+**And the result that was NOT registered and matters most: HYD6 does not move
+at all** (4.333 -> 4.200 -> 4.200, CIs spanning zero). **The bias stops the
+metric being fooled; it recovers no genuine hydrophobic patch.** So the bias is
+**not** a substitute for selective repair — they act on different quantities.
+
+## 34b. THE NATURAL HYD6 REFERENCE — computed for the first time, and the ranking INVERTS
+
+Every published reference is HYD9 (crystal 11.100), which alanine padding makes
+uninformative. **HYD6 patch does not depend on chain length** (rho -0.058,
+p = 0.66), so the full 60-crystal set applies: **mean 5.850 [4.667, 7.217]**.
+
+| arm | HYD6 | **\|deviation from natural\|** |
+|---|---|---|
+| **LD1 / high noise, NO redesign (B1)** | **4.967** | **0.883** |
+| MPNN / B0 (B4) | 4.200 | 1.650 |
+| MPNN / high noise (combination) | 3.833 | 2.017 |
+| LD1 / B0 (default) | 3.333 | 2.517 |
+
+**On the alanine-free metric, the latent-noise knob with NO redesign at all is
+the closest arm to natural surface chemistry, and every redesign moves away
+from it.** B1 is the only arm inside the natural CI. **This independently
+confirms amendment 32** by a completely different route.
+
+**It also finally states the real trade in a metric that is not gameable:
+high-noise LD1 has near-natural surface chemistry and broken foldability
+(scTM 0.778); ProteinMPNN buys the foldability by spending the chemistry.**
+
+**THREE WEAKNESSES in the reference, flagged by Agent 4 rather than buried:**
+it is strongly right-skewed (**median 4.0** against mean 5.850 — and **under
+the median, B4 is the closest arm instead**); the **length-matched CI [3.615,
+6.538] contains all three arms**; and n is small with the burial cut calibrated
+at a different length. **So "more HYD6 is better" is established in DIRECTION,
+NOT IN MAGNITUDE**, and the median-versus-mean reversal must be reported.
+
+## 34c. MY PRE-REGISTRATION FOR SELECTIVE REPAIR WAS LOGICALLY VACUOUS — corrected
+
+I set the target, with Agent 2, as "**reach B1's chemistry (+2.25 HYD6 among
+folders) while reaching B4's yield (96.7%)**". **Agent 4 showed the first half
+is a deduction, not a prediction.**
+
+The protected set **is** `LD1_HYD6 AND exposed`; burial is identity-free so
+`exposed` is fixed; fixing those positions makes the post-redesign selected set
+a **superset**; and single-linkage largest-cluster is **monotone under
+superset**. **Therefore HYD6 patch >= 4.967 with probability 1.**
+
+**So HYD6 retention cannot be evidence of merit. It is a CORRECTNESS CHECK** —
+anything below 4.967 means MPNN silently ignored the fixed positions, which is
+precisely the verification the brief demands. Registered in `c51d270` **before
+running**, so a guaranteed result could not later be reported as a finding.
+
+**CORRECTED TARGET: HYD6 must rise ABOVE the parent's 4.967, with scTM above
+0.95 and clashes at full-redesign level.** Retention alone is worth nothing.
+
+**Agent 4's honest lean is negative**, and the reasoning is sound: headroom is
++1.133 patch units against a natural CI wider than the effect; 70-77% of patch
+movement is composition and protection works by reimporting LD1's composition
+at only **11.6% of positions** (14.90 of 128, range 5-23); and experiment 1
+just showed **HYD6 is stiff** — a -4.000 HYD9 intervention moved it -0.133.
+
+## 34d. Consistency check across three agents
+
+Every independent route now gives the same ordering: **B1 > B4 >= combination >
+B0**. Agent 4's HYD6 deviations (0.883 / 1.650 / 2.017 / 2.517), Agent 5's
+weighted metrics, and my own weighted-patch figure (B1 +1.909 [+0.914, +2.966],
+B4 +1.037 [+0.063, +2.108], combination +0.706 [+0.066, +1.394]) agree on
+ordering. **Note my B4 and combination intervals exclude zero**, which sits
+awkwardly beside the headline's "gain absent" for B4 — flagged to Agent 5 to
+rule on, and the figure is marked provisional until it does.
