@@ -3,10 +3,14 @@
 Branch `latent-knob`. Written against `PROTOCOL-benchmark.md` section 0 (what is
 established), section 4 (the arms) and section 6 (the abandonment rule).
 
-Everything below was checked against primary sources. Where I could only read
-an abstract page and not the body, I say so. Where a search engine summarised a
-paper for me and I could not verify the mechanism myself, I say so rather than
-dressing it up as a citation.
+Everything below was checked against primary sources, in two passes: a first
+sweep, then a deliberately adversarial second sweep whose job was to find out
+we are *not* novel. It succeeded, and it also **corrected a factual error in
+the first draft of this file** (what RFdiffusion's potentials are
+differentiated with respect to — see §1, item 6). Where I could only read an
+abstract page and not the body, I say so. Where a search engine summarised a
+paper and I could not verify the mechanism, I say so rather than dressing it up
+as a citation; §5 lists the items still flagged unverified.
 
 ---
 
@@ -17,9 +21,29 @@ data-space objective through a frozen decoder with respect to the latent, on
 the predicted clean sample, at inference time — has been published
 independently at least four times since February 2023, and by 2026 it is cited
 in related-work sections as the expensive standard baseline that new papers are
-written to avoid. The canonical citation we would be reduced to re-applying is
-MPGD-LDM (He et al., ICLR 2024, Algorithm 2). The protein-domain version of
-the same idea has shipped as a user-facing feature of RFdiffusion since 2023.**
+written to avoid. Two papers in particular leave almost nothing:**
+
+- **GOLD** (Si et al., arXiv:2610.22992, **NeurIPS 2026 Spotlight**, six weeks
+  before this was written, <https://arxiv.org/abs/2610.22992>) is our
+  algorithm, for RNA. Its abstract: *"we further introduce a training-free,
+  gradient-guided sampling mechanism. By decoding the generated sequence
+  probabilities and side-chain geometries into structures during the sampling
+  process, we compute analytical gradients from physical constraints."* Guided
+  score `s̃_θ(z_t) = s_θ(z_t) − γ∇_{z_t}E(z_t)` with
+  `E_total = ω_ss E_ss + ω_clash E_clash` and
+  `E_clash = ½Σ_{non-adj} max(0, τ − D_ab)²` on reconstructed coordinates —
+  a squared-hinge steric repulsion, decoded, differentiated into the latent,
+  *"completely training-free."* Differences in our favour: RNA inverse folding
+  with the backbone given, decoded object is side-chain torsions rather than a
+  130M-parameter Atom37 decoder, no attractive-interaction or diversity term.
+  It also reports the degradation we would hit: *"relying heavily on a single
+  constraint (e.g. ω_clash = 1.0) can distort the latent manifold, leading to
+  a decrease in Sequence Recovery."*
+- **MPGD-LDM** (He et al., ICLR 2024, Algorithm 2) is the canonical generic
+  citation we would be reduced to re-applying.
+
+**And the protein-domain version has shipped as a user-facing feature of
+RFdiffusion since 2023.**
 
 Our proposal was: at each Euler step, take the predicted clean latent, decode
 it with the frozen decoder, compute a differentiable physical objective on the
@@ -90,14 +114,25 @@ together:
    (<https://arxiv.org/abs/2610.33315>); ConfDiff applies force-field
    energy/force guidance to an SE(3) protein conformation model
    (<https://arxiv.org/abs/2403.14088>).
-6. **In proteins, as a shipped feature.** RFdiffusion's README section "Using
-   Auxiliary Potentials" states that at each step the model predicts the final
-   structure, the potential is evaluated on that t=0 prediction, and its
-   gradient "is combined with the original update vector" to bias the step;
-   `potentials.guide_scale` and `potentials.guide_decay` (constant / linear /
-   quadratic / cubic) are exposed as user options, and "whatever potential you
-   write, it is differentiable."
-   <https://github.com/RosettaCommons/RFdiffusion>
+6. **In proteins, as a shipped feature.** RFdiffusion exposes "Using Auxiliary
+   Potentials": eight hand-written differentiable potentials (`monomer_ROG`,
+   `binder_ROG`, `dimer_ROG`, `binder_ncontacts`, `interface_ncontacts`,
+   `monomer_contacts`, `olig_contacts`, `substrate_contacts`), pure PyTorch
+   with no learned parameters, autograd at sampling time, with
+   `potentials.guide_scale` and `constant/linear/quadratic/cubic`
+   `guide_decay`. <https://github.com/RosettaCommons/RFdiffusion>
+   **Correction to an earlier draft of this file:** the README prose implies
+   the potential is evaluated on the t=0 prediction, but the code is
+   definitive and does otherwise — `inference/utils.py` calls
+   `get_potential_gradients(xt.clone(), …)` and adds
+   `get_guide_scale(t) * grad_ca` to the CA deltas, i.e. **the gradient is
+   taken at `xt`, not at `px0`**, and every potential indexes `xyz[:,1]`, so
+   it is **CA-only**. The source even carries the comment that the call "can
+   be moved to below where the full atom representation is calculated to allow
+   for potentials involving sidechains." So RFdiffusion is a strong precedent
+   for training-free hand-written gradient guidance of a protein generator,
+   and its authors wrote down *our* extension as an unimplemented TODO — which
+   cuts both ways.
 7. **In a protein model's own latent/embedding space, inference-time,
    training-free, reward evaluated on the denoised prediction** — EmbedOpt
    does RMS-normalised gradient ascent on a reward evaluated at the denoised
@@ -149,6 +184,40 @@ item in other people's related work:
   **decoded clean estimate** […] but **decode and backpropagate through the
   predictor and denoiser at every step**."* The entire paper exists to avoid
   doing what we proposed to do.
+
+### The protein-specific instances: decoder-gradient guidance already exists
+
+Three papers close the "but ours is proteins" escape route.
+
+- **Hierarchical protein backbone generation with latent and structure
+  diffusion** — Yim, Jaakik, Liu, Gershon, Kreis, Baker, Barzilay, Jaakkola,
+  arXiv:2504.09374 (ICLR 2025 GEM workshop,
+  <https://arxiv.org/abs/2504.09374>). Latent diffusion over a
+  ProteinMPNN-encoder VAE whose long-range-contact guidance is our mechanism:
+  the gradient, w.r.t. the noisy latent, of a quantity computed from the
+  **pretrained decoder's** contact-map output, evaluated on the **denoised
+  latent estimate ẑ_θ**, with no new network trained. The paper's own words:
+  *"we use guidance towards more LRCs by leveraging the decoder's contact map
+  predictions p_ψ."* Backbone-only, no physical energy.
+- **ProtScape** — arXiv:2410.20317, <https://arxiv.org/abs/2410.20317>.
+  Appendix B.1.2 writes the decoder pullback explicitly:
+  **`∇_z U(z) = J_gdec^T(z) · ∇_x U(g_dec(z))`** with `U` the **AMBER14 force
+  field via OpenMM**, as vector-Jacobian products. So "pull an all-atom
+  physical energy back through a protein decoder's Jacobian into the latent"
+  is published. Two saving differences: that gradient appears only in separate
+  latent Langevin / NEB / energy-descent procedures and **not** in the
+  flow-matching sampling loop, and its autoencoder is trained with an energy
+  regulariser, so it is not fully training-free.
+- **ProteinZen** — Alex J. Li & Tanja Kortemme, MLSB @ NeurIPS 2024,
+  **La-Proteina's direct architectural predecessor** (SE(3) frames +
+  per-residue latents, decoder → sequence probabilities + side-chain
+  torsions). Its §2.4 "passthrough losses" feed denoiser outputs straight into
+  the latent decoder *"to ensure the model is well calibrated in both latent
+  and physical space"* — the training-time version of our idea. And §3 states:
+  *"We note that we occasionally observe clashes, which could potentially be
+  mitigated with the implementation of a clash loss on decoder outputs."*
+  **Our objective was written down, as future work, in the direct ancestor of
+  our model.**
 
 ### The protein-side architectural precedent: PLAID
 
@@ -206,20 +275,80 @@ exactly the review we would deserve.
   differentiability engineering at all — and our objective did not need to be
   differentiable.
 
+### The finding is narrower than we thought: read La-Proteina's Appendix J.4
+
+**La-Proteina's own authors already publish the composition-drift observation
+and the temperature trade-off, with numbers.** Appendix J.4, "Residue Type
+Distribution" (Figs. 35–37), states that *"all methods over- and
+under-represent certain residues when compared against the UniProt reference
+distribution"*, that *"La-Proteina produces a distribution over amino acid
+types very similar to the ones produced by ProteinMPNN"* (framed as
+favourable), and that raising `(η_x, η_z)` from (0.1, 0.1) to 0.5 and 0.9
+*"leads to distributions that get increasingly closer to the UniProt
+reference"* while all-atom co-designability falls **90% → 54% → 11%**.
+
+So two things we might have thought were ours are not: "La-Proteina's
+composition is off" and "the noise/temperature knob trades distributional
+realism against co-designability". The protocol's §0 already says the noise
+trade-off is known; this is the authors' own quantification of it on *this
+model*, and our write-up must cite it rather than rediscover it.
+
+**What J.4 does *not* do** is the whole of our remaining claim: it is **global
+composition only** — not conditioned on burial, and with no patch statistic.
+The words hydrophobicity, solvent accessibility, SASA, surface-versus-buried
+and hydrophobic patch appear nowhere in it.
+
 ### What is genuinely unclaimed
 
-Three things survive, and **none of them is the method**:
+Four things survive, and **none of them is the method**:
 
-- **The direction of the objective.** Every protein paper I found that touches
-  exposed hydrophobicity *minimises* it — for solubility, developability,
-  aggregation (Uehara et al.; Villegas-Morcillo et al.; the soluble-analogue
-  design line; ProteinMPNN's `--use_soluble_model` weights). I found nobody
+- **Burial-stratified composition and the patch-size statistic on an all-atom
+  generator.** Verified absent from every generator benchmark checked: SHAPES
+  (<https://doi.org/10.1101/2025.01.09.632260>, which embeds local residue
+  environments with ProteinMPNN/ESM3 but never measures identity, exposure or
+  hydrophobicity), Protein FID, Proteina's FPSD/fS/fJSD, Scaffold-Lab,
+  Genie 2, and the 13-model *Genomics Proteomics Bioinformatics* benchmark
+  (<https://doi.org/10.1093/gpbjnl/qzag014>) — which does report composition
+  drift (enrichment of Lys/Glu, depletion of Asn/Gln/His/Trp/Ser) but never
+  stratifies by solvent exposure and does not include La-Proteina.
+  ProteinBench has a hydrophobic-residue proportion, but only for antibody
+  CDR-H3. **Caveat:** our patch metric has ancestors — Lijnzaad, Berendsen &
+  Argos (*Proteins* 1996) defined the connected-patch algorithm; MolPatch's
+  **LHP** (largest hydrophobic patch) is a standard descriptor
+  (<https://doi.org/10.1093/bioadv/vbac002>); and **Jacak, Leaver-Fay &
+  Kuhlman** (*Proteins* 2012, <https://doi.org/10.1002/prot.23241>) built the
+  Rosetta `hpatch` term precisely to penalise *large* exposed patches. Cite
+  them; do not present the statistic as new.
+- **The direction of the objective.** Every protein paper found that touches
+  exposed hydrophobicity *minimises* it — Uehara et al.; Villegas-Morcillo et
+  al.; the soluble-analogue line; ProteinMPNN's `--use_soluble_model`;
+  RFdiffusion3's RASA conditioning, which is used to *bury*. I found nobody
   deliberately *raising* exposed hydrophobicity to restore a natural
-  statistic. That is a genuinely unoccupied direction, and the de novo
-  SARS-CoV-2 binder paper gives it a motivation in the literature's own words:
-  surface hydrophobicity is "a limited design resource that must be carefully
-  distributed rather than simply minimized or maximized"
-  (<https://pmc.ncbi.nlm.nih.gov/articles/PMC13753715/>).
+  statistic, and the de novo SARS-CoV-2 binder work supplies the motivation in
+  the literature's own words: surface hydrophobicity is "a limited design
+  resource that must be carefully distributed rather than simply minimized or
+  maximized" (<https://pmc.ncbi.nlm.nih.gov/articles/PMC13753715/>).
+  **But note the direction has history on the other side:** Rosetta's
+  parameterisation already limited surface hydrophobics to roughly the natural
+  28% frequency, and the classical failure mode was patches *too large*
+  (Jacak et al. 2012). And the suppression is partly deliberate: ProteinMPNN's
+  own paper notes that in Rosetta design *"hydrophobic amino acids are often
+  restricted on the protein surface as they can stabilize undesired multimeric
+  states."* Do not imply generators were always too polar.
+- **Chemical/amino-acid diversity as an inference-time guidance objective.**
+  No precedent found in any protein generator. This is the most defensible
+  novel component of the objective — and the hardest to motivate physically.
+- **The pre-existing measurement that most threatens us**, so that we cite it
+  first: **Ovo** (*Communications Biology* 9:1336, 2026,
+  <https://doi.org/10.1038/s42003-026-10497-1>) already computes a normalised
+  hydrophobic-patch surface fraction (via PEP-Patch) against full-PDB
+  reference distributions and reports that 361 accepted de novo designs showed
+  *"lower fractions of hydrophobic-patch surface area"* — **the same direction
+  of effect as our result, reported as a virtue**, on
+  RFdiffusion+ProteinMPNN+BindCraft rather than an all-atom generator, with no
+  patch-size statistic and no intervention. Its predecessor DE-STRESS
+  (<https://doi.org/10.1093/protein/gzab029>) already offered patch areas
+  against PDB reference distributions.
 - **The framing**: guidance as a *distributional-realism / mode-coverage* fix
   rather than a designability or constraint-satisfaction fix. Every guidance
   paper above optimises a target property or satisfies a measurement; none
@@ -267,22 +396,78 @@ This is the part that should change what we do next.
   Latent nudging inflates the metrics computed downstream of the latent. Any
   arm-B3 result must be checked against a metric that does not pass through the
   guided latent.
+- **Base-space optimisation reportedly beats guidance outright.**
+  *Diffeomorphic Optimization* (Winkler, Leaver-Fay, Kleinhenz, Kessel,
+  Prescient Design/Genentech, arXiv:2607.00947,
+  <https://arxiv.org/abs/2607.00947>) minimises the **real Rosetta all-atom
+  energy** (`beta_nov2016_cart` via the differentiable `tmol` PyTorch
+  implementation) by gradient descent on the *base-space* variable of frozen
+  flows, backpropagating through the generative ODE. It reports that
+  *"diffeomorphic optimization significantly outperforms guidance"* against
+  tuned baselines, beats OC-Flow on peptide affinity at twice the speed, and
+  argues optimal-control/guidance methods *"inject control into the flow and
+  can pull trajectories off manifold."* That is a published head-to-head
+  against the family our method belongs to, with the exact energy we would
+  want, by the group that also ships `tmol`.
+- **Closed-form projection is argued to dominate on cost.** *Inference-Time
+  Projection for Physically Valid Biomolecular Diffusion Models*
+  (arXiv:2610.07037, <https://arxiv.org/abs/2610.07037>) applies closed-form
+  projections to x̂₀ (inter-chain van der Waals declash, ligand distance
+  geometry) on Boltz-2 and OpenFold-3, arguing potential-based steering
+  *"multiplies sampling cost and memory"* while projections need *"no network
+  evaluations, gradients, or importance sampling."* **AtomSteer**
+  (arXiv:2610.38517, <https://arxiv.org/abs/2610.38517>) does the same thing
+  as bounded damped steps on the *endpoint prediction*, training-free, with
+  bond-length/angle, intramolecular steric-clash and planarity constraints.
+- **The one group that tried direct force-field energy guidance abandoned
+  it.** ConfDiff's authors report *"inherent challenges with normalization
+  intricacies in the energy computed by OpenMM … significant numerical
+  volatility"* and therefore train a force network instead. Their stated
+  obstacle is that FASPR is non-differentiable so no gradient reaches CA
+  coordinates — which a frozen differentiable decoder does remove, and is the
+  one honest technical argument in our favour.
 
 ### Recommendation
 
 **Do not publish this as a method.** Under the protocol's own abandonment rule
-(§6) the method arm is already in trouble before it is run: the algorithm is
-MPGD-LDM, the protein version is an RFdiffusion feature, and two papers predict
-the specific failure mode.
+(§6) the method arm is in trouble before it is run. The generic algorithm is
+MPGD-LDM; the biomolecular latent version with a clash energy is GOLD, a
+NeurIPS 2026 Spotlight from six weeks ago; the decoder-Jacobian pullback of an
+AMBER force field into a protein latent is ProtScape; decoder-output guidance
+in a protein latent diffusion model is Yim et al.; the objective was written
+down as future work in La-Proteina's own predecessor; and three separate
+papers argue our family loses to base-space optimisation, to closed-form
+projection, or to gradient-free search on this very model.
 
-Publish instead what we actually have and what nobody else has measured:
-*all-atom latent protein generators systematically fail to produce
-solvent-exposed hydrophobic surface, those configurations are enriched at
-functional sites, and here is a controlled benchmark of which inference-time
-interventions recover them and at what cost to designability.* Arm B3 becomes
-one arm among published baselines, and a rigorous negative result for it is a
-contribution, not a loss. The diversity-measurement gap in
-<https://arxiv.org/abs/2510.17786> is the hole our benchmark fits into.
+The residual gap is real but thin — per-step gradient guidance of a genuinely
+all-atom physical objective through a frozen Atom37 decoder into the latent of
+a protein *structure-generating* latent flow model — and it is a mechanical
+composition of four published pieces, two of them held by groups one step from
+closing it: NVIDIA, which built La-Proteina and chose gradient-free search for
+Proteina-Complexa; and Prescient/Genentech, which ships `tmol` explicitly
+advertising "gradient-based guidance of generative models".
+
+Publish instead the measurement, stated at the right altitude now that
+La-Proteina's Appendix J.4 is in view: *global composition drift and the
+noise/realism trade-off are already published by the model's authors; what is
+not is that the drift is **burial-structured**, that it nearly annihilates
+exposed hydrophobic patches specifically, that those configurations are
+enriched at functional sites, and which inference-time interventions recover
+them at what cost.* Arm B3 becomes one arm among published baselines, and a
+rigorous negative result for it is a contribution.
+
+The measurement holes are real and I can name them precisely: no generator
+benchmark measures burial-stratified composition (verified across SHAPES,
+Protein FID, Proteina's metrics, Scaffold-Lab, Genie 2, and the 13-model GPB
+2026 benchmark); no paper reports an exposed-hydrophobic-patch *size*
+distribution for generative-model outputs; 2510.17786 measures no protein
+diversity at all; and Proteina-Complexa addresses neither unconditional
+generation nor mode coverage.
+
+**If we insist on a method anyway**, the better bet is not arm B3. It is
+**Particle Guidance applied to a protein structure generator** — verified
+unoccupied, aimed at mode coverage which is actually our problem, and needing
+no decoder gradient at all.
 
 ---
 
@@ -292,6 +477,15 @@ Full machine-readable version: `results/a1_competitors.csv`. The columns that
 matter are *does it evaluate the objective on the predicted clean sample*,
 *does it differentiate through a decoder into a latent*, and *is it
 training-free*. Our claim needs all three to be unoccupied. They are not.
+
+#### 2a0. The two papers that settle it
+
+| # | method | venue | the three columns | what it already achieves that we claimed |
+|---|---|---|---|---|
+| **0** | **GOLD** — Si, Liu, Wang, Su, Han, Li, Guo, Qi, Cheng, *Geometric Optimized Latent Diffusion for Structure-Aware RNA Inverse Folding* <https://arxiv.org/abs/2610.22992>, code `github.com/darkflash03/GOLD` | **NeurIPS 2026 Spotlight** | **yes / yes / yes**, with a **steric clash energy** | **Our method, for RNA.** Training-free gradient-guided sampling: decode sequence probabilities and side-chain geometries into structures *during* sampling, compute analytical gradients from physical constraints, guide the score as `s̃ = s − γ∇_z E` with `E = ω_ss E_ss + ω_clash E_clash`, `E_clash = ½Σ max(0, τ − D_ab)²`. Also pre-reports our failure mode: a dominant clash weight "can distort the latent manifold". Differences: RNA, inverse folding with the backbone given, torsion decoder not an Atom37 decoder, no attractive or diversity term. |
+| **0b** | **ProtScape** <https://arxiv.org/abs/2410.20317> | arXiv 2024/2026 | **yes / yes** / separate procedure | App. B.1.2 writes the pullback `∇_z U = J_gdec^T ∇_x U(g_dec(z))` with `U` = **AMBER14 via OpenMM**. "All-atom physical energy pulled back through a protein decoder's Jacobian into the latent" is published. Saving graces: not inside the flow-matching sampling loop, and the autoencoder is trained with an energy regulariser. |
+| **0c** | **Yim et al.**, *Hierarchical protein backbone generation with latent and structure diffusion* <https://arxiv.org/abs/2504.09374> | ICLR 2025 GEM workshop | **yes / yes / yes** | Guidance in a **protein** latent diffusion model by the gradient of a quantity computed from the **pretrained decoder's** contact-map output, evaluated on the denoised latent estimate, no new training. Backbone-only, no physical energy. |
+| **0d** | **ProteinZen** — Li & Kortemme | MLSB @ NeurIPS 2024 | training-time analogue | **La-Proteina's direct architectural predecessor.** Its "passthrough losses" feed denoiser outputs into the latent decoder to calibrate "both latent and physical space", and §3 states clashes "could potentially be mitigated with the implementation of a clash loss on decoder outputs" — **our objective, written down as future work in our model's ancestor.** |
 
 #### 2a. The generic-method cluster — all three columns occupied
 
@@ -337,6 +531,23 @@ beyond what the README states, #18's body claim about inference-time
 parameters, #20. #3's internals **are** verified — read from the arXiv HTML.
 Agent-level caution: do not quote numbers from the unverified ones without
 reading the body.
+
+#### 2c. The adversarial cluster — published arguments that our family loses
+
+| # | method | venue | claim against us |
+|---|---|---|---|
+| 21 | **Diffeomorphic Optimization** — Winkler, Leaver-Fay, Kleinhenz, Kessel (Prescient Design/Genentech) <https://arxiv.org/abs/2607.00947> | arXiv Jul 2026 | Minimises the real **Rosetta all-atom energy** (`beta_nov2016_cart` via differentiable `tmol`) by gradient descent on the base-space variable of frozen flows. Reports *"significantly outperforms guidance"* against tuned baselines, beats OC-Flow at 2x speed, and argues guidance *"inject[s] control into the flow and can pull trajectories off manifold."* |
+| 22 | **Inference-Time Projection** — Qurat-ul-ain, Teh, Deane, Cagiada <https://arxiv.org/abs/2610.07037> | arXiv Oct 2026 | Closed-form projections on x̂₀ for vdW declash and distance geometry (Boltz-2, OpenFold-3). Potential steering *"multiplies sampling cost and memory"*; projections need *"no network evaluations, gradients, or importance sampling."* **Also our new baseline B4-5.** |
+| 23 | **AtomSteer** <https://arxiv.org/abs/2610.38517> | arXiv Oct 2026 | Training-free bounded damped correction of the **endpoint prediction** under steric-clash and geometry constraints, on FlowMM / ET-Flow / Boltz-2. The gradient-free endpoint-correction twin of our method. |
+| 24 | **ConfDiff** <https://arxiv.org/abs/2403.14088> | ICML 2024 | **Not training-free** — and the reason matters: direct OpenMM energy guidance gave *"significant numerical volatility"*, so they trained a force network. Their stated blocker (FASPR is non-differentiable, so no gradient reaches CA) is the one obstacle a frozen differentiable decoder genuinely removes. |
+| 25 | **tmol** — Leaver-Fay, Didi, … Kuhlman, Baker, DiMaio <https://arxiv.org/abs/2611.21857> | arXiv Nov 2026 | Batched differentiable Rosetta energy, explicitly advertised for *"gradient-based guidance of generative models"*, already used by #21 and by Proteina-Complexa. Its existence makes our idea the obvious next step for that group. |
+| 26 | **MMFF94 force-field guidance** — Lai et al., *J. Cheminformatics* 18(1) 2026 <https://doi.org/10.1186/s13321-026-01198-2> | journal, May 2026 | A PyTorch MMFF94 plus `E_vdW + E_Q` against the protein, added as a gradient term in posterior sampling of SemlaFlow/EDM — *"steric repulsion + attractive chemical interactions"*, training-free, plug-in. **Pre-empts the framing of our objective most cleanly.** |
+| 27 | **ProteinGenerator** — Lisanza, Gershon, … Baker, *Nat. Biotechnol.* 2024 <https://doi.org/10.1038/s41587-024-02395-w> | journal | *"We implemented sequence-based potentials to guide the diffusive process … enabled the design of proteins with a range of user-defined hydrophobicities."* The closest precedent for a hydrophobicity objective inside sampling — but global, sequence-only GRAVY with no burial or spatial patch notion. Our claim must be that *geometry-coupled* is the new part. |
+| 28 | **RFdiffusion3** <https://doi.org/10.1101/2025.09.18.676967> | bioRxiv 2025 | Ships **atom-wise relative solvent accessibility (RASA) conditioning** in four bins (`select_buried` / `select_partially_buried` / `select_exposed`) **plus built-in classifier-free guidance** (`cfg_scale` default 1.5, `cfg_features` incl. `ref_atomwise_rasa`). Trained conditioning used to *bury*, not training-free guidance used to expose — but burial-aware all-atom generation is now a shipped feature. |
+| 29 | **Reidenbach et al.**, *Consistent Synthetic Sequences Unlock Structural Diversity…* <https://arxiv.org/abs/2512.01976> | arXiv Dec 2025 | **Retrains La-Proteina** on a consistency-distilled synthetic database for **+54% structural diversity, +27% co-designability**. The "why not just retrain" answer, from our model's own authors. |
+| 30 | **Ovo** — Prihoda et al., *Commun. Biol.* 9:1336 (2026) <https://doi.org/10.1038/s42003-026-10497-1> | journal | Already measures a normalised **hydrophobic-patch surface fraction** (PEP-Patch) against full-PDB references and reports de novo designs have *"lower fractions of hydrophobic-patch surface area"* — our direction of effect, reported as a virtue. **The paper most likely to be cited at us as "already reported".** |
+| 31 | **Jacak, Leaver-Fay & Kuhlman** <https://doi.org/10.1002/prot.23241> | *Proteins* 2012 | The Rosetta `hpatch` term: clusters exposed apolar atoms and penalises *large* patches, because Rosetta already limited surface hydrophobics to ~28% natural frequency "but does not prevent the formation of hydrophobic patches that are considerably larger than those observed in naturally occurring proteins". The 2012 ancestor of our metric, and the opposite failure mode. |
+| 32 | **Particle Guidance** — Corso, Xu, de Bortoli, Barzilay, Jaakkola <https://arxiv.org/abs/2310.13102> | ICLR 2024 | Joint diversity potential over simultaneously sampled particles; images and molecular conformers. **Verified never applied to protein structure generation** — the one open slot that matches our actual problem (mode coverage), and cheaper than our method since the repulsion needs no decoder. |
 
 Two further leads worth a read but not load-bearing here: Amalga
 (<https://doi.org/10.1101/2023.11.07.565939>, inference-time folding and
@@ -434,6 +645,27 @@ backbones but fail to generalize in repacking AlphaFold-generated structures"
 benchmark code at <https://github.com/Bhattacharya-Lab/PackBench>). Expect
 FASPR to underperform on LD1 backbones, and say so rather than discovering it.
 
+**A second published caveat that lowers my confidence in sub-arm (b), and
+which I am flagging against my own recommendation.** Goverde et al. (*Nature*
+630, 2024, <https://doi.org/10.1038/s41586-024-07601-y>) tried exactly this
+intervention in the opposite direction: a **sampling-time composition bias**
+toward hydrophilic residues in ProteinMPNN *"improved the solubility of the
+designs slightly, however, the number of successful designs generated was
+low"* — judged to help only marginally. Retraining on soluble-only structures
+(SolubleMPNN) was what worked. So `--bias_AA_jsonl` may well be a *weak*
+baseline rather than the one that kills us. That is still worth knowing early
+and costs an hour; but if it comes out weak, sub-arm (a) (plain redesign,
+which repairs the ~43% assignment term structurally rather than by a logit
+bias) is the real competitor, not (b).
+
+The burial-stratified methodology to copy is **HyperMPNN**
+(<https://doi.org/10.1101/2024.11.26.625397>), which classifies surface vs
+core with a Rosetta per-residue SASA metric at a 30 Å² cutoff and compares
+ProteinMPNN redesign composition against source proteomes, finding *"a large
+increase in charged lysine and glutamate residues on the surface"*. It
+measures the charged-surface side of the same coin and never the exposed
+hydrophobic side — the template for our analysis, and a citation we owe.
+
 ### B4-2 — Best-of-N / verifier-based noise search
 
 **Why.** Proteina-Complexa reports that on easy targets *plain best-of-N
@@ -528,7 +760,54 @@ that raises noise **only inside that window** is a two-line change to B1 and
 costs nothing extra. If it recovers patches, arm B3 is unnecessary and we have
 saved ourselves the whole method. I would run this before B3.
 
-### B4-5 — low priority / explicitly not runnable
+### B4-5 (NEW, and it should probably be run before B3) — closed-form projection on the decoded predicted clean structure
+
+**Why this arrived late and matters.** Two 2026 papers argue that the cheap,
+gradient-free alternative to our guidance dominates it: *Inference-Time
+Projection* (<https://arxiv.org/abs/2610.07037>) applies closed-form
+projections to x̂₀ for van der Waals declash and distance geometry, stating
+projections need *"no network evaluations, gradients, or importance
+sampling"*, and **AtomSteer** (<https://arxiv.org/abs/2610.38517>) does
+bounded damped correction of the **endpoint prediction** under a weighted
+residual plus a proximity penalty, `min_z ½‖r(z)‖²_W + (λ/2)d(z,x)²`,
+training-free, with intramolecular steric-clash and geometry constraints.
+
+**Why it is the single most implementable arm in this document.** It needs no
+autograd through the 130M-parameter decoder: decode the predicted clean
+latent, resolve clashes in *coordinate* space by projection, re-encode or
+simply carry the corrected structure forward. Cost is one forward decode per
+intervention step plus a closed-form solve — strictly cheaper than B3, which
+needs the backward pass as well.
+
+**The one implementation subtlety, and it is ours to solve.** Projection gives
+corrected *coordinates*; the trajectory state is `(z, CA)`. Either apply the
+correction to CA only (the decoder passes CA through exactly — `laprot.steering`
+documents this to 1.2e-6 Å, so CA corrections are exact by construction), or
+re-encode the corrected all-atom structure with AE1's encoder to get a
+corrected `z`. The second is the honest version and costs one encoder pass.
+
+**If this arm matches or beats B3, B3 is finished** — and the literature
+predicts it will. Budget: ~1.5x a plain sampling arm, so ~75 min plus encoder
+passes. I rank it above B4-4 and would run it before committing compute to B3.
+
+### B4-6 — Particle Guidance, the one diversity method nobody has applied to protein structure generation
+
+Corso, Xu, de Bortoli, Barzilay & Jaakkola, ICLR 2024,
+<https://arxiv.org/abs/2310.13102>: a joint potential over simultaneously
+sampled particles that enforces diversity, validated on images and molecular
+conformers and — verified — **never applied to protein structure generation**.
+
+It fits our problem statement better than a physical objective does, because
+our problem *is* mode coverage. It is also trivially cheap here: the repulsion
+is computed between latents, so it needs **no decoder and no decoder
+gradient** — one pairwise term over the `nsamples` batch inside the existing
+hook. Known failure mode: too much repulsion destabilises sampling.
+
+Listed as a baseline because it is the fair comparator for "did we improve
+coverage"; but note honestly that it is also an unoccupied slot, and a more
+defensible method contribution than arm B3 is.
+
+### B4-7 — low priority / explicitly not runnable
 
 | candidate | verdict | reason |
 |---|---|---|
@@ -538,19 +817,30 @@ saved ourselves the whole method. I would run this before B3.
 | Rosetta FastRelax / PyRosetta | **not runnable** | no binary, no licence, no arm64 wheel in `.venv`. Agent 5 should confirm rather than assume. |
 | DiffPack / AttnPacker / FlowPacker | **high risk, low priority** | weights are small but they need `torch_scatter` / `torch_geometric`, which are absent — `vendor/shims/torch_scatter.py` is a stub, not the real package, and building these on arm64 without CUDA is a known time sink. FASPR covers the same ground at 0.1 s/structure. |
 | Our greedy chi1 repacker `scripts/baseline_repack.py` | **reference only** | already known to destroy 42% of H-bonds and 37% of salt bridges (PROTOCOL §4). Keep it in the table as the weak floor, never as "the baseline". |
+| Diffeomorphic Optimization <https://arxiv.org/abs/2607.00947> | **not runnable** | adjoint backprop through a 400-step ODE on a 2.7 GB model, CPU-only. Cite it — it is the strongest published argument against our method family — but do not attempt it. |
+| Retraining La-Proteina on consistency-distilled synthetic data <https://arxiv.org/abs/2512.01976> | **not runnable** | Reidenbach, Cao, Zhang, Didi, Geffner, … Kreis retrain La-Proteina from scratch and report **+54% structural diversity and +27% co-designability**. This is the "why not just retrain" answer, published by our model's own authors, and we cannot run it. It must be acknowledged in the paper as the stronger intervention we could not test. |
+| FK steering with PyRosetta packing in the loop <https://arxiv.org/abs/2511.09216> | **partially runnable** | the published protein FK arm runs ProteinMPNN then **PyRosetta pack+relax** then scores interface ΔG per guidance step. No PyRosetta here, so substitute FASPR + our own H-bond/clash terms, and say that the substitution weakens the comparison. |
 
 ### Ranked summary
 
-1. **B4-1 ProteinMPNN redesign + AA bias** — minutes, no lock, already
-   half-implemented, and the most likely to Pareto-dominate arm B3.
-2. **B4-2 compute-matched best-of-N** — 2.5–6 h/arm, needs a verifier decision;
-   the baseline a reviewer demands, and the one the theory says should win.
+1. **B4-1 ProteinMPNN redesign** (plain first, AA-bias second) — minutes, no
+   lock, already half-implemented, and the most likely to Pareto-dominate arm
+   B3. Note the Goverde caveat: the *bias* sub-arm may be weak; the *plain
+   redesign* sub-arm is the real competitor.
+2. **B4-5 closed-form projection on the decoded predicted clean structure** —
+   ~75 min/arm, no decoder gradients, and the published claim is that it
+   dominates potential-based steering on both validity and cost. **Run this
+   before spending compute on B3.**
 3. **B4-3 FK/SMC steering on the identical objective** — 3–4 h/arm, implementable
    in the existing hook; the only baseline that isolates what the *gradient*
    buys. Without it arm B3 has no claim at all.
-4. **B4-4 Temporal Score Rescaling** (plus the free t ∈ [0.65, 0.80] windowed-noise
+4. **B4-2 compute-matched best-of-N** — 2.5–6 h/arm, needs a verifier decision;
+   the baseline a reviewer demands, and the one the theory says should win.
+5. **B4-4 Temporal Score Rescaling** (plus the free t ∈ [0.65, 0.80] windowed-noise
    variant) — makes "tuned noise" an honest baseline.
-5. Everything in B4-5 — cite, do not run.
+6. **B4-6 Particle Guidance** — cheap, latent-only, and the fair comparator for
+   a mode-coverage claim.
+7. Everything in B4-7 — cite, do not run.
 
 ---
 
@@ -571,6 +861,16 @@ metrics):
 - Both require embeddings we do not have installed, so neither is free. I am
   not proposing we add them; I am recording that their absence is a known
   reviewer objection.
+
+**Metric-integrity warning, and it touches our reference numbers.** A 2026
+paper withheld its diversity and novelty figures because of *"a bug recently
+identified in the `alntmscore` output of FoldSeek versions prior to v10
+(release 10-941cd33), which renders many previously reported TM-based metrics
+incorrect"* (arXiv:2604.21809; snippet-level, verify against Foldseek release
+notes). La-Proteina's own Appendix J.1 is titled "Novelty Results with Newer
+Foldseek Version", so its authors hit this too. **Any TM-based diversity or
+novelty number we quote from a pre-v10 paper is suspect**, and if we compute
+one ourselves we must record the Foldseek version.
 
 ---
 
@@ -614,6 +914,51 @@ Primary, read directly (abstract page or body as noted):
 - RosettaSearch, ICML 2026 — <https://arxiv.org/abs/2604.17175>
 - ProteoCraft — <https://arxiv.org/abs/2611.03963>
 - TTS-Design, IJCAI 2026 — <https://www.ijcai.org/proceedings/2026/0616.pdf>
+
+Protein-specific guidance, latent-decoder and surface/patch literature added
+after a second, adversarial sweep (bodies read where quoted):
+
+- Si et al., *GOLD: Geometric Optimized Latent Diffusion for Structure-Aware RNA Inverse Folding*, NeurIPS 2026 Spotlight — <https://arxiv.org/abs/2610.22992>, <https://github.com/darkflash03/GOLD>
+- *ProtScape* — <https://arxiv.org/abs/2410.20317> (App. B.1.2)
+- Yim et al., *Hierarchical protein backbone generation with latent and structure diffusion*, ICLR 2025 GEM workshop — <https://arxiv.org/abs/2504.09374> (Eq. 5)
+- Li & Kortemme, *ProteinZen*, MLSB @ NeurIPS 2024 (§2.4 passthrough losses; §3 clash-loss-on-decoder-outputs remark)
+- Winkler, Leaver-Fay, Kleinhenz, Kessel, *Diffeomorphic Optimization* — <https://arxiv.org/abs/2607.00947>
+- Qurat-ul-ain, Teh, Deane, Cagiada, *Inference-Time Projection for Physically Valid Biomolecular Diffusion Models* — <https://arxiv.org/abs/2610.07037>
+- Cai et al., *AtomSteer* — <https://arxiv.org/abs/2610.38517>
+- Leaver-Fay, Didi, … Kuhlman, Baker, DiMaio, *tmol* — <https://arxiv.org/abs/2611.21857>
+- Lai et al., *Improving protein-ligand complex generation with force field guidance*, *J. Cheminformatics* 18(1), 2026 — <https://doi.org/10.1186/s13321-026-01198-2>, code `MolecularAI/TorchMMFF94`
+- Berlaga, Jones, Ferguson, *FlowBack-Adjoint* — <https://arxiv.org/abs/2508.03619> (inference-time hand-coded LJ + harmonic terms with CHARMM27 parameters)
+- *DiffPIE* — <https://doi.org/10.1101/2025.04.27.650875>
+- Ingraham et al., *Chroma*, *Nature* 623:1070–1078 (2023) — <https://doi.org/10.1038/s41586-023-06728-8>; its `Conditioner` API backpropagates the total energy to obtain forces, i.e. arbitrary differentiable energy conditioners at inference
+- Watson et al., *RFdiffusion*, *Nature* 620:1089–1100 (2023) — <https://doi.org/10.1038/s41586-023-06415-8> (potentials verified from `rfdiffusion/potentials/potentials.py`, `potentials/manager.py`, `inference/utils.py`)
+- *RFdiffusion3* — <https://doi.org/10.1101/2025.09.18.676967> (atom-wise RASA conditioning + CFG)
+- Lisanza, Gershon, … Baker, *ProteinGenerator*, *Nat. Biotechnol.* 2024 — <https://doi.org/10.1038/s41587-024-02395-w>
+- Reidenbach, Cao, Zhang, Didi, Geffner, … Kreis, *Consistent Synthetic Sequences Unlock Structural Diversity in Fully Atomistic De Novo Protein Design* — <https://arxiv.org/abs/2512.01976>
+- Geffner et al., *Proteina*, ICLR 2025 oral — <https://arxiv.org/abs/2503.00710>
+- Prihoda et al., *Ovo*, *Commun. Biol.* 9:1336 (2026) — <https://doi.org/10.1038/s42003-026-10497-1>
+- Stam & Wood, *DE-STRESS*, *PEDS* 2021 — <https://doi.org/10.1093/protein/gzab029>
+- Jacak, Leaver-Fay & Kuhlman, *Proteins* 80 (2012) — <https://doi.org/10.1002/prot.23241>
+- van Gils et al., *MolPatch / LHP*, *Bioinformatics Advances* 2:vbac002 (2022) — <https://doi.org/10.1093/bioadv/vbac002>
+- Hoerschinger, Waibl et al., *PEP-Patch*, *JCIM* 63:6964–6971 (2023) — <https://doi.org/10.1021/acs.jcim.3c01490>
+- Lijnzaad, Berendsen & Argos, *Proteins* 25:389–397 and 26:192–203 (1996)
+- Ertelt et al., *HyperMPNN* — <https://doi.org/10.1101/2024.11.26.625397>
+- Goverde et al., *Nature* 630 (2024), SolubleMPNN — <https://doi.org/10.1038/s41586-024-07601-y>
+- Jackson, Ollikainen, Covert, Kortemme & Wilke, *PeerJ* 1:e211 (2013)
+- Huang, Boyken & Baker, *Nature* 537:320–327 (2016) — <https://doi.org/10.1038/nature19946>
+- Corso, Xu, de Bortoli, Barzilay & Jaakkola, *Particle Guidance*, ICLR 2024 — <https://arxiv.org/abs/2310.13102>
+- Barnett et al., *Benchmarking Generative AI Protein Models*, *Genomics Proteomics Bioinformatics* 24(2):qzag014 (2026) — <https://doi.org/10.1093/gpbjnl/qzag014>
+- Lu & Huang, *The physical foundation beneath protein generative modeling* — <https://arxiv.org/abs/2609.04465> (a reviewer could cite this as "the idea is articulated here")
+
+Flagged as **unverified or to re-check before citing**: *A-CODE*
+(<https://arxiv.org/abs/2605.03360>), whose claim that La-Proteina "relies on
+latent codes to decode the residue type and thus has an inductive bias towards
+more frequent amino acids" is the only published mechanistic version of our
+diagnosis and was seen only at snippet level; *GPCRLMD*
+(<https://arxiv.org/abs/2602.03902>); *MODS*
+(<https://arxiv.org/abs/2610.28943>); *MoMST* (ICML 2026, PMLR v306
+`yang26du`); and the Foldseek `alntmscore` bug report
+(<https://arxiv.org/abs/2604.21809>). Also: there is **no biomolecular paper
+called "EnergyDiff"** — if that name is in our notes it is wrong.
 
 Generic training-free-guidance literature (the cluster that settles the
 verdict; arXiv pages and, where quoted, the body or appendix):
