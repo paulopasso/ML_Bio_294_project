@@ -97,19 +97,48 @@ acquire() {  # usage: acquire <agent-id>; blocks until a slot is free
   while :; do
     for slot in a b; do
       if mkdir "$LOCKDIR/$slot" 2>/dev/null; then
-        echo "$1 $(date +%s)" > "$LOCKDIR/$slot/owner"; echo "$slot"; return
+        echo "$1 $$ $(date +%s)" > "$LOCKDIR/$slot/owner"; echo "$slot"; return
       fi
-      # break a stale lock older than 60 min
-      if [ -f "$LOCKDIR/$slot/owner" ]; then
-        t=$(awk '{print $2}' "$LOCKDIR/$slot/owner" 2>/dev/null || echo 0)
-        [ $(( $(date +%s) - t )) -gt 3600 ] && rm -rf "$LOCKDIR/$slot"
+      own="$LOCKDIR/$slot/owner"
+      # ORPHAN: directory created but owner never written (crash between the
+      # two steps). The old code only stale-checked `if [ -f owner ]`, so this
+      # blocked mkdir FOREVER.
+      if [ ! -f "$own" ]; then
+        sleep 2
+        [ -f "$own" ] || { rm -rf "$LOCKDIR/$slot"; continue; }
       fi
+      pid=$(awk '{print $2}' "$own" 2>/dev/null)
+      t=$(awk '{print $3}' "$own" 2>/dev/null || echo 0)
+      # PRIMARY test is LIVENESS, not age. A process killed by pkill, SIGKILL
+      # or the OOM killer never runs its release, and waiting 60 min for a
+      # corpse stalls everyone -- especially now that Agent 2 is the only
+      # ESMFold executor, so one stuck slot blocks the critical path.
+      if [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then
+        rm -rf "$LOCKDIR/$slot"; continue
+      fi
+      # fallback, for an owner that is alive but wedged
+      [ $(( $(date +%s) - ${t:-0} )) -gt 3600 ] && rm -rf "$LOCKDIR/$slot"
     done
     sleep 20
   done
 }
 release() { rm -rf "$LOCKDIR/$1"; }
+
+# ALWAYS install this trap, or a killed run holds its slot:
+#   SLOT=$(acquire agent3); trap 'release "$SLOT"' EXIT INT TERM
+# `kill -9` cannot be trapped -- the PID liveness check above is what covers
+# that case, which is exactly how the 8.5-minute stall below happened.
 ```
+
+**AMENDMENT 7 — the lock had two bugs, both mine.** Agent 2 lost ~8.5 min
+blocked on a slot held by its own `pkill`-ed smoke test: `pkill` bypasses
+`finally: release()`, and the old 60-minute age rule would not have freed it.
+Worse, that rule was guarded by `if [ -f owner ]`, so a slot directory left
+*without* an owner file blocked `mkdir` permanently. Both are fixed above:
+liveness (`kill -0`) is now the primary test and orphan directories are
+reclaimed. **If you wrote your own lock helper, apply both fixes** — a killed
+process currently costs everyone an hour, and the ESMFold slot is now a single
+point of failure for the whole benchmark.
 
 Hold a slot only while a model is actually running. Analysis, writing and
 reading need no lock. **Report your measured wall-clock per sample** — runtime
