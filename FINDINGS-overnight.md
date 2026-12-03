@@ -77,6 +77,18 @@ with twelve adversary families. The protection turned out wildly unequal:
 > **U4 is the diversity clause — the one the entire scientific claim rests on —
 > and it is the clause that protects against nothing.**
 
+**The criterion as a whole does work — but not because of the clause we care
+about.** We refolded all 40 adversary sequences rather than inheriting their
+parents' scores: **0 of 40 pass the joint criterion.** An exact permutation of
+a real sequence folds at scTM_indexed **0.189** with pLDDT **39.0**. The
+folding gate alone excludes 39 of 40.
+
+So U4 and U5 are **conditional filters resting on a measured folding gate**,
+which is what they needed — a permuted sequence passes U4 **and** U5 on their
+own **81.7%** of the time. *(The earlier figures for these arms had credited
+them with their parents' designability and were wrong by 86.7 percentage
+points. The circularity is closed by measurement, not by argument.)*
+
 This is not an isolated defect. It is the general shape of the night:
 
 - A **random permutation** of a sequence beats **the very protein it was made
