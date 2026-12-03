@@ -1,146 +1,143 @@
 # Overnight findings — La-Proteina's quality–diversity trade-off on surface chemistry
 
-**For Abdullah and Prof.** Draft of 2026-12-03, ~01:20 PST. Numbers below are
-committed and reproducible; items still running are marked **[open]** at the end.
-Full decision log: `OVERNIGHT-PROTOCOL.md`, amendments 21–33.
+**For Abdullah and Prof.** Draft of 2026-12-03, ~01:30 PST. Everything below is
+committed and reproducible. Items still running are marked **[open]**.
+Full decision log: `OVERNIGHT-PROTOCOL.md`, amendments 21–35.
 
 ---
 
-## 1. The result in one line
+## 1. The result
 
-> **Raising La-Proteina's latent-noise knob buys real, physically-measurable
-> surface hydrophobicity at a cost of ~33 points of usable yield. ProteinMPNN
-> redesign buys the yield back and destroys the chemistry. The two do not
-> compose.**
+> **Raising La-Proteina's latent-noise knob buys real surface hydrophobicity at
+> a cost of ~33 points of usable yield. ProteinMPNN redesign recovers the yield
+> and has chemistry of its own — but applied to a high-noise parent it
+> *subtracts* more than it adds. The two interventions are sub-additive.**
 
-| arm | usable (fold gates) | scTM | surface chemistry vs default |
-|---|---|---|---|
-| **B0** default La-Proteina | 86.7% | 0.933 | baseline |
-| **B1** latent noise η_z = 1.0 | **53.3%** | 0.791 | **+2.25 HYD6 patch residues (significant)** |
-| **B4** MPNN redesign of B0 | 96.7% | 0.964 | gain absent |
-| **combination** B1 + MPNN | 98.3% | 0.967 | **gain retracted — it was alanine** |
+The arithmetic *is* the claim (weighted exposed hydrophobicity per residue,
+paired against default, all significant):
 
-Three agents measured the three halves independently: the paired interaction is
-the *mechanism*, the refolding column is the *cost*, the weighted chemistry is
-the *benefit*.
+| | gain over default |
+|---|---|
+| knob alone (B1) | **+0.0497** |
+| redesign alone (B4) | **+0.0201** |
+| **both together** | **+0.0367** ← *less than the knob alone, and less than the sum* |
+
+Ordering **B1 > combination > B4 > B0**, every pairwise gap significant. All
+four arms sit *below* natural (0.38 / 0.48 / 0.57 / 0.62 vs natural 0.66–0.80),
+so this is an ordering of **closeness to natural**, not "more is better".
+
+| arm | usable yield | scTM |
+|---|---|---|
+| B0 default | 86.7% | 0.933 |
+| **B1 latent noise η_z = 1.0** | **53.3%** | 0.791 |
+| B4 MPNN redesign of B0 | 96.7% | 0.964 |
+| combination | 98.3% | 0.967 |
 
 ---
 
-## 2. What we set out to do, and what actually happened
+## 2. The finding we did not go looking for
 
-The plan was **selective sequence repair**: preserve the unusual chemical
-environments high-noise sampling creates, repair the rest. Overnight this went
-through three complete reversals, each forced by measurement:
+We built a five-clause "usable design" criterion, froze it, then attacked it
+with twelve adversary families. The protection turned out wildly unequal:
 
-1. **Premise looked false.** Full redesign *improved* the chemistry → the
-   combination became the headline (20/30 usable vs the baseline's 14/30).
-2. **The headline collapsed.** Three independent audits killed it (§4).
-3. **The premise turned out true after all**, but only on high-noise parents
-   and only once alanine left the metric — which is why selective repair is now
-   running as the one remaining way the two effects could compose. **[open]**
+| clause | what it rejects |
+|---|---|
+| **U1** folding | decompaction — entirely and alone (now proved analytically) |
+| **U3** geometry | the sequence attacks, via clash |
+| **U5** aggregation | the aggregation attacks — and nothing else does |
+| **U4 diversity** | **nothing. Passed by every single adversary.** |
+
+> **U4 is the diversity clause — the one the entire scientific claim rests on —
+> and it is the clause that protects against nothing.**
+
+This is not an isolated defect. It is the general shape of the night:
+
+- A **random permutation** of a sequence beats our best method *and* beats
+  deposited crystals on every exposed-hydrophobicity statistic — **including
+  the weighted ones**. It then **folds at scTM 0.188** (vs its parent's 0.932).
+  So the chemistry axis **ranks noise above nature when read alone**, and is
+  only meaningful *conditioned on folding*. Measured, not argued.
+- Our own first headline (a 93.7% gap-closure) was **alanine padding**. Under a
+  **standard** negative-alanine bias — which is routine practice with
+  ProteinMPNN, so our unbiased run was the unusual choice — the entire
+  advantage disappears (−2.967 and −4.000, both excluding zero).
+- Across **28 sensitivity variants the combination-vs-baseline sign flips in
+  10**, every flip driven by the choice of hydrophobic alphabet.
+- Generated backbones fail geometry calibrated on 180 **natural** structures
+  50–60% of the time, almost entirely on clash. Invisible to every published
+  gate, because **nobody calibrates gates on natural structures**.
 
 ---
 
 ## 3. What we can defend
 
-**(a) The latent-noise knob is a real, unexplored axis.** Every shipped
-La-Proteina config pins η_z = 0.1 and sweeps the *backbone* noise instead;
-Table 1 never varies η_z. Raising it closes **87% of the weighted deficit to
-natural** on surface hydrophobicity, with **flat radius of gyration**
-(2.122 → 2.090) — so this is genuine surface chemistry, **not** the protein
-merely unfolding. All amount-metrics significant:
+**The latent-noise axis is real and unexplored.** Every shipped La-Proteina
+config pins η_z = 0.1 and sweeps *backbone* noise instead. Raising it buys
+surface chemistry at **flat radius of gyration** (2.122 → 2.090) — genuine
+chemistry, not the protein unfolding. The gain **holds among proteins that
+actually fold** (+0.0497 → +0.0473 under conditioning), so it is not an average
+dragged up by junk.
 
-| B1 − B0 | difference | 95% CI |
-|---|---|---|
-| HYD6 patch | +1.633 | [+0.600, +2.700] |
-| weighted patch (Phe-equivalents) | +2.422 | [+1.195, +3.691] |
-| weighted enrichment | +0.240 | [+0.189, +0.291] |
+**The mechanism for sub-additivity is measured.** On *identical* backbones,
+redesign **adds** strict-set patch on default parents (+0.700, p = 0.0047) and
+**removes** it on high-noise parents (−1.100, p = 0.0048) — non-overlapping
+CIs. It rewrites 61–66% of residues, overwriting what the noise created.
 
-This survives the hard test. Restricted to proteins that **actually fold**, the
-amount-metrics are **unchanged** — weighted enrichment +0.240 → +0.223,
-weighted exposed/residue +0.0497 → +0.0473 — so **the gain among proteins that
-fold is the same size as the gain overall, and is therefore not an artifact of
-unfoldable junk.** (Caveat: conditioning on folding is selection on an outcome,
-so this is a robustness check, not a randomised contrast. The *contiguity*
-metrics do grow under conditioning, but contiguity is the fragile family the
-alanine artifact inflated, and growth under outcome-based selection is simply
-what selection does — it is not quoted as an effect size.)
-
-**(b) Why the two don't compose — measured, not assumed.** On *identical*
-backbones, redesign **adds** strict-set patch on default parents
-(**+0.700, p = 0.0047**) and **removes** it on high-noise parents
-(**−1.100, p = 0.0048**) — non-overlapping CIs. It rewrites 61–66% of residues,
-overwriting the very placements the noise created. The two are competing for
-the same degrees of freedom.
-
-**(c) Sequence, not backbone, is the binding constraint on yield** — redesign
-multiplies usable yield ~10× over La-Proteina's own sequence. *(Not novel: the
-gap sits in La-Proteina's own Table 1, co-designability 68.4 vs MPNN-8
-designability 93.8, uncommented.)*
+**On the alanine-free metric, the knob with no redesign at all is the closest
+arm to natural surface chemistry** (|dev| 0.883 vs B4's 1.650), and every
+redesign moves away from it. *(Direction established; magnitude not — the
+natural reference is right-skewed enough that under its median B4 is closest.)*
 
 ---
 
-## 4. What we retracted, and why it is the most useful part
+## 4. What is probably publishable
 
-Our own primary diversity metric was **gameable**, and we proved it against
-ourselves:
+**Not the method.** Genie (ICML 2023) already selects its noise scale by a
+harmonic mean of designability and diversity, using the same symbol η; and
+La-Proteina's own authors have retrained on MPNN-distilled sequences to remove
+the need for redesign.
 
-- **A random permutation of the sequence beats our best method *and* beats
-  deposited crystals** on patch size (16.42 vs 10.37 vs 11.10).
-- **The threshold is cleared by chance 95% of the time**, and every real arm —
-  crystals included — passes it *less often than chance*.
-- **The ranking flips on the choice of hydrophobic alphabet.** Our apparent
-  +3.53 gain was **alanine padding**: 35.7% ALA in the patch against nature's
-  22.8%, at the lowest per-residue hydrophobicity of any arm. Patch *count*
-  rose; hydrophobic *mass* did not.
-- **No weighting scheme rescues it** — a permuted sequence genuinely has more
-  exposed hydrophobicity, correctly weighted, *because it does not fold*.
-
-**Conclusion with teeth: exposed hydrophobic surface is not a quality metric in
-any formulation. It is only meaningful conditioned on folding.** Our joint
-criterion survives only because the folding gate does the work — and of the two
-folding gates, scTM is load-bearing while pLDDT is itself composition-gameable.
-
-**Generated backbones also fail geometry calibrated on 180 natural structures
-50–60% of the time**, binding almost entirely on steric clash (2.2× the natural
-ceiling). This is invisible to every gate in the literature because **nobody
-calibrates gates on natural structures.**
-
----
-
-## 5. The likely contribution
-
-Not the method — that is published. Genie (ICML 2023) already selects its noise
-scale by a harmonic mean of designability and diversity, using the same symbol
-η; and La-Proteina's own authors have retrained on MPNN-distilled sequences to
-remove the need for redesign.
-
-What survives is **the axis and the evaluation**. Across **18 surface-chemistry
-terms × 10 papers**, aggregation propensity, SAP, Kyte–Doolittle, solvation and
+**The axis and the evaluation.** Across **18 surface-chemistry terms × 10
+papers**, SAP, aggregation propensity, Kyte–Doolittle, solvation and
 hydrophobicity appear **zero times**. Genie's F1 cannot separate our two
 redesigned arms *at all*, because its diversity term is structural and blind to
-surface chemistry. We have a frozen joint metric that survives seven adversary
-families that defeat four published alternatives (hypervolume, Genie-F1,
-novelty search, compute-normalised yield) **and our own criterion**.
+surface chemistry.
+
+Proposed framing — deliberately not "we propose a new score":
+
+> *Evaluation of all-atom generative protein models has no measure of surface
+> chemistry. Every candidate we could construct or find is gameable in a
+> specific, identified way. Here is the conjunction that survives twelve
+> adversaries — together with the demonstration that its diversity clause, the
+> one the science rests on, protects against nothing.*
 
 ---
 
-## 6. Limitations we state rather than wait to be asked
+## 5. Limitations, stated rather than waited for
 
-- **n = 30 is underpowered.** The combination-vs-baseline null is
-  0.000 [−0.233, +0.233], power 0.25. Settling it needs **n ≈ 90–113/arm** —
-  more samples, not more metrics. Scale-up in progress. **[open]**
-- Our patch threshold and aggregation range are **chosen, not derived**; SAP
-  was defined from full-antibody MD, not static structures.
-- Single length (L = 128), single model, CPU-only; no retraining possible.
-- If NVIDIA's retrained checkpoint is released, our comparison must be re-run
-  against it — it is not currently public.
+- **Underpowered.** The combination-vs-baseline null is 0.000 [−0.233, +0.233],
+  power 0.25. Needs **n ≈ 90–113/arm**. Scale-up blocked on generation. **[open]**
+- Our patch threshold and SAP range are **chosen, not derived**. **SAP is
+  defined from full-antibody MD, not single static structures — our numbers
+  must not be quoted as Chennamsetty-validated.**
+- The diversity term remains **alphabet-dependent**; we deliberately did *not*
+  patch this post hoc. Weighting is *not* a fix — permuted crystals beat real
+  crystals even weighted.
+- Single length (L = 128), single model, CPU-only, no retraining possible.
 
 ---
+
+## 6. Honest process note
+
+The project reversed **four times** overnight, each time on measurement, and
+every reversal was forced by an agent auditing a result it would have preferred
+to keep — including three self-retractions by the auditor and two by me. The
+one recurring error was trusting a *report* over an *artifact*: a log line, a
+filename, a metric that moved. **"The script printed success" is not evidence
+the script did the thing** — and neither is "the metric went up".
 
 ## 7. Still running **[open]**
 
-Patch survival through folding · scale-up to n = 113 · negative-alanine-bias
-redesign (decides whether the retraction is final) · MPNN temperature sweep
-(tests whether *their* knob substitutes for ours) · selective repair pilot ·
-adversary nulls refolded rather than inherited.
+Patch survival through folding · scale-up to n ≈ 113 · MPNN temperature sweep
+(does *their* knob substitute for ours?) · selective repair against a corrected,
+non-vacuous target · remaining adversary refolds.
