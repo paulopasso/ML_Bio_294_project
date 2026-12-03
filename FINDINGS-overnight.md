@@ -220,7 +220,7 @@ random permutation closes **197%** of the same gap. It is a magnitude reading
 of an axis we have just argued is not a magnitude. **The claim to quote is the
 CI one: B1 is not distinguishable from crystals; B0 is.**
 
-## 2b. One method DID work — selective repair **[folding not yet measured]**
+## 2b. Selective repair — it folds, and that is all we can say
 
 Protect the strict-set hydrophobic positions on a high-noise backbone, redesign
 everything else with ProteinMPNN.
@@ -268,9 +268,33 @@ protecting the real hydrophobics lets a *redesigned* sequence hold near-natural
 chemistry **while folding** — which is exactly what the queued refolds measure,
 and nothing else can.
 
-**And scTM is still unmeasured** — the refolds are queued, and chemistry on the
-intended backbone is not evidence that it survives folding. That measurement is
-the method's last chance, and nothing else can stand in for it.
+**Folding is now measured, and it supports only the weak claim.** `rep_hyd6`
+refolds at scTM_indexed **0.9684**, **10/10 usable** — but **full redesign is
+also 10/10 on the identical ten backbones** (0.9768). With **88.3% of the
+sequence written by ProteinMPNN**, the yield is **inherited from the high-yield
+generator, not earned by the protection**.
+
+> **The right control for this arm's yield is full redesign — which it ties —
+> not the knob, which it was never competing against on that axis.**
+
+So what is earned is **non-inferiority: protection is free.** Paired difference
+from unprotected redesign −0.0054 [−0.0186, +0.0049]. All three of the agent's
+pre-registered predictions pass, and that is the whole of it.
+
+**We briefly had a Pareto reading and withdrew it before publishing.** Against
+the knob it looked like "the same chemistry at twice the yield" (Fisher p =
+0.003). It dissolves three ways: the arm ran **only on seed 0, which is the
+knob's best seed**; the arms **share backbones**, so the unpaired test inflates
+significance ~40× and the paired exact test gives **p = 0.125**; and the
+chemistry interval admits up to **41% of the entire baseline-to-natural range**,
+making "matches" a **non-detection, not an equivalence**. We authorised 20
+refolds to settle it and **withdrew them unspent** once the comparator was shown
+to be the wrong arm — no sample size fixes a category error.
+
+**The one question still open is chemical, and refolding cannot reach it**
+(equivalence within ±0.5 Å²/res would need ~162 per arm). It rests entirely on
+whether the protected residues are still where we think they are *after*
+folding — a 0.9684 scTM gives no protection against that. **[open]**
 
 Its real cost is aggregation: SAP_max +0.175 [+0.149, +0.200] — restoring the
 parent's surface hydrophobics restores the parent's aggregation propensity.
