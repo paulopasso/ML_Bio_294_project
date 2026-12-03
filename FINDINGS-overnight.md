@@ -90,6 +90,8 @@ maximum. That is also what separates the two problems we had conflated:
 alanine inflation was a genuine metrology defect and area weighting fixes it;
 null-beats-parent was never an artifact at all.
 
+**`figures/fig5_suppression.png` is the one figure to look at first.**
+
 Once the alphabet is removed, the method contrast stops flipping — the 10-of-28
 sign instability **was the alphabet, not the comparison**. The ordering that
 survives is the same one three independent routes give:
@@ -97,6 +99,12 @@ survives is the same one three independent routes give:
 ```
 B0 0.341  <  B4 0.494  <  combination 0.637  <  B1 (knob alone) 0.805  <  crystal 0.866
 ```
+
+**B1 closes 88% of the gap from default La-Proteina to deposited crystals**
+(0.525 -> 0.061) — and it does so with **no redesign at all**, using LD1's own
+sequence. That figure agrees to within a point with the two other routes we
+measured (weighted enrichment, natural HYD6), which were computed on different
+statistics by different people.
 
 ## 3. What we can defend
 

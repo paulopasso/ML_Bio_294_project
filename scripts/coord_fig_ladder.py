@@ -66,13 +66,17 @@ def main():
     ax.text((cr + null) / 2, 3.74, "past natural = toward nonsense",
             ha="center", fontsize=8.6, color="#b2182b", style="italic")
 
-    ax.text(cr - .010, -0.52, "deposited\ncrystals\n0.866", ha="right",
-            fontsize=8.6, color="#542788", fontweight="bold")
-    ax.text(af + .010, -0.52, "AFDB\n1.194", ha="left", fontsize=8.6,
-            color="#542788", fontweight="bold")
-    ax.text(null + .010, -0.52, "random\npermutation\n1.378", ha="left",
-            fontsize=8.6, color="#b2182b", fontweight="bold")
-    ax.text((cr + af) / 2, 0.32, "NATURAL", ha="center", fontsize=9.4,
+    # Reference labels go on ONE low line: crystal (0.866) sits only 0.06
+    # from B1 (0.805), so a multi-line label at its own x collides with B1's
+    # value no matter how it is anchored.
+    for x, txt, col, ha in ((cr, "deposited crystals  0.866", "#542788", "right"),
+                            (af, "AFDB  1.194", "#542788", "left"),
+                            (null, "random permutation  1.378", "#b2182b", "left")):
+        ax.text(x + (.012 if ha == "left" else -.012), -1.28, txt, ha=ha,
+                fontsize=8.7, color=col, fontweight="bold")
+        ax.plot([x, x], [-1.12, -0.72], color=col, lw=1.0, alpha=.55,
+                clip_on=False)
+    ax.text((cr + af) / 2, 1.30, "NATURAL", ha="center", fontsize=9.4,
             color="#542788", fontweight="bold", alpha=.75)
     # Honest caveat: the two natural populations STRADDLE some nulls. AFDB
     # (1.194, predicted structures) sits close to the random baseline and
@@ -88,8 +92,8 @@ def main():
             style="italic")
 
     ax.set_yticks([])
-    ax.set_ylim(-1.05, 4.15)
-    ax.set_xlim(min(d[d.arm == "b0"][M].mean(), cr) - .09, null + .09)
+    ax.set_ylim(-1.55, 4.15)
+    ax.set_xlim(min(d[d.arm == "b0"][M].mean(), cr) - .09, null + .33)
     ax.set_xlabel("exposed hydrophobic clustering  —  "
                   "$\\mathrm{SAP}_{\\mathrm{atom}}$ max "
                   "(atom-level, SASA-weighted, alphabet-free)")
