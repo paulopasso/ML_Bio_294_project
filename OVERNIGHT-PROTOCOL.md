@@ -3774,3 +3774,86 @@ seed level must be shown.**
 Agent 2 reconciled the parquet (**381 rows, no duplicates**) and reproduced my
 table exactly — 92.0% CP [84.8, 96.5], 53.0% CP [42.8, 63.1], Fisher
 **4.490e-10**, and **all ten per-seed pairs match.** **Published numbers stand.**
+
+---
+
+# AMENDMENT 60 (coordinator) — THE CHEMISTRY GAIN SURVIVES CONDITIONING. THE THESIS HOLDS.
+
+## 60a. Anchored, on folded structures, usable-only, at full n
+
+Anchor 28.013 Å²/res from 269 crystals at L=128; arm and anchor bootstrapped
+jointly.
+
+| arm | n | per-res apolar | deviation from natural |
+|---|---|---|---|
+| `B0_default` | 83 | 23.880 | **−4.127 [−5.026, −3.271] BELOW** |
+| `highnoise_global_1.0` | 53 | 27.319 | **−0.680 [−1.611, +0.219] INDISTINGUISHABLE** |
+
+> **Among proteins that actually fold, η_z=1.0 reaches surface apolar exposure
+> indistinguishable from length-matched natural proteins, while default
+> La-Proteina stays significantly below.**
+
+## 60b. The direct contrast, where the anchor cancels exactly
+
+| population | per-protein | paired seed cluster |
+|---|---|---|
+| all refolded | +6.680 [+5.333, +8.094] SIG | +6.554 [+4.749, +8.647] SIG |
+| **usable only** | **+3.431 [+2.624, +4.221] SIG** | **+3.457 [+2.473, +4.481] SIG** |
+| each arm's top 53% | +4.082 [+3.277, +4.863] SIG | +4.127 [+3.184, +5.140] SIG |
+| **quality-matched, 24 pairs** | **+2.899 [+1.593, +4.200] SIG** | stable +3.61→+2.70, calipers 0.1–2.0 |
+
+> **Conditioning HALVES the raw gap (+6.68 → +3.43) — the exoneration showing
+> up exactly where it should. Half artifact, half real. It does not vanish at
+> any level of conditioning.**
+
+**Quality-matched pairs balanced at scTM 0.968/0.966, pLDDT 83.7/83.4.** The
+gain shrinks monotonically as quality is equalised (6.68 → 4.08 → 3.43 → 2.90),
+so **part is quality-linked — within B0, better-folded proteins carry LESS
+exposed apolar area** — but it survives throughout.
+
+## 60c. IT PASSES THE NULL TEST — the first positive claim in this project that does
+
+Against **crystal** (not AFDB, which sits between crystal and null), B1 closes
+**50–83%** of the B0-to-natural gap on five metrics and lands on natural on the
+sixth (overshoot **5%** of the natural-null gap). **Nothing overshoots toward
+the permuted null.** U5 usable-only: **B1 53/53, B0 44/83.**
+
+**Not one metric:** SIG with **9/9 positive seeds** on `hpatch_sc_frac`,
+`wsurf_ratio`, `wexp_per_res`, `sap_max`; **8/9** on `largest_patch_h6`.
+
+## 60d. Per-seed — and the noise ratio does NOT transfer
+
+Usable-only B1−B0 by seed: **+3.237, +4.750, +5.350, —, +3.782, +2.838,
++1.480, +3.206, +3.900, +2.383. 9/9 positive in all three populations.**
+
+**sd of the per-seed difference is 1.179 against an effect of 3.436.**
+
+> **Seed noise was 2–3× the effect for the INFLATION; it is ONE THIRD of this
+> effect.** Different quantities. **Agent 5 caught itself carrying the ratio
+> across without checking** — the amendment-58 lesson correctly *not*
+> over-generalised.
+
+## 60e. `rep_hyd6` survival re-checked at n=30 — holds, with a qualification
+
+Still-exposed **0.873 [0.840, 0.904]** (seed 0 was 0.862); distance correlation
+**0.923 [0.858, 0.974]** (0.967); Jaccard 0.883 (0.900). Per-seed sd of
+still-exposed **0.010**.
+
+> **No fifth instance of the seed error — and it was found by ANTICIPATING it
+> rather than by being caught out.**
+
+**Qualification:** geometric fidelity declines across seeds (ρ 0.967/0.913/
+0.889; median |Δd| 0.38/0.58/0.81 Å) tracking pLDDT at protected positions
+(84.3/83.1/75.0). **Seed 0 was the most confident of the three, so the
+originals were the optimistic end of a narrow range, not its middle.**
+
+## 60f. Two self-caught bugs, both from reading output rather than intent
+
+1. Common support as the overlap of two min–max ranges **collapsed to 3
+   proteins.**
+2. The admissibility check **inferred** the null's direction from a value that
+   is NaN for `apolar_pr`, silently took the wrong branch, and **reported the
+   strongest metric as inadmissible.** Direction is now **asserted, not
+   inferred.**
+3. `a5_survival.py` wrote the shared parquet **without merging** — the same
+   shape as the bug that cost Agent 2 an arm. Fixed; all four arms intact.
