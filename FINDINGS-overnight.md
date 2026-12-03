@@ -24,9 +24,14 @@ ordering.** That is the result we have most confidence in:
 | `hpatch_sc_frac` (parameter-free) | 0.361 | 0.405 | 0.431 | **0.445** | 0.437 |
 | apolar area per residue (Å²) | 23.02 | 25.32 | 26.61 | **27.20** | 27.04 |
 | `wsurf_ratio` (weighted) | 0.384 | 0.481 | 0.572 | **0.624** | 0.720 |
-| HYD6 patch (strict set) | — | — | — | **closest** | 5.85 |
 
-**The knob alone reaches the natural value on three of the five, and its
+A fifth route — the strict-set HYD6 patch against a natural reference of 5.85
+— gives the same *direction* (knob alone closest at |dev| 0.883, every redesign
+further away), but we report it as direction only: that reference is
+right-skewed enough that under its median the ranking changes, so its magnitude
+is not established.
+
+**The knob alone reaches the natural value on three of the four tabulated, and its
 confidence interval overlaps the crystals' on the alphabet-free statistic.**
 It does this with **no redesign at all** — using the model's own sequence.
 
