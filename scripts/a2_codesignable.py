@@ -40,8 +40,8 @@ REPO = Path(__file__).resolve().parent.parent
 BANK = "results/correction_samples.npz"
 DESIG = REPO / "results" / "a2_designability.parquet"
 
-SCTM_CUT = 0.8
-PLDDT_CUT = 70.0
+SCTM_CUT = 0.8          # applied to scTM_indexed per frozen U1
+PLDDT_CUT = 70.0        # frozen U2
 KS = range(3, 11)
 
 ARM_KEYS = {
@@ -77,7 +77,8 @@ def build():
     # Idempotent: a previous run writes these back into the designability
     # table, and leaving them in would collide with the merge below.
     des = des.drop(columns=["largest_patch", "surf_ratio", "mean_rsa",
-                            "n_patches_ge3", "codesignable", "confident",
+                            "n_patches_ge3", "codesignable",
+                            "codesignable_rawTM", "confident", "U1", "U2",
                             "ca_sd", "ca_mean", "clash", "rg"],
                    errors="ignore")
     z = np.load(REPO / BANK)
@@ -94,7 +95,9 @@ def build():
     pat = pd.DataFrame(recs)
     df = des.merge(pat, on=["arm", "seed", "index"], how="inner",
                    validate="one_to_one")
-    df["codesignable"] = df.scTM >= SCTM_CUT
+    idx = df.scTM_indexed.where(df.scTM_indexed.notna(), df.scTM)
+    df["codesignable"] = idx >= SCTM_CUT      # frozen U1
+    df["codesignable_rawTM"] = df.scTM >= SCTM_CUT
     df["confident"] = df.plddt_mean >= PLDDT_CUT
     df["bank"] = BANK
     return df
@@ -157,8 +160,8 @@ def main():
     df.to_parquet(REPO / "results" / "a2_codesignable.parquet")
     # also write the join keys back into the designability table for Agent 5
     des = pd.read_parquet(DESIG)
-    for col in ("codesignable", "confident", "largest_patch", "surf_ratio",
-                "mean_rsa", "n_patches_ge3"):
+    for col in ("codesignable", "codesignable_rawTM", "confident", "U1", "U2",
+                "largest_patch", "surf_ratio", "mean_rsa", "n_patches_ge3"):
         des = des.drop(columns=[col], errors="ignore")
     # codesignable/confident are pure threshold flags on columns every arm has,
     # so annotate ALL arms (B4 included). Patch statistics are merged only for
@@ -167,8 +170,17 @@ def main():
     # sequence on LD1's own side-chain coordinates does not satisfy that (see
     # the protocol's note that the decoder atom mask is indexed by predicted
     # identity). Agent 5 owns the repacked/identity-free version for B4.
-    des["codesignable"] = des.scTM >= SCTM_CUT
+    # FROZEN U1 (overnight protocol section 1) is scTM_indexed >= 0.8, NOT raw
+    # TM-align: TM-align can realign repeats and return a high but
+    # residue-wrong score. `codesignable` therefore follows U1. The previous
+    # raw-TM definition is preserved as `codesignable_rawTM` so nothing silently
+    # changes meaning for anyone who already joined on it.
+    idx = des.scTM_indexed.where(des.scTM_indexed.notna(), des.scTM)
+    des["codesignable"] = idx >= SCTM_CUT
+    des["codesignable_rawTM"] = des.scTM >= SCTM_CUT
     des["confident"] = des.plddt_mean >= PLDDT_CUT
+    des["U1"] = des["codesignable"]
+    des["U2"] = des["confident"]
     des = des.merge(
         df[["arm", "seed", "index", "largest_patch", "surf_ratio",
             "mean_rsa", "n_patches_ge3"]],

@@ -213,6 +213,41 @@ def tm_score_indexed(p, q, n_norm=None, iters=20):
     return float(best)
 
 
+def allatom_rmsd(pred_atom37, pred_mask, ref_atom37, ref_mask):
+    """All-atom RMSD over atoms present in BOTH structures, after superposition.
+
+    This is the quantity La-Proteina's **co-designability** uses (arXiv:2507.09466
+    Appendix D.1: all-atom RMSD < 2 A). Our `scRMSD` is CA-only, which is their
+    separate **designability** metric -- a different definition, so the two must
+    not be conflated.
+
+    It is only meaningful when the two structures have the SAME residue
+    identities, because atom37 slot k means a different atom for a different
+    residue. For an arm whose sequence was redesigned there is no "model's own
+    sequence" left, so the comparison is design-backbone vs refold-of-a-
+    replacement-sequence: a different quantity that must carry a different
+    column name.
+
+    Returns (rmsd, n_atoms) or (None, 0) if there is nothing comparable.
+    """
+    p = np.asarray(pred_atom37, dtype=np.float64)
+    r = np.asarray(ref_atom37, dtype=np.float64)
+    if p.shape != r.shape:
+        return None, 0
+    m = np.asarray(pred_mask, dtype=bool) & np.asarray(ref_mask, dtype=bool)
+    m &= np.isfinite(p).all(-1) & np.isfinite(r).all(-1)
+    if m.sum() < 3:
+        return None, 0
+    return kabsch_rmsd(p[m], r[m]), int(m.sum())
+
+
+def ref_atom37_mask(aa):
+    """Which atom37 slots exist for each residue of `aa` (openfold convention)."""
+    from transformers.models.esm.openfold_utils import residue_constants as rc
+    aa = np.clip(np.asarray(aa).astype(int), 0, 20)
+    return rc.restype_atom37_mask[aa].astype(bool)
+
+
 def compare(pred_coords, ref_coords, pred_seq=None, ref_seq=None):
     """Compare two CA traces. Returns TM-score and RMSD.
 
@@ -502,12 +537,19 @@ def _slot_is_dead(d):
     return False, ""
 
 
-def acquire_lock(agent_id="a2", poll=20.0, verbose=True):
+# ESMFold runs ONLY in slot "a", and only one at a time (overnight protocol
+# section 3: 15.6 GB RSS each, so two concurrent would exceed RAM). Restricting
+# the slot list is what enforces that -- without it a second ESMFold process
+# would happily take slot "b" while the first holds "a".
+ESMFOLD_SLOTS = ("a",)
+
+
+def acquire_lock(agent_id="a2", poll=20.0, verbose=True, slots=("a", "b")):
     import shutil
     LOCKDIR.mkdir(parents=True, exist_ok=True)
     waited = 0.0
     while True:
-        for slot in ("a", "b"):
+        for slot in slots:
             d = LOCKDIR / slot
             try:
                 d.mkdir()

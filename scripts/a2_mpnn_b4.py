@@ -53,9 +53,49 @@ TEMP = "0.1"
 MODEL = "v_48_020"      # standard vanilla ProteinMPNN checkpoint
 SEED = 0
 
-# Same backbones B0 is scored on, so the two arms are paired.
-SOURCE = "results/correction_samples.npz"
-KEYS = {0: "baseline", 1: "baseline_s1", 2: "baseline_s2"}
+# Backbone sets MPNN can be run on. Both live in the canonical bank, so every
+# MPNN arm is paired 1:1 with its un-redesigned counterpart: identical
+# backbones, only the sequence differs.
+BACKBONE_SETS = {
+    # MPNN on DEFAULT backbones -> paired with B0_default
+    "B4_mpnn": {
+        "source": "results/correction_samples.npz",
+        "keys": {0: "baseline", 1: "baseline_s1", 2: "baseline_s2"},
+        "pairs_with": "B0_default",
+    },
+    # MPNN on HIGH-NOISE backbones -> paired with highnoise_global_1.0.
+    # The combination arm: the noise knob moves backbone+latent together and
+    # closes ~38% of the identity-free patch gap but collapses designability to
+    # 0.791 (53% confident); MPNN rebalances composition on a FIXED backbone and
+    # reaches 100% confident. They act on different axes, so the combination is
+    # not obviously redundant -- but it may also fail, either because high-noise
+    # backbones are simply worse backbones, or because a sequence-recovery
+    # objective selects AGAINST the exposed hydrophobic placements we want.
+    "mpnn_highnoise": {
+        "source": "results/correction_samples.npz",
+        "keys": {0: "noise_global_1.0", 1: "noise_global_1.0_s1",
+                 2: "noise_global_1.0_s2"},
+        "pairs_with": "highnoise_global_1.0",
+    },
+    # PILOT: can MPNN rescue eta_z = 1.5 as well as it rescues 1.0? The
+    # monotonic designability fall (0.933 -> 0.791 -> 0.635) is why 1.5 was
+    # rejected for raw generation. But if a downstream designer can absorb that
+    # cost, the optimal PARENT noise for the combination is higher than the
+    # optimal noise for generation, and the headline arm changes.
+    # n=10, seed 0 only, 1 sequence per backbone (pilot triage).
+    "mpnn_etaz1.5": {
+        "source": "results/a3_samples.npz",
+        "keys": {0: "bb0.1_lat1.5_FINAL|L128|s0",
+                 1: "bb0.1_lat1.5_FINAL|L128|s1",
+                 2: "bb0.1_lat1.5_FINAL|L128|s2"},
+        "fmt": "{key}|{field}",
+        "limit": 10,
+        "pairs_with": "etaz1.5_a3bank",
+    },
+}
+ARM = os.environ.get("A2_MPNN_ARM", "B4_mpnn")
+SOURCE = BACKBONE_SETS[ARM]["source"]
+KEYS = BACKBONE_SETS[ARM]["keys"]
 
 
 def decode_seq(aa):
@@ -68,14 +108,19 @@ def write_backbones():
     (SCRATCH / "in").mkdir(parents=True, exist_ok=True)
     items = []
     z = np.load(REPO / SOURCE)
+    spec = BACKBONE_SETS[ARM]
+    fmt = spec.get("fmt", "{key}_{field}")
+    limit = spec.get("limit")
     for seed, key in sorted(KEYS.items()):
-        X_all, aa_all = z[f"{key}_X"], z[f"{key}_aa"]
-        for i in range(len(X_all)):
+        X_all = z[fmt.format(key=key, field="X")]
+        aa_all = z[fmt.format(key=key, field="aa")]
+        n = len(X_all) if limit is None else min(limit, len(X_all))
+        for i in range(n):
             X = np.asarray(X_all[i], dtype=np.float64)
             aa = np.asarray(aa_all[i]).astype(int)
             mask = np.zeros((X.shape[0], 37), dtype=bool)
             mask[:, BB] = True
-            tag = f"b4_s{seed}_{i:02d}"
+            tag = f"{ARM}_s{seed}_{i:02d}"
             knob.write_pdb(SCRATCH / "in" / f"{tag}.pdb", X, mask, aa)
             items.append({"tag": tag, "seed": seed, "index": i,
                           "native_seq": decode_seq(aa), "L": int(X.shape[0])})
@@ -126,7 +171,7 @@ def parse(items):
                    for p in hdr.lstrip(">").split(",") if "=" in p}
             ident = sum(a == b for a, b in zip(seq, it["native_seq"])) / it["L"]
             rows.append({
-                "arm": "B4_mpnn", "seed": it["seed"], "index": it["index"],
+                "arm": ARM, "seed": it["seed"], "index": it["index"],
                 "tag": it["tag"], "mpnn_i": k, "L": it["L"], "seq": seq,
                 "native_seq": it["native_seq"],
                 "identity_to_ld1": ident,
@@ -139,11 +184,19 @@ def parse(items):
 
 
 def main():
+    print(f"[a2] MPNN arm {ARM}: backbones {list(KEYS.values())} "
+          f"from {SOURCE}, pairs with {BACKBONE_SETS[ARM]['pairs_with']}",
+          flush=True)
     items = write_backbones()
     print(f"[a2] wrote {len(items)} backbone-only PDBs", flush=True)
     run_mpnn(items)
     df = parse(items)
+    if OUT.exists():
+        prev = pd.read_parquet(OUT)
+        prev = prev[prev.arm != ARM]
+        df = pd.concat([prev, df], ignore_index=True)
     df.to_parquet(OUT)
+    df = df[df.arm == ARM]
     print(f"[a2] {len(df)} MPNN sequences -> {OUT}")
     print(f"[a2] per backbone: {df.groupby('tag').size().unique()}")
     print(f"[a2] identity to LD1 sequence: mean {df.identity_to_ld1.mean():.3f} "

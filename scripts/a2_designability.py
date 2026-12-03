@@ -33,9 +33,21 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from scripts.a2_refold import (  # noqa: E402
-    acquire_lock, compare, load_model, refold, release_lock, peak_rss_gb,
-    PLDDT_CONFIDENT,
+    ESMFOLD_SLOTS, acquire_lock, allatom_rmsd, compare, load_model,
+    ref_atom37_mask, refold, release_lock, peak_rss_gb, PLDDT_CONFIDENT,
 )
+
+# Persist predicted coordinates so an all-atom question never again requires
+# re-folding. Earlier runs stored only scalars, which is why La-Proteina's
+# co-designability definition (all-atom RMSD < 2 A) cannot be retrofitted to
+# them for free.
+SAVE_PRED = True
+
+# A2_FORCE=1 disables the resume skip, to RE-fold proteins already scored. The
+# only legitimate use is recovering predicted coordinates that an earlier run
+# discarded: ESMFold is deterministic, so the scalars must come back identical,
+# which doubles as a reproducibility check. Never set it to "redo" an arm.
+FORCE = os.environ.get("A2_FORCE") == "1"
 
 REPO = Path(__file__).resolve().parent.parent
 OUT = REPO / "results" / "a2_designability.parquet"
@@ -55,6 +67,26 @@ OUT = REPO / "results" / "a2_designability.parquet"
 # row carries a `bank` column so that can never silently recur.
 CANONICAL_BANK = "results/correction_samples.npz"
 
+# OVERNIGHT PROTOCOL section 1, frozen 00:15 PST, LABELLING RULE (non-negotiable):
+# after any sequence redesign, scTM measures fixed-backbone designability of a
+# NEW sequence on LD1's backbone -- NOT La-Proteina's all-atom co-designability.
+# These are different quantities and must never share a column heading. Every
+# row therefore carries `metric_kind`, and consumers must group by it before
+# comparing. B0/B1/eta_z arms refold the model's OWN sequence (co-designability);
+# every MPNN arm refolds a replacement sequence (fixed-backbone designability).
+KIND_CODESIGN = "all_atom_codesignability"       # model's own sequence
+KIND_FIXEDBB = "fixed_backbone_designability"    # redesigned sequence
+
+# openfold restype order, for mapping a redesigned one-letter sequence back to
+# atom37 masks. Matches rc.restypes (verified in a2_codesignable._verify_alphabet).
+AA1 = "ARNDCQEGHILKMFPSTWYV"
+
+# Frozen usable-design thresholds (U1, U2). U1 is deliberately on the
+# RESIDUE-INDEXED alignment, not raw TM-align, per amendment 16/19: TM-align may
+# realign repeats and return a high but residue-wrong score.
+U1_SCTM_INDEXED = 0.8
+U2_PLDDT = 70.0
+
 ARMS = {
     "B0_default": {
         "source": "results/correction_samples.npz",
@@ -67,7 +99,24 @@ ARMS = {
                  2: "noise_global_1.0_s2"},
         "note": "global latent noise scale 1.0; NOT arm B1",
     },
+    # Agent 3's final tuned-noise arm. This is the baseline the protocol says a
+    # novelty claim must beat ("Any claim of novelty must beat a *tuned* noise
+    # baseline, not the default"), so B1-vs-B4 is the decisive contrast.
+    # Different bank from B0 -- recorded in the `bank` column, which is why that
+    # column exists.
+    "B1_tuned_noise": {
+        "source": "results/a3_samples.npz",
+        "keys": {0: "bb0.1_lat1.5_FINAL|L128|s0",
+                 1: "bb0.1_lat1.5_FINAL|L128|s1",
+                 2: "bb0.1_lat1.5_FINAL|L128|s2"},
+        "fmt": "{key}|{field}",
+        "note": "Agent 3 tuned noise bb=0.1 lat=1.5 (agent-3 bank)",
+    },
 }
+# NOTE on coordinates: use the `X` field (atom37, ANGSTROM). The sibling `ca`
+# field in a3_samples.npz is in NANOMETRES -- verified, the ratio is exactly
+# 10.0 -- which is the protocol's documented ca_nm/coords_ang trap. Reading
+# `ca` would silently scale every structure by 10x and destroy every scTM.
 
 
 def decode_seq(aa):
@@ -120,17 +169,37 @@ def gen_geometry(X, mask=None):
     }
 
 
+def _save_preds(arm, store):
+    """Persist predicted atom37 coords + masks so all-atom questions are free."""
+    if not SAVE_PRED or not store:
+        return
+    path = REPO / "results" / f"a2_pred_{arm.replace('.', '_')}.npz"
+    np.savez_compressed(path, **store)
+    print(f"[a2] saved {len(store) // 3} predicted structures -> {path.name}",
+          flush=True)
+
+
 def run_arm(arm, spec, rows, out=OUT):
+    store = {}
     src = np.load(REPO / spec["source"])
+    fmt = spec.get("fmt", "{key}_{field}")
     for seed, key in sorted(spec["keys"].items()):
-        X_all = src[f"{key}_X"]
-        aa_all = src[f"{key}_aa"]
+        X_all = src[fmt.format(key=key, field="X")]
+        aa_all = src[fmt.format(key=key, field="aa")]
         n = len(X_all)
         for i in range(n):
+            if not FORCE and (seed, i) in {
+                    (r["seed"], r["index"]) for r in rows
+                    if r.get("arm") == arm}:
+                continue
             X = np.asarray(X_all[i], dtype=np.float64)
             seq = decode_seq(aa_all[i])
             pred = refold(seq)
             met = compare(pred["ca"], X, pred["seq"], seq)
+            # Same residue identities on both sides (the model's OWN sequence),
+            # so La-Proteina's all-atom co-designability is well defined here.
+            aa_r, aa_n = allatom_rmsd(pred["atom_coords"], pred["atom_mask"],
+                                      X, ref_atom37_mask(aa_all[i]))
             row = {
                 "arm": arm, "seed": seed, "index": i, "L": len(seq),
                 "scTM": met["tm"],
@@ -143,19 +212,48 @@ def run_arm(arm, spec, rows, out=OUT):
                 "ptm": pred.get("ptm"),
                 "confident": bool(pred["plddt_mean"] >= PLDDT_CONFIDENT),
                 "src_key": key, "bank": spec["source"],
+                "metric_kind": KIND_CODESIGN,
+                "scRMSD_allatom_codesign": aa_r,
+                "allatom_n": aa_n,
+                "codesign_laproteina": (aa_r is not None and aa_r < 2.0),
+                "U1": bool(met["tm_indexed"] is not None
+                           and met["tm_indexed"] >= U1_SCTM_INDEXED),
+                "U2": bool(pred["plddt_mean"] >= U2_PLDDT),
                 **gen_geometry(X),
             }
             rows.append(row)
+            tag = f"s{seed}_{i:02d}"
+            store[f"{tag}|atom37"] = pred["atom_coords"].astype(np.float32)
+            store[f"{tag}|mask"] = pred["atom_mask"]
+            store[f"{tag}|plddt"] = pred["plddt"].astype(np.float32)
             shift = (row["scTM"] - row["scTM_indexed"]) if row["scTM_indexed"] is not None else 0.0
             print(f"[a2] {arm} s{seed} #{i} L={row['L']} scTM={row['scTM']:.3f} "
                   f"(idx {row['scTM_indexed']:.3f}, d={shift:+.3f}) "
                   f"scRMSD={row['scRMSD']:.2f} pLDDT={row['plddt_mean']:.1f} "
                   f"{row['seconds']:.1f}s", flush=True)
             pd.DataFrame(rows).to_parquet(out)
+    _save_preds(arm, store)
     return rows
 
 
-def run_b4(rows, mpnn_idx=None, out=OUT):
+# Which backbone set each MPNN arm was designed on, and what it pairs with.
+MPNN_ARMS = {
+    "B4_mpnn": {"keys": {0: "baseline", 1: "baseline_s1", 2: "baseline_s2"},
+                "pairs_with": "B0_default"},
+    "mpnn_highnoise": {"keys": {0: "noise_global_1.0",
+                                1: "noise_global_1.0_s1",
+                                2: "noise_global_1.0_s2"},
+                       "pairs_with": "highnoise_global_1.0"},
+    "mpnn_etaz1.5": {"keys": {0: "bb0.1_lat1.5_FINAL|L128|s0",
+                              1: "bb0.1_lat1.5_FINAL|L128|s1",
+                              2: "bb0.1_lat1.5_FINAL|L128|s2"},
+                     "source": "results/a3_samples.npz",
+                     "fmt": "{key}|{field}",
+                     "pairs_with": "etaz1.5_a3bank"},
+}
+
+
+def run_b4(rows, mpnn_idx=None, out=OUT, arm="B4_mpnn"):
     """Arm B4: ESMFold(MPNN sequence) vs LD1's OWN backbone.
 
     Paired with B0 by construction -- identical backbones, only the sequence
@@ -163,31 +261,69 @@ def run_b4(rows, mpnn_idx=None, out=OUT):
     changes residue identity and the sequence is ESMFold's only input.
     """
     seqs = pd.read_parquet(REPO / "results" / "a2_mpnn_seqs.parquet")
+    seqs = seqs[seqs.arm == arm]
     if mpnn_idx is not None:
         seqs = seqs[seqs.mpnn_i.isin(mpnn_idx)]
-    src = np.load(REPO / "results" / "correction_samples.npz")
-    bb_key = {0: "baseline", 1: "baseline_s1", 2: "baseline_s2"}
-    print(f"[a2] === B4_mpnn: ProteinMPNN redesign on LD1's own backbones "
-          f"({len(seqs)} sequences) ===", flush=True)
+    if seqs.empty:
+        raise SystemExit(f"no MPNN sequences for arm {arm}; run a2_mpnn_b4.py "
+                         f"with A2_MPNN_ARM={arm} first")
+    meta = MPNN_ARMS[arm]
+    bank = meta.get("source", CANONICAL_BANK)
+    src = np.load(REPO / bank)
+    bb_fmt = meta.get("fmt", "{key}_{field}")
+    bb_key = meta["keys"]
+    store = {}
+    done = set() if FORCE else {(r["seed"], r["index"], r.get("mpnn_i"))
+                                for r in rows if r.get("arm") == arm}
+    print(f"[a2] === {arm}: ProteinMPNN redesign on "
+          f"{MPNN_ARMS[arm]['pairs_with']} backbones "
+          f"({len(seqs)} sequences; {len(done)} already scored, skipping) ===",
+          flush=True)
     for _, s in seqs.sort_values(["seed", "index", "mpnn_i"]).iterrows():
-        X = np.asarray(src[f"{bb_key[int(s['seed'])]}_X"][int(s["index"])],
-                       dtype=np.float64)
+        if (int(s["seed"]), int(s["index"]), int(s["mpnn_i"])) in done:
+            continue
+        X = np.asarray(
+            src[bb_fmt.format(key=bb_key[int(s["seed"])], field="X")][
+                int(s["index"])], dtype=np.float64)
         pred = refold(s["seq"])
         met = compare(pred["ca"], X, pred["seq"], s["native_seq"])
+        # The sequence was REPLACED, so this is design-backbone vs refold of a
+        # replacement sequence -- NOT La-Proteina co-designability. Different
+        # column name on purpose; do not pool with scRMSD_allatom_codesign.
+        aa_r, aa_n = allatom_rmsd(
+            pred["atom_coords"], pred["atom_mask"], X,
+            ref_atom37_mask([AA1.index(c) if c in AA1 else 20
+                             for c in s["seq"]]))
         row = {
-            "arm": "B4_mpnn", "seed": int(s["seed"]), "index": int(s["index"]),
+            "arm": arm, "seed": int(s["seed"]), "index": int(s["index"]),
             "L": int(s["L"]), "scTM": met["tm"], "scRMSD": met["rmsd_full"],
             "plddt_mean": pred["plddt_mean"], "seconds": pred["seconds"],
             "scTM_indexed": met["tm_indexed"],
             "scRMSD_aligned": met["rmsd_aligned"], "ptm": pred.get("ptm"),
             "confident": bool(pred["plddt_mean"] >= PLDDT_CONFIDENT),
             "src_key": s["tag"], "mpnn_i": int(s["mpnn_i"]),
-            "bank": CANONICAL_BANK,
+            "bank": bank,
+            "metric_kind": KIND_FIXEDBB,
+            "scRMSD_allatom_fixedbb": aa_r,
+            "allatom_n": aa_n,
+            "U1": bool(met["tm_indexed"] is not None
+                       and met["tm_indexed"] >= U1_SCTM_INDEXED),
+            "U2": bool(pred["plddt_mean"] >= U2_PLDDT),
             "identity_to_ld1": float(s["identity_to_ld1"]),
             **gen_geometry(X),
         }
+        if FORCE:
+            rows[:] = [r for r in rows
+                       if not (r.get("arm") == arm
+                               and r.get("seed") == row["seed"]
+                               and r.get("index") == row["index"]
+                               and r.get("mpnn_i") == row["mpnn_i"])]
         rows.append(row)
-        print(f"[a2] B4 s{row['seed']} #{row['index']}.{row['mpnn_i']} "
+        tag = f"s{row['seed']}_{row['index']:02d}_m{row['mpnn_i']}"
+        store[f"{tag}|atom37"] = pred["atom_coords"].astype(np.float32)
+        store[f"{tag}|mask"] = pred["atom_mask"]
+        store[f"{tag}|plddt"] = pred["plddt"].astype(np.float32)
+        print(f"[a2] {arm} s{row['seed']} #{row['index']}.{row['mpnn_i']} "
               f"scTM={row['scTM']:.3f} (idx {row['scTM_indexed']:.3f}) "
               f"scRMSD={row['scRMSD']:.2f} pLDDT={row['plddt_mean']:.1f} "
               f"id={row['identity_to_ld1']:.2f} {row['seconds']:.1f}s", flush=True)
@@ -302,23 +438,22 @@ def main(argv):
     rows = []
     if OUT.exists():
         prev = pd.read_parquet(OUT)
-        rows = prev[~prev.arm.isin(which)].to_dict("records")
-        if rows:
-            print(f"[a2] keeping {len(rows)} existing rows for other arms", flush=True)
-    slot = acquire_lock("a2-designability")
+        rows = prev.to_dict("records")
+        print(f"[a2] loaded {len(rows)} existing rows (resume-aware: already "
+              f"scored proteins are skipped, never re-folded)", flush=True)
+    slot = acquire_lock("a2-designability", slots=ESMFOLD_SLOTS)
     try:
         t0 = time.time()
         load_model()
         print(f"[a2] model ready in {time.time() - t0:.1f}s", flush=True)
         for arm in which:
-            if arm.startswith("B4"):
-                idx = None
-                if ":" in arm:          # e.g. B4_mpnn:0  -> only first sequence
-                    idx = [int(x) for x in arm.split(":", 1)[1].split(",")]
-                rows = [r for r in rows if r.get("arm") != "B4_mpnn"] + \
-                       [r for r in rows if r.get("arm") == "B4_mpnn"
-                        and idx is not None and r.get("mpnn_i") not in idx]
-                run_b4(rows, mpnn_idx=idx)
+            base, _, sel = arm.partition(":")
+            if base in MPNN_ARMS:
+                idx = [int(x) for x in sel.split(",")] if sel else None
+                # RESUME, do not redo: keep rows already scored for this arm and
+                # skip those combinations below. Re-folding work already paid for
+                # is the most expensive mistake available tonight.
+                run_b4(rows, mpnn_idx=idx, arm=base)
                 continue
             if arm not in ARMS:
                 print(f"[a2] unknown arm {arm}, skipping", flush=True)
