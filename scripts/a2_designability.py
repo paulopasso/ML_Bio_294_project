@@ -170,19 +170,20 @@ def run_b4(rows, mpnn_idx=None, out=OUT):
     print(f"[a2] === B4_mpnn: ProteinMPNN redesign on LD1's own backbones "
           f"({len(seqs)} sequences) ===", flush=True)
     for _, s in seqs.sort_values(["seed", "index", "mpnn_i"]).iterrows():
-        X = np.asarray(src[f"{bb_key[int(s.seed)]}_X"][int(s.index)], dtype=np.float64)
-        pred = refold(s.seq)
-        met = compare(pred["ca"], X, pred["seq"], s.native_seq)
+        X = np.asarray(src[f"{bb_key[int(s['seed'])]}_X"][int(s["index"])],
+                       dtype=np.float64)
+        pred = refold(s["seq"])
+        met = compare(pred["ca"], X, pred["seq"], s["native_seq"])
         row = {
-            "arm": "B4_mpnn", "seed": int(s.seed), "index": int(s["index"]),
-            "L": int(s.L), "scTM": met["tm"], "scRMSD": met["rmsd_full"],
+            "arm": "B4_mpnn", "seed": int(s["seed"]), "index": int(s["index"]),
+            "L": int(s["L"]), "scTM": met["tm"], "scRMSD": met["rmsd_full"],
             "plddt_mean": pred["plddt_mean"], "seconds": pred["seconds"],
             "scTM_indexed": met["tm_indexed"],
             "scRMSD_aligned": met["rmsd_aligned"], "ptm": pred.get("ptm"),
             "confident": bool(pred["plddt_mean"] >= PLDDT_CONFIDENT),
-            "src_key": s.tag, "mpnn_i": int(s.mpnn_i),
+            "src_key": s["tag"], "mpnn_i": int(s["mpnn_i"]),
             "bank": CANONICAL_BANK,
-            "identity_to_ld1": float(s.identity_to_ld1),
+            "identity_to_ld1": float(s["identity_to_ld1"]),
             **gen_geometry(X),
         }
         rows.append(row)

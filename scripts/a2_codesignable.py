@@ -160,13 +160,24 @@ def main():
     for col in ("codesignable", "confident", "largest_patch", "surf_ratio",
                 "mean_rsa", "n_patches_ge3"):
         des = des.drop(columns=[col], errors="ignore")
+    # codesignable/confident are pure threshold flags on columns every arm has,
+    # so annotate ALL arms (B4 included). Patch statistics are merged only for
+    # the arms where they can be computed validly from this bank: they need
+    # side-chain atoms consistent with residue identity, and an MPNN-redesigned
+    # sequence on LD1's own side-chain coordinates does not satisfy that (see
+    # the protocol's note that the decoder atom mask is indexed by predicted
+    # identity). Agent 5 owns the repacked/identity-free version for B4.
+    des["codesignable"] = des.scTM >= SCTM_CUT
+    des["confident"] = des.plddt_mean >= PLDDT_CUT
     des = des.merge(
-        df[["arm", "seed", "index", "codesignable", "confident",
-            "largest_patch", "surf_ratio", "mean_rsa", "n_patches_ge3"]],
+        df[["arm", "seed", "index", "largest_patch", "surf_ratio",
+            "mean_rsa", "n_patches_ge3"]],
         on=["arm", "seed", "index"], how="left")
     des.to_parquet(DESIG)
-    print(f"[a2] wrote codesignable/confident + patch cols into {DESIG.name} "
-          f"({des.codesignable.notna().sum()} rows annotated)")
+    print(f"[a2] wrote codesignable/confident into {DESIG.name} for all "
+          f"{len(des)} rows; patch cols for "
+          f"{int(des.largest_patch.notna().sum())} rows "
+          f"(B0/high-noise only -- see note in source)")
     print(f"[a2] filters are PRE-REGISTERED: scTM >= {SCTM_CUT}, "
           f"mean pLDDT >= {PLDDT_CUT}. Bank: {BANK}")
 

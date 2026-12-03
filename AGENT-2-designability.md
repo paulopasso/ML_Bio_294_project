@@ -284,3 +284,177 @@ analysis that is legitimate under section 1 ("analysis needs no lock"), but it
 does mean measured wall-clock on this machine is contended. My own timings were
 taken while one other slot was active, so they are realistic rather than
 best-case.
+
+---
+
+# Part II — the primary designability column
+
+Added after the gate passed. Arms scored on the **canonical bank**
+`results/correction_samples.npz` (protocol 9a); every row of
+`results/a2_designability.parquet` carries a `bank` column so a
+designability/diversity join can never silently mix the two B0 banks again.
+
+Seeds 0/1/2, L=128. Per-protein rows; protein-level bootstrap, 4000 draws.
+
+## 1. Results
+
+| arm | n | scTM mean [95% CI] | median | scRMSD | mean pLDDT | pLDDT>=70 | V1/V3/V5 |
+|---|---|---|---|---|---|---|---|
+| **B0_default** (sc_scale_noise 0.1) | 30 | **0.933** [0.882, 0.970] | 0.976 | 2.31 A | 84.4 | 93% | pass |
+| **highnoise_global_1.0** | 30 | **0.791** [0.724, 0.851] | 0.850 | 5.01 A | 69.6 | 53% | pass |
+| **B4_mpnn** (per sequence) | 60 | **0.964** [0.944, 0.978] | 0.984 | 1.18 A | 87.4 | 100% | pass |
+| **B4_mpnn** (best of 2/backbone) | 30 | **0.979** [0.966, 0.987] | 0.987 | — | — | 100% | pass |
+
+`B2` (repacking) was **not run**: repacking changes neither the sequence (so
+ESMFold's prediction is bit-identical, it being deterministic) nor the CA
+coordinates (max displacement 5e-4 A, Agent 5). Its designability is
+**structurally forced** to equal B1's and carries no information. Reporting it
+as an independent tie would be wrong.
+
+## 2. High noise costs designability
+
+B0 0.933 [0.882, 0.970] vs high-noise 0.791 [0.724, 0.851]. **The CIs do not
+overlap** (0.882 > 0.851); the drop is ~0.142 scTM. Only 53% of high-noise
+samples clear pLDDT >= 70, against 93% of B0.
+
+This quantifies, on our own bank, the trade-off the protocol records as
+literature-known (Proteina's authors: low noise "oversamples the model's main
+modes"). It is the bar to beat, not a contribution.
+
+## 3. ProteinMPNN redesign Pareto-dominates on the designability axis
+
+B4 uses MPNN sequences on **LD1's own backbones**, so it is paired with B0 by
+construction: identical backbones, only the sequence differs. Unlike B2 this is
+a real measurement, because MPNN changes residue identity (identity to LD1
+0.566 [0.336, 0.703]) and the sequence is ESMFold's only input.
+
+**Paired, same 30 backbones: B4(best of 2) - B0 = +0.046 scTM,
+95% CI [+0.005, +0.100]. The CI excludes zero. B4 is better on 83% of
+backbones.** Every B4 sample clears pLDDT >= 70 (60/60) against B0's 93%.
+
+So the simplest existing method does not merely match the frontier on this
+axis — it beats default La-Proteina's own sequences at folding into
+La-Proteina's own backbones, while high noise loses 0.142. Taken with the
+established result that MPNN on default-noise backbones already reaches
+surf_ratio 0.583 and P(largest >= 6) = 0.3, **MPNN appears to dominate the
+noise knob on both axes at once**, which is the protocol's abandonment
+condition. I am reporting the designability half of that, which is mine; see
+the caveat in section 6.
+
+## 4. The patch gain survives filtering for designability
+
+The governing claim rests on **unfiltered** output. Since only 53% of
+high-noise samples are confident, the question is whether the patch-bearing
+ones are the failures. **They are not.**
+
+Filters **pre-registered** (not searched): scTM >= 0.8, mean pLDDT >= 70.
+
+| filter | delta surf_ratio (HN - B0) | n (HN vs B0) |
+|---|---|---|
+| unfiltered | **+0.326** [+0.253, +0.397] | 30 vs 30 |
+| scTM >= 0.8 | **+0.316** [+0.219, +0.413] | 18 vs 26 |
+| pLDDT >= 70 | **+0.310** [+0.207, +0.416] | 16 vs 28 |
+
+~95% of the effect is preserved and every CI excludes zero. Mean largest patch
+delta goes +2.80 [+1.97, +3.67] unfiltered to **+3.09** [+2.00, +4.18] under
+scTM >= 0.8 — filtering slightly *enriches* for patches.
+
+k-sweep at the contested k=6: 6/30 vs 0/30 unfiltered (Fisher p=0.0237) becomes
+**5/18 vs 0/26** co-designable (p=**0.0079**); the proportion rises 0.20 ->
+0.28. Under pLDDT >= 70 it is 3/16 = 0.188, essentially unchanged. **B0 stays
+at exactly 0 for k >= 5 under every filter**, so the qualitative contrast is
+threshold-robust. Full k = 3..10 sweep in `results/a2_codesignable.parquet`.
+
+Contingency, of the 6 patch-bearing high-noise proteins:
+
+- **5/6 pass scTM >= 0.8** (0.833, Clopper-Pearson [0.359, 0.996]) vs a 18/30 =
+  0.600 base rate — patch-bearers pass *more* often (odds 4.23, p=0.357)
+- **3/6 pass pLDDT >= 70** (0.500, CP [0.118, 0.882]) vs 16/30 = 0.533 —
+  indistinguishable (odds 0.85, p=1.000)
+
+Mechanism: largest patch is uncorrelated with quality. vs scTM Spearman
+**+0.099** (p=0.60); vs pLDDT **+0.118** (p=0.53); surf_ratio vs scTM **-0.133**
+(p=0.48). No negative coupling in either arm.
+
+**Power, stated plainly:** the thresholded cells are 5 and 3 — single digits.
+Those Fisher nulls are **underpowered and are not evidence of absence**. The
+conclusion rests on the continuous metrics (surf_ratio, mean largest patch),
+where n is 18/16 vs 26/28 and the CIs exclude zero. The correct reading is "no
+evidence the gain is confined to the low-confidence tail, and the continuous
+effect is quantitatively preserved" — not "proven independent of quality".
+
+## 5. Register shift: checked, not assumed
+
+LD1's sequences are repetitive solenoids (B0's are ~45% Asn+Lys), so TM-align
+could align repeat *k* of the prediction onto repeat *k+1* of the reference and
+return a high but **residue-wrong** score. `tm_score_indexed` recomputes TM
+under a forced 1:1 residue correspondence; validated on a deliberate
+5-residue shift, which reads TM-align 0.959 vs indexed 0.173.
+
+| arm | mean shift | max shift | headline scTM vs index-paired |
+|---|---|---|---|
+| B0_default | +0.002 | +0.032 | 0.9335 vs 0.9319 |
+| highnoise_global_1.0 | +0.013 | +0.082 | 0.7909 vs 0.7784 |
+| B4_mpnn | -0.001 | +0.003 | 0.9637 vs 0.9642 |
+
+One protein exceeds 0.05 (high-noise seed 1 #4, shift 0.082) and it is already
+a failure (scTM 0.447, scRMSD 12.9 A, pLDDT 47), so it inflates nothing. **Arm
+headlines move by <= 0.013, so no conclusion here depends on the alignment
+choice.**
+
+### Retraction: B0 is not bimodal
+
+I described B0 as possibly bimodal from the first 5 samples, and my own
+heuristic repeated it. **Retracted.** At n=30 B0 is unimodal and tight — IQR
+~0.022 (0.966-0.988), deciles 0.783->0.989, 26/30 >= 0.8 — with a ~13% failure
+tail. The largest gap (0.186) sits between the *two lowest values*, i.e. at 3%
+of the mass, which is a tail and not a second mode. I fixed the heuristic (it
+now requires >=20% of the mass on both sides of a gap) rather than only the
+label, so the tool cannot reproduce the error.
+
+## 6. Limits of Part II
+
+1. **The natural-vs-generated caveat from Part I still applies to every number
+   here.** A low scTM on a generated protein is evidence about the (structure,
+   sequence) pair jointly and cannot alone separate "bad design" from "ESMFold
+   cannot fold this design".
+2. **I did not compute MPNN's surf_ratio or patch statistics, and the parquet
+   deliberately leaves them null for B4.** They require side-chain atoms
+   consistent with residue identity; MPNN redesign supplies a new identity on
+   LD1's old side-chain coordinates, and the protocol itself warns the decoder's
+   atom mask is indexed by the predicted identity. Computing surf_ratio from
+   that mixture would be an artifact. The MPNN diversity numbers must come from
+   a repacked or identity-free burial measure, which Agent 5/6 own. My B4 claim
+   is confined to the designability axis.
+3. **`highnoise_global_1.0` is NOT arm B1.** It is the coordinator's earlier
+   high-latent-noise exploration. B1 ("tuned noise", best by sweep) is Agent 3's
+   and was not available to me.
+4. B4 best-of-2 follows the amended budget (2 sequences x proteins x arms). Four
+   MPNN sequences per backbone exist in `results/a2_mpnn_seqs.parquet`, so
+   best-of-4 can be computed later without re-running MPNN.
+5. Arms B1, B3a, B3b were not scored — samples had not landed.
+6. n=30 per arm exceeds the protocol's n>=24 minimum; B4 per-sequence n=60.
+
+## 7. Cost actually spent
+
+| run | refolds | model time |
+|---|---|---|
+| validation gate | 12 | 9.5 min |
+| B0_default | 30 | 16.7 min |
+| highnoise_global_1.0 | 30 | 17.0 min |
+| B4_mpnn (2 seqs x 30) | 60 | 33.4 min |
+| **total** | **132** | **~77 min** |
+
+33-34 s/protein at L=128 throughout, matching the gate's 35.3 s. MPNN sequence
+generation for 30 backbones cost ~2 min and is negligible beside ESMFold.
+
+**Lock contention cost more than the compute.** Two separate runs sat idle at 0%
+CPU waiting for a slot: ~8.5 min behind my own killed smoke test (my fault —
+`pkill` bypassed `finally: release_lock`, and the protocol's stale rule would not
+have freed it for 60 min) and **28.7 min** behind Agents 3 and 4, who held both
+slots. I then lost that 28.7 min wait to a crash on the first protein
+(`s.index` returns a Series' index attribute, not the `index` column — the same
+trap the protocol records for `df.pop`). Fixes applied: the lock now records the
+owner PID and breaks a slot the moment that PID is gone, with atexit/SIGTERM
+handlers; and I now dry-run new data paths with a stubbed model before spending
+a lock wait on them.
