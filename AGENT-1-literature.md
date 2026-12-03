@@ -386,6 +386,70 @@ metric. It also sharpens the Ovo counter-position: the field's designs are
 *already* unusually soluble, which is either a virtue or a symptom depending
 on which side of that argument one takes, and we should present it as both.
 
+**EXTENDED AGAINST SYNONYM ATTACK (the stated risk).** Because a reviewer
+defeats a table like this with one counterexample, I re-ran it over **12
+further terms**: `exposed/exposure`, `buried/burial`, `solvation`,
+`lipophilic`, `apolar/non-polar`, `amphipathic`, `greasy`, `solubility`,
+`SAP`/`aggregation propensity`, `accessible surface area`/`ASA`,
+`Kyte-Doolittle`/`hydropathy`, `Eisenberg`. **18 terms × 10 papers = 180
+cells.** Results:
+
+- **`SAP`, `aggregation propensity`, `accessible surface area`/`ASA`,
+  `Kyte-Doolittle`/`hydropathy`, `Eisenberg`, `solvation`, `lipophilic`,
+  `amphipathic` and `greasy` are ZERO in all ten papers.** Not one occurrence
+  of any established hydrophobicity scale or aggregation metric anywhere.
+- **Genie, Reidenbach and Protein FID are zero across all 18 terms.**
+  Scaffold-Lab, La-Proteina, Proteina and SHAPES are zero on all 12 synonyms,
+  their only hits being the ones already explained above.
+- Every remaining hit is accounted for, and **none is a surface-chemistry
+  metric**: ProteinBench's four `Exposed` hits are a **metrics-table header**
+  (`*Exposed residue J↑`), i.e. a *geometric* exposed-residue Jaccard, with no
+  chemistry crossed into it; RFdiffusion's are the enzyme auxiliary-potential
+  discussion (*"exposed on the surface"* vs *"buried in the protein core"*)
+  and *"the non-polar sites targeted here"* (binder target sites); Chroma's
+  four are the wet-lab split-GFP assay. **SHAPES's single `exposed` is the
+  software sense** — *"an analogous parameter is not exposed to the user"* —
+  so it is a non-hit.
+
+**The table is therefore robust to the synonym attack.** The defensible
+sentence is: *"Across ten evaluation and generation papers we find no
+occurrence of any established hydrophobicity scale (Kyte-Doolittle, Eisenberg)
+or aggregation metric (SAP), and no surface-chemistry evaluation metric; the
+sole partial exception, ProteinBench, measures geometric residue exposure and
+bulk hydrophobic proportion in separate, uncrossed metrics, the latter only
+for antibody CDR design."*
+
+**THE STRONGEST COUNTEREXAMPLE TO MY OWN TABLE, which I would rather raise
+than have a reviewer raise.** The table covers *papers*. The field's
+**tooling** is a different matter, and there is one clear instance:
+**BindCraft's `default_filters.json`** (verified by direct download:
+218 keys, **54 active thresholds**, ANDed per design) contains
+**`Surface_Hydrophobicity` with threshold 0.35 and `higher: false`** — i.e. a
+hard pass/fail gate on surface hydrophobicity, alongside `pLDDT ≥ 0.8`,
+`i_pTM ≥ 0.5`, `ShapeComplementarity ≥ 0.6`, `n_InterfaceUnsatHbonds ≤ 4`.
+(`Interface_Hydrophobicity` is present with threshold `null` — reported but
+not filtered.)
+
+**How to handle it, honestly:** our differentiators are real but narrower than
+the bare table implies. BindCraft's quantity is a **surface hydrophobic
+fraction**, not SAP and not patch *size*; it is **binder** design, not
+unconditional all-atom monomers; and it is a **wet-lab candidate-acceptance
+filter**, never an axis of a published generative-model *evaluation* metric or
+a reported yield. State all three. Do **not** claim "nobody in protein design
+gates on surface hydrophobicity" — claim *"no published evaluation of
+generative protein models reports a surface-chemistry metric; the one
+widely-used conjunctive filter that includes a surface-hydrophobicity
+threshold, BindCraft's, is a binder-design acceptance filter rather than a
+model-evaluation metric."*
+
+**And note which way its threshold points, because it helps us.**
+BindCraft gates surface hydrophobicity **downward** (≤ 0.35). The single place
+the field does gate on this quantity, it treats exposed hydrophobicity purely
+as a liability to be minimised. That is consistent with our governing claim —
+design pipelines systematically push surfaces polar — and it also states the
+Ovo counter-position in deployed code rather than in prose. Worth citing for
+both purposes.
+
 **Caveat on coverage, so nobody overstates this.** The Nature and Europe PMC
 texts are main text plus Methods; **linked Supplementary PDFs were not
 searched**, and Chroma in particular carries 40+ supplementary figures. The
@@ -586,6 +650,150 @@ random-sequence control is not standard in this literature, and if it is
 genuinely absent, that is a second methodological finding of the same kind as
 the gate. It also makes the metric's weakness vivid in one line. Flagging it
 as the next literature question rather than claiming it.
+
+## 0c. PRIOR ART FOR THE FAILURE — the worked example is largely unclaimed
+
+Task 2. Both halves come back as findings, and one carries a citation that
+says our gap is *explicitly* unstudied, which is the best kind of support.
+
+### C1. "A hydrophobic-patch metric's ranking depends on the hydrophobic alphabet": UNREPORTED, and the gap is named in the literature
+
+No paper tests how changing the hydrophobic residue set changes patch
+*rankings between methods*. But two pieces of prior art matter enormously, and
+the first is a warning about our own metric:
+
+- **Lijnzaad, Berendsen & Argos** (the classic patch-detection work,
+  <https://dspace.library.uu.nl/bitstream/handle/1874/20982/c3.pdf>) state
+  that *"connecting contiguous apolar atoms is not enough to delineate
+  hydrophobic patches, because the relatively strong hydrophobicity of the
+  protein surface (around 60%) results in one large hydrophobic surface."*
+  **Our metric is contiguity-based.** This is a 1990s-vintage, well-known
+  failure mode of exactly our construction: naive contiguity over-merges and
+  produces one giant patch, which is why the established definitions use a
+  *thresholded potential* rather than bare adjacency. **This must be cited and
+  our metric must be defended against it explicitly** — and it is a second,
+  independent reason the 9-set metric behaved badly, alongside the alanine
+  loading. It also predicts the direction we saw: a looser alphabet merges
+  more, so patch size inflates.
+- **"Mapping Hydrophobicity on the Protein Molecular Surface at Atom-Level
+  Resolution"** (<https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4252106/>)
+  performs a sensitivity analysis over *atom*-type classifications, and says
+  in terms that *"a sensitivity analysis regarding the number of atom types,
+  as well as study comparing the protein molecular surfaces obtained using
+  atom- or amino acid-level hydrophobicity is lacking."* **A paper in this
+  area states that the residue-level sensitivity analysis we accidentally
+  performed is missing from the literature.** That is a direct, quotable
+  warrant for reporting the 9-set/6-set ranking flip as a contribution rather
+  than an embarrassment.
+
+**Recommended framing:** *"The choice of hydrophobic alphabet is treated as a
+convention rather than a parameter. We show that a between-method ranking on
+an identity-free patch metric reverses between a 9-residue and a 6-residue
+set, with the apparent gain attributable to alanine loading (14.3% vs 7.8% in
+crystals). A sensitivity analysis of this kind has been called for at
+atom-level resolution and, to our knowledge, has never been performed at
+residue level for generative model evaluation."* That is defensible, it is
+useful to others, and it does not require our generation arm to have worked.
+
+### C2. "A design metric gamed by sequence composition": the general critique exists, our specific instance does not
+
+- **Established:** designability is openly understood as a *proxy*. Papers
+  note it measures *"consistency between well-established sequence and
+  structure prediction models"*, that *"it is currently debated whether a
+  protein generative model should aim to have as high designability as
+  possible since designability is influenced by the inductive biases of the
+  structure prediction model"*, and that PDB and AFDB themselves score below
+  100%, so a perfect model cannot reach it. Scaffold-Lab recommends sc-TM for
+  length-invariance and advocates robustness checks.
+- **Not established:** I found **no** published case of a protein-design
+  metric being *gamed by residue composition* — no alanine- or glycine-rich
+  exploit of self-consistency, no composition exploit of a surface metric.
+- So the *genre* (metrics are biased proxies) is well populated; **our
+  specific instance (an identity-free structural metric whose selection
+  silently reads the sequence, and is therefore inflatable by alanine) appears
+  to be new.** That is a clean, citable contribution to evaluation
+  methodology, and it is strictly stronger for being a self-inflicted wound we
+  found and reported.
+
+### C3. Generated backbones failing natural-calibrated geometry: nobody could have seen it
+
+Consistent with §0b Claim A. The closest practice is **La-Proteina's own use
+of MolProbity with comparison against PDB/AFDB rotamer *distributions*** —
+the reference data is there, but it is used descriptively, never as a gate
+with a calibrated rejection rate. **So our clash result (11× the natural 99th
+percentile, after FASPR already cuts clashes fourfold) is not contradicted by
+anything published; it is simply a quantity nobody computes.** Combined with
+U3 rejecting 50–60% of every generated arm, the honest and strong claim is:
+*"the field reports physical-validity statistics but does not gate on them,
+and when a gate is calibrated so that natural structures pass at 95%, the
+majority of every generated arm fails."*
+
+**One caution I want on the record.** C1's Lijnzaad warning cuts against us as
+well as for us: if our contiguity metric over-merges, then **our headline
+diagnostic** — that La-Proteina essentially never produces exposed hydrophobic
+patches ≥ 6 — was measured with a construction known to *inflate* patch sizes.
+That makes the original deficit finding *more* robust, not less (a metric
+biased toward large patches still found none), and that argument is worth
+stating explicitly, because it is one of the few places tonight where a known
+metric flaw works in our favour.
+
+## 0d. THREE CORRECTIONS THAT CUT AGAINST US, from the QD survey
+
+Recorded prominently because two of them narrow claims I made earlier tonight.
+
+**1. SAP applied to a single static structure departs from its own
+definition — and this now touches U5 and my own Ovo citation.** Chennamsetty
+et al. (PNAS 2009) define SAP from **full-antibody atomistic MD simulation**,
+averaging exposure over a trajectory, **not from one static structure**.
+Computing SAP_max on a single generated backbone is therefore already a
+departure from the published method, and at least one antibody study found SAP
+reduction **did not** correlate with reduced aggregation. There is **no
+published "natural range" for SAP_max** and no false-positive
+characterisation on de novo backbones.
+**Consequence for the paper:** U5's interval [0.143, 1.433] and U4's threshold
+of 6 are **chosen, not derived**, and must be labelled as such with their
+provenance recorded. The first reviewer who asks "why 6?" ends the
+conversation otherwise. This is also where the genuine novelty lives, so it is
+worth defending properly rather than asserting — and the ρ = 0.58 Ovo anchor
+should be presented as *validation of SAP-as-a-concept on antibodies*, not as
+validation of our single-structure variant.
+
+**2. The decompaction attack IS published, and I told Agent 7 otherwise.**
+SHAPES names it explicitly: *"The number of clusters can be arbitrarily
+increased by generating a single alpha helix with increasing lengths."* It is
+aimed squarely at **cluster-count diversity**, which is the form our diversity
+term takes. **I have retracted this to Agent 7.** What remains unpublished is
+only the *continuum* version — sitting just inside a compactness bound rather
+than degenerating to a bare helix — and any Rg- or length-normalised diversity
+measure. Combined with Foldseek issue #147 (alntmscore > 0.5 achievable *"for
+very short fragments, e.g. just a single helix"*), **the single-helix
+degenerate case defeats both halves of a TM-cluster diversity metric**, and
+whether one of our six physical bounds is a compactness bound is therefore
+load-bearing rather than a detail.
+
+**3. The Pareto designability–diversity frontier is published, by the same
+Reidenbach paper.** Its Figure 4 caption: *"Pareto frontier of the
+co-designability-diversity trade-off of Proteina-Atomistica and La-Proteina
+for proteins with length in [50, 400]"*. So the frontier exists; what has
+never been done is collapsing it to a scalar. Also, its diversity is computed
+**among co-designable samples only** — that conditioning convention is
+standard and **must not be presented as new**. Its metric taxonomy
+(`DES-M1`/`DES-M8` for ProteinMPNN 1 or best-of-8, `CODES`, `CODES-AA`) is the
+cleanest published vocabulary for the distinction our §0 item 2 rests on, and
+we should adopt its column names rather than invent our own.
+
+**One further citation that helps, and one that constrains.** Korbeld,
+Viliuga & Fürst (bioRxiv 10.64898/2025.12.09.693122) computed Rosetta energy
+and SAP (via `SapScoreMetric()` in
+`pyrosetta...guidance_scoreterms.SAP`) *"for all mutants deemed designable by
+AF2 MSA"* and found *"a clear trend of markedly elevated median energies and
+SAP scores with an increasing fraction of mutated residues, strongly
+suggesting their unphysical nature."* **This is the best available argument for
+ANDing physical bounds into a usable-design criterion — SAP catches garbage
+that scRMSD + pLDDT passes** — and it is the closest precedent to using SAP in
+an evaluation context. It constrains us too: they report SAP as a
+*distribution*, never as pass/fail inside a metric, so the pass/fail step is
+still ours, and it is the step that needs justifying.
 
 ### Recommendation, as bluntly as I can put it
 
@@ -1788,11 +1996,26 @@ metrics):
 paper withheld its diversity and novelty figures because of *"a bug recently
 identified in the `alntmscore` output of FoldSeek versions prior to v10
 (release 10-941cd33), which renders many previously reported TM-based metrics
-incorrect"*. **Citation correction:** I previously attributed that quote to
-arXiv:2604.21809; a check found **that ID is "Quotient-Space Diffusion
-Models", and the attribution is wrong.** The quote is real but I have not
-re-established its source, so **do not cite an arXiv ID for it** — cite the
-Foldseek release notes for `10-941cd33` directly, or omit. The corroborating
+incorrect"*. **Citation correction, now resolved.** I previously attributed that quote to
+arXiv:2604.21809; **that ID is "Quotient-Space Diffusion Models" and the
+attribution was wrong.** An arXiv full-text search for `all:alntmscore`
+returns **zero hits — there is no paper to cite.** The primary source is the
+Foldseek issue tracker:
+**[steineggerlab/foldseek#312, "alntmscore output is wrong"](https://github.com/steineggerlab/foldseek/issues/312)**,
+filed 2024-07-23, **closed 2025-01-19 with v10**, with two defects confirmed
+by Steinegger in-thread: (i) **column-order corruption** — *"If you print out
+`qtmscore,ttmscore,alntmscore` then the `alntmscore = ttmscore`… This is a
+bug, which I will fix soon"*; and (ii) a **normalisation change in the same
+fix**, from `min(backtrace.size(), min(dbLen, qLen))` to normalising by
+backtrace size, **so alntmscore values changed across the v9/v10 boundary even
+for correctly-ordered runs.** Issue #416 (alntmscore > 1, including 1.002 for
+self-alignment) is a *separate and still-open* problem filed after v10.
+
+**A third fact from that tracker is directly relevant to our diversity term:**
+issue #147 notes that because alntmscore normalises by alignment length it
+*"could be > 0.5 for very short fragments, e.g. just a single helix"* — which
+dovetails exactly with the SHAPES single-helix attack on cluster-count
+diversity (below). The corroborating
 fact that *is* solid: La-Proteina's Appendix J.1 is titled "Novelty Results
 with Newer Foldseek Version", so its authors hit this. **Any TM-based
 diversity or novelty number we quote from a pre-v10 paper is suspect**, and if
