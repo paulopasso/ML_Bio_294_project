@@ -8,6 +8,12 @@ Full decision log: `OVERNIGHT-PROTOCOL.md`, amendments 21–51.
 
 ## 1. The result
 
+> **THE CHEMISTRY CLAIMS IN THIS SECTION ARE MEASURED ON GENERATED BACKBONES
+> AT n=30 AND AWAIT THE DECIDING MEASUREMENT.** The question that settles them
+> — *does the chemistry gain survive among proteins that actually fold?* — is
+> being recomputed on **folded, usable-only structures at n=300/270**. **[open]**
+> **The YIELD claim below is final; the chemistry claims are not.**
+>
 > **Raising La-Proteina's latent-noise knob — a parameter the published work
 > never varies — moves surface chemistry from far below natural to
 > statistically indistinguishable from deposited crystals, using the model's
@@ -30,11 +36,11 @@ Full decision log: `OVERNIGHT-PROTOCOL.md`, amendments 21–51.
 > ProteinMPNN redesign recovers it but, applied to a high-noise parent,
 > *subtracts* more chemistry than it adds: the two are sub-additive.
 >
-> **Pooling across generation stages is conservative for this claim, not
-> generous.** The knob scores 16/30 on the canonical seeds against **3/10** on
-> the newer ones, so the canonical draw was *favourable* to it and the true
-> deficit is at least this large (difference-in-differences −26.7 [−63.4,
-> +13.3], no interaction detectable).
+> **The deficit does not depend on which seeds were drawn** — the knob is
+> lower in **every one of the ten**, ranging 2/10 to 7/10 against the default's
+> 7/10 to 10/10. That clause is only sayable because the banks carry per-seed
+> provenance, and it rules out the draw artifact that invalidated four other
+> claims tonight (§7).
 
 **Four area-family statistics agree on the ordering** B0 < B4 < combination <
 B1, and each was computed on a different definition:
