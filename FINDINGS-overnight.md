@@ -106,6 +106,47 @@ sequence. That figure agrees to within a point with the two other routes we
 measured (weighted enrichment, natural HYD6), which were computed on different
 statistics by different people.
 
+## 2b. One method DID work — selective repair **[folding not yet measured]**
+
+Protect the strict-set hydrophobic positions on a high-noise backbone, redesign
+everything else with ProteinMPNN.
+
+| arm | protected | **HYD6** | HYD9 | %ALA | clash |
+|---|---|---|---|---|---|
+| unprotected redesign | 0 | 4.133 | 9.133 | 14.32 | 0.0094 |
+| **selective repair** | 14.9 | **5.700** | 9.200 | **9.87** | **0.0078** |
+| random *exposed*, matched count | 14.9 | 4.056 | 8.222 | 12.02 | 0.0075 |
+| random, matched count | 14.9 | 3.867 | 8.589 | 12.68 | 0.0108 |
+
+**It clears its pre-registered target, and not by the tautology.** Superset
+monotonicity *guarantees* HYD6 >= 4.967 — so retention alone would have proved
+nothing. **Measured 5.700 is +0.733 above that floor**: redesign *added*
+hydrophobics at unprotected positions. Clash **improved** (−0.0016 [−0.0025,
+−0.0006]) rather than degrading.
+
+**The matched control is what makes it a result.** Protecting 15 random
+*exposed* positions buys **nothing** (−0.078, CI contains zero) against
+selective repair's **+1.644 [+1.427, +1.857]**. So the effect is **which**
+positions, not **how few** — the control the brief demanded, coming out clean.
+Every protected residue was verified individually: **3129 positions, 0
+violations.**
+
+It also **fixes the alanine padding as a side effect** (%ALA 14.32 → 9.87
+against crystal's 7.8, `hyd_frac` unchanged) — while **HYD9 does not move at
+all**, the fourth independent demonstration that HYD9 is the wrong statistic.
+
+**We are not claiming it.** Two reasons, both registered in advance by the
+agent that ran it. **scTM is unmeasured** — the refolds are queued, and
+chemistry on the intended backbone is not evidence it survives folding.
+And against the natural *mean* this is the closest arm to natural in the
+project (|dev| 0.150), but **under the natural *median* it is the worst**, by
+overshooting. Since the target is a *suppressed level* and not a maximum, **the
+anchor is the whole question**, and n=60 crystals cannot settle it.
+
+Its real cost is aggregation: SAP_max +0.175 [+0.149, +0.200] — restoring the
+parent's surface hydrophobics restores the parent's aggregation propensity.
+Still inside the natural range.
+
 ## 3. What we can defend
 
 **The latent-noise axis is real and unexplored.** Every shipped La-Proteina
@@ -128,6 +169,15 @@ natural reference is right-skewed enough that under its median B4 is closest.)*
 ---
 
 ## 4. What is probably publishable
+
+**The retraction is now independently confirmed.** We reimplemented Rosetta's
+published 2012 `hpatch` — a peer-reviewed patch metric we did not design, which
+we expected to *favour* us — and **the combination's gain vanishes at all four
+grid points**, with redesign *significantly removing* patch area at three of
+them. We also measured that `hpatch` **still partially rewards the alanine
+loading** (alanine's exposed nonpolar area is 0.80 of phenylalanine's, because
+its lone side-chain atom is the most exposed of any residue), which makes the
+null result stronger rather than weaker.
 
 **Not the method.** Genie (ICML 2023) already selects its noise scale by a
 harmonic mean of designability and diversity, using the same symbol η; and
