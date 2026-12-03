@@ -132,3 +132,90 @@ connected_components` implementation on **25/25** real generated proteins
 | assignment (~89%) not backbone (~7%) | still standing; section 2 tests it harder |
 | late-trajectory emergence (t ~ 0.65-0.80) | still standing |
 | **suppression graded by training rarity (rho = 0.821)** | **RETRACTED -- mathematically induced** |
+
+---
+
+# Section 2: backbone vs identity assignment, via a fixed-backbone designer
+
+`scripts/exp_fixed_backbone.py`. The previous round's counterfactual transplant
+claimed assignment ~89% / backbone ~7%. **That was wrong**, and this corrects
+it. The transplant moved an *aggregate* assignment curve between arms, which
+ignores that the backbone constrains which positions can host a hydrophobic
+side chain at all. The honest test is to put a different, established designer
+on the *same* backbones. ProteinMPNN (Dauparas et al. 2022, MIT, vendored at
+`vendor/proteinmpnn/`) is the field standard.
+
+Burial here must be identity-independent or the comparison is circular, so it
+is the **CB neighbour count within 10 A** -- purely geometric -- rather than
+RSA. That is a different definition from everywhere else in this project,
+hence gate G1.
+
+**Gate G2 passes**: MPNN sequence recovery 0.488 (crystal), 0.391 (AFDB),
+0.544 (generated) against ~0.05 chance.
+**Gate G1 passes**: on native sequences the geometric measure reproduces the
+RSA-based ordering -- crystal 0.6051, AFDB 0.6588, generated 0.2206.
+
+| backbone | native seq | MPNN T=0.1 | MPNN T=0.3 |
+|---|---|---|---|
+| crystal | 0.6051 | **0.6122** | 0.5928 |
+| afdb | 0.6588 | **0.7665** | 0.7540 |
+| generated | 0.2206 | **0.3908** | 0.4235 |
+
+## The counter-hypothesis is refuted
+
+The control that could have sunk the whole finding: ProteinMPNN is widely
+noted to favour charged, polar surfaces, so if **MPNN on crystal backbones**
+were itself far below native crystal, surface-hydrophobic suppression would be
+generic to sequence design and not an LD1 defect.
+
+It is not. MPNN reproduces native crystal almost exactly (0.6122 vs 0.6051)
+and *exceeds* native on AFDB (0.7665 vs 0.6588). **Surface-hydrophobic
+suppression is not a generic property of sequence-design models.**
+
+## Both causes are real, and the backbone is the larger one
+
+Decomposing the 0.2206 -> 0.6122 gap, and robust across four burial
+definitions:
+
+| burial definition | LD1 native | MPNN/LD1 bb | MPNN/crystal bb | % assignment | % backbone |
+|---|---|---|---|---|---|
+| tercile | 0.2206 | 0.3908 | 0.6122 | 43.4% | 56.6% |
+| nbr < 12 | 0.2060 | 0.3937 | 0.6197 | 45.4% | 54.6% |
+| nbr < 15 | 0.2660 | 0.4140 | 0.6281 | 40.9% | 59.1% |
+| nbr < 18 | 0.4451 | 0.5613 | 0.6990 | 45.8% | 54.2% |
+
+**~41-46% is identity assignment** -- recoverable by swapping in a better
+designer on LD1's own backbone. **~54-59% persists even with a field-standard
+designer on that same backbone**, so LD1's backbones are themselves partly
+unable to host surface hydrophobics. The earlier 89/7 claim is **retracted**.
+
+A side observation that cuts the same way: MPNN recovers **LD1's own sequences
+at 0.544**, higher than it recovers crystal sequences (0.488). LD1's sequences
+are unusually predictable from backbone alone -- an idealisation signature in
+its own right.
+
+## The residual backbone term is not compactness
+
+| arm | Rg/L^0.38 | mean CB neighbours | L |
+|---|---|---|---|
+| crystal | 2.332 | 16.01 | 166 |
+| afdb | 2.762 | 14.25 | 156 |
+| generated | **2.141** | 16.21 | 140 |
+
+Generated backbones are more compact, so compactness is the obvious
+explanation for the residual. It does not hold. In the overlapping
+Rg/L^0.38 window [2.030, 2.250] -- which contains **all 40** generated
+proteins and 21 crystals -- MPNN still reads **0.6032 on crystal backbones vs
+0.3908 on generated**, essentially the unmatched gap.
+
+Matching introduced no detectable selection bias: matched crystal native is
+0.5925 [0.5325, 0.6483] against 0.6051 [0.5609, 0.6476] unmatched. AFDB could
+not be matched (only 4 proteins fall in the window) and is excluded from this
+comparison.
+
+Pearson(Rg/L^0.38, MPNN ratio) = **+0.430** across all backbones, so
+compactness does carry some real signal -- expanded backbones admit more
+surface hydrophobics -- but it does not account for the residual. Whatever
+makes LD1's backbones inhospitable to surface hydrophobics is a property of
+their local surface geometry, not their overall compactness, and is **not yet
+identified**.

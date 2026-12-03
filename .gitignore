@@ -19,3 +19,7 @@ paper.html
 
 # local scratch findings, deliberately untracked
 NOTES-local.md
+
+# ProteinMPNN: vendored upstream clone, fetched by scripts/exp_fixed_backbone.py
+# (git clone --depth 1 https://github.com/dauparas/ProteinMPNN.git vendor/proteinmpnn/repo)
+vendor/proteinmpnn/
