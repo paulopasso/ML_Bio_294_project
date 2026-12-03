@@ -2065,6 +2065,14 @@ a usable screen, not a hidden risk.
 
 #### THE KNOB ALONE FAILS THIS TEST — DIRECTION ONLY. THE MAGNITUDE BELOW IS RETRACTED.
 
+**SECTION 3.23 SUPERSEDES THIS SUBSECTION'S INTERPRETATION.** On canonical
+seeds, B0 -- an arm with no noise knob at all -- also inflates significantly,
+and its entire inflation disappears when the four designability failures are
+excluded (apolar +1.089 SIG over all 30 refolded, -0.083 ns over the usable
+26). Inflation through folding is therefore a FOLDABILITY artifact, not an
+arm's chemistry, and the B1 reading below is most likely its low scTM
+re-expressed rather than an independent finding.
+
 **CORRECTION, entered before the table it applies to.** The B1 column below was
 computed on `a2_pred_highnoise_global_1_0.npz`, which holds **seed 3 only** —
 Agent 3's scaled bank, and B1's *least* favourable draw — while every
@@ -2138,6 +2146,96 @@ The honest combined statement, replacing the end of 3.18:
 
 This is the one measurement tonight that breaks a claim before publication
 rather than after, and the claim it breaks is mine.
+
+### 3.23 The matched canonical recomputation: the inflation is a FOLDABILITY artifact, not an arm property
+
+`scripts/a5_canonical.py`, `results/a5_canonical.parquet`. All numbers on
+canonical seeds 0–2, reported per seed as well as pooled.
+
+**B1 still cannot be assessed.** `a2_pred_highnoise_global_1_0.npz` holds seeds
+**3 and 4 only** — zero canonical overlap — so the arm is skipped here by
+design rather than pooled across incomparable draws. The magnitude question
+stays open until Agent 2's canonical 30 land. Everything below is the
+comparator structure that question will be answered against.
+
+#### (a) Design → refold, and the seed heterogeneity that pooling would hide
+
+| B0 default, n=30, all with a prediction | design | refold | pooled Δ | per seed (s0/s1/s2) |
+|---|---|---|---|---|
+| `apolar_pr` | 23.016 | 24.105 | **+1.089 [+0.049, +2.574] SIG** | +0.399 / −0.038 / **+2.906** |
+| `largest_patch_h6` | 3.333 | 4.567 | **+1.233 [+0.067, +2.833] SIG** | +1.500 / +0.600 / +1.600 |
+| `sap_max` | 0.168 | 0.250 | **+0.082 [+0.002, +0.185] SIG** | +0.048 / +0.008 / **+0.190** |
+| `rg` | 2.122 | 2.193 | **+0.071 [+0.008, +0.161] SIG** | +0.014 / +0.009 / **+0.190** |
+
+**Seed 2 carries almost the whole effect.** A pooled number alone would have
+reported B0 inflating significantly on four statistics while concealing that
+one of three seeds supplies it — the same error being corrected from the B1
+seed-3 row. Per-seed reporting is now mandatory for anything in this family.
+
+#### THE DECISIVE RESULT: conditioning on usability removes B0's inflation entirely
+
+| B0 default | all refolded (n=30) | **usable only, U1 & U2 (n=26)** |
+|---|---|---|
+| `apolar_pr` | **+1.089 SIG** | **−0.083 [−0.292, +0.115] ns** |
+| `largest_patch_h6` | **+1.233 SIG** | +0.346 [−0.154, +0.962] ns |
+| `sap_max` | **+0.082 SIG** | +0.000 [−0.028, +0.031] ns |
+| `rg` | **+0.071 SIG** | +0.006 [+0.002, +0.010] SIG but negligible |
+
+**All of B0's apparent inflation lives in the four proteins that fail
+designability.** Drop them and every effect vanishes — the apolar delta even
+changes sign. So inflation through folding is **not a property of an arm's
+chemistry; it is what happens to proteins that do not fold.**
+
+**This collapses (c) and (d) into one point.** A folded structure exists only
+for a refolded protein, so conditioning on having a prediction conditions on
+foldability. B1 is a ~47.5%-usable arm, so its refolded population is loaded
+with near-failures — and B0, at 87% usable, already shows the *entire* effect
+coming from its small failing tail. **The strong prior is therefore that B1's
+inflation is its low scTM re-expressed, not an independent finding.** That is
+exactly the double-counting to avoid: the folded structure disagrees with the
+designed one, so it has different chemistry from it; the low scTM is *why*.
+**When B1's canonical set lands, the usable-only subset is the number that
+matters, not the pooled one.**
+
+#### The redesigned arms are faithful, and drift toward suppression
+
+| usable-only | `apolar_pr` | `wsurf_ratio` | `wexp_per_res` | `largest_patch_h6` |
+|---|---|---|---|---|
+| `mpnn_highnoise` (n=29) | **−0.572 [−0.885, −0.255] SIG** | **−0.017 SIG** | **−0.004 SIG** | +0.034 ns |
+| `rep_hyd6` (n=10) | −0.186 ns | **−0.032 [−0.057, −0.007] SIG** | −0.007 ns | −1.000 ns |
+
+Both move slightly **down** through folding — marginally *more* suppressed, the
+correct direction by section 3.21 — and never up. Nothing here inflates.
+
+#### (b) The anchored comparison, generated and folded side by side
+
+Replicating `coord_fig_anchor.py` exactly: log-log fit of per-residue exposed
+apolar area (C+S) on L across 269 crystals, evaluated at L=128, arm and anchor
+bootstrapped **jointly**. Anchor = **28.013 Å²/residue**, and it does not move
+between columns — crystals are experimental, not predicted, so only the arm
+side changes.
+
+| arm | GENERATED | FOLDED |
+|---|---|---|
+| B0 default | −4.996 [−6.032, −3.972] BELOW | −3.907 [−5.326, −2.312] BELOW |
+| `mpnn_highnoise` | −1.408 [−2.310, −0.528] BELOW | −1.763 [−2.738, −0.795] BELOW |
+| **`rep_hyd6`** | **−1.180 [−2.360, +0.005] indistinguishable** | **−1.366 [−2.633, −0.133] BELOW natural** |
+
+**`rep_hyd6` crosses from indistinguishable-from-natural to below-natural when
+measured on folded coordinates — but the crossing is a threshold effect, not a
+change.** The point estimate moves by only **−0.186**, and that movement is
+itself **not significant (−0.186 [−0.787, +0.485] n.s.)**. The generated
+interval already had its upper bound at +0.005, i.e. hard against zero at
+n=10. Reading this as "folding demotes the repair arm" would be quoting a
+boundary crossing as a result — the amendment-28 error. **The defensible
+statement is that `rep_hyd6` sits just below natural on both, and n=10 cannot
+resolve which side of the line it is on.** More seeds would settle it; one more
+protein either way flips the label.
+
+My cross-validation note: this `apolar_pr` is Agent 4's `per_res_C+S`
+reimplemented independently, and the two agree on shared crystals to 0.1–0.3%
+(11OS C+S 3080.6 vs 3071.65; sidechain 2761.6 vs 2757.67), so the columns are
+comparable across our two scripts.
 
 ## 4. The verdict asked for
 
