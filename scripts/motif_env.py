@@ -7,9 +7,10 @@ object from graphein -- `ATOM_NUMBERING`, which is a pure-data dict built by
 xarray, deepdiff and more through a chain of package __init__ files, into the
 one virtualenv that every ESMFold and La-Proteina run in this project depends
 on. That is a bad trade for a dict, so the module is stubbed instead: the
-real resi_atoms.py is read from the wheel ONLY if present, and otherwise the
-atom order is reconstructed from openfold's own atom_types, which is the
-canonical atom37 order and the thing ATOM_NUMBERING is a permutation of.
+atom order is hardcoded below, copied verbatim from graphein 1.7.7 and
+asserted to be a permutation of openfold's atom_types. No fallback is
+provided on purpose: reconstructing the order from atom37 would silently
+produce the WRONG permutation, which is the failure this guards against.
 
 Nothing in vendor/ is modified. Call `setup()` before importing anything from
 proteinfoundation.

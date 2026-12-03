@@ -4097,3 +4097,74 @@ project, and it is where the n=1 evidence here says nothing at all.
 with designability -- not design-side motif RMSD.** Pre-registration of
 thresholds is pending the benchmark-criteria agent, deliberately before any
 arm is run.
+
+## Amendment 64: independent audit of the LD4 pipeline, and what it changed
+
+An independent agent audited `m1_motif_sample.py`, `m2_motif_score.py`,
+`motif_env.py` and `laprot/flow.py` against the vendored upstream, under
+instructions to assume they were wrong. Verdict: batch construction,
+centering, units, config compose, the atom-order shim and the conditioning
+path are all correct, and there is **no leakage**. Four defects were real and
+are fixed; none of the numbers in amendment 63 change.
+
+**64a. Leakage, independently re-tested and more strongly.** The auditor used
+the **internal distance matrix** of the generated motif against the target --
+rotation- and translation-invariant, so immune to any alignment artifact --
+and found max difference **0.587 A**, mean 0.081 A. A literal copy would
+differ by ~1e-6 after a float32 nm->A round trip. This is a better test than
+my elementwise one and it reaches the same conclusion.
+
+**64b. FIXED -- the generated atom mask was missing from scoring (CRITICAL).**
+Upstream scores motif RMSD with `mask_atom_37 = gen_mask * motif_mask_full`
+(`evaluate.py:270`; `designability.py:463` does the same for scRMSD). The
+decoder zero-fills atom37 slots that do not exist for the generated residue
+type, and `coors37_n_aatype` DROPS the atom mask, so without the
+intersection a real coordinate is compared against `(0,0,0)`. Latent on the
+first sample -- generated aatype matched `seq_motif` at all 9 motif positions,
+0 of 79 slots zeroed -- but the auditor measured the cost of a single zeroed
+slot at **0.155 -> 0.709 A**, and a synthetic 9-of-79 case at
+**0.79 -> 41.8 A**, silently. m1 now stores `aatype_full` and m2
+reconstructs the mask from openfold's `restype_atom37_mask`.
+
+**64c. FIXED -- zero-atom selections returned NaN and were counted as
+failures (CRITICAL).** `rmsd_metric` returns NaN rather than raising when a
+mode selects no atoms, which is what a tip-atom motif does under `mode="ca"`.
+The NaN reached the parquet and `(s < 1.0).mean()` scored `NaN < 1.0` as
+False -- recording a silent GATE FAILURE where there was no measurement.
+m2 now raises explicitly, per brief 10 section 8.
+
+**64d. FIXED -- no task/checkpoint guard (HIGH).** `motif_dict.yaml` holds 26
+`all_atom` and 26 `tip_atoms` tasks. LD4 is the all-atom indexed model and
+silently accepted tip tasks, conditioning it out of distribution. m1 now
+refuses them and names the missing LD5 checkpoint. Verified: `1YCR_AA_TIP` is
+rejected.
+
+**64e. FIXED -- runs were not reproducible from their own provenance
+(MEDIUM).** `parse_motif` draws scaffold lengths with the stdlib `random`
+module (`motif_utils.py:152`), not torch and not numpy, so the two seeds m1
+set were both dead and the realised length and motif placement varied run to
+run. All three RNGs are now seeded. Verified: the same seed twice gives
+identical realised L=70 and motif indices `[36..44]`. **The amendment-63
+sample was drawn at L=73 under the unseeded path**; it remains valid as a
+feasibility result but is not reproducible, and the sweep will re-draw.
+m1 also now stores the REALISED contig, which was previously computed and
+discarded, and asserts `x_motif.ndim == 5` after sampling because
+`full_simulation` squeezes its batch dict in place.
+
+**64f. Confirmed by the auditor, and it stands as the governing constraint:**
+the design-side scorer **cannot discriminate eta_z**. At 0.022 A CA and
+0.155 A all-atom against a 1.0 A criterion, `frac<1.0` will be 1.0 for every
+noise arm. The audit's phrasing is worth keeping: this is "the model echoing
+its own conditioning input, measured on the intended backbone" -- a sanity
+check that conditioning works, not a measurement of design quality.
+
+**64g. Known and NOT fixed, recorded so it is not rediscovered.**
+`FlowSampler.__init__` still defaults to `config_name="inference_ucond_notri"`
+with nothing tying it to the checkpoint, so loading LD4 under the default
+would silently reinstate `center_every_step: True`. m1 always passes the
+motif config and asserts the result, so the hazard is closed where it is
+used, not at the source. `motif_env`'s shim is also effectively dead for this
+pipeline -- `motif_utils` takes atom indices from openfold directly, and the
+shim only exists so `constants.py` imports -- and its permutation assert is
+order-blind (multiset equality), so the hardcoded list being correct is what
+makes it safe, not the assertion.

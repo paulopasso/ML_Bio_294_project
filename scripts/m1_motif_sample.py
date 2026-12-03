@@ -84,8 +84,16 @@ def build_batch(cfg: dict, seed: int, which: int):
     the 0-based residue index of every motif position, needed for scoring.
     """
     from proteinfoundation.utils.motif_utils import parse_motif
-    torch.manual_seed(seed * 100003 + which)
-    np.random.seed((seed * 100003 + which) % (2**31 - 1))
+    # parse_motif draws the scaffold lengths with the stdlib `random` module
+    # (motif_utils.py:152 uses random.choices), NOT torch and NOT numpy. Seeding
+    # only those two left the realised length and motif placement
+    # nondeterministic run to run, so a run could not be reproduced from its
+    # own provenance. All three are seeded here.
+    import random as _random
+    _seed = seed * 100003 + which
+    torch.manual_seed(_seed)
+    np.random.seed(_seed % (2**31 - 1))
+    _random.seed(_seed)
     lengths, motif_masks, x_motifs, residue_types, outstrs = parse_motif(
         nsamples=1, **cfg)
     L = int(np.asarray(lengths).ravel()[0])
@@ -145,6 +153,16 @@ def main():
     from laprot.flow import FlowSampler
 
     cfg = load_task(a.task)
+    # TASK/CHECKPOINT GUARD. motif_dict.yaml holds 52 entries: 26 `all_atom`
+    # and 26 `tip_atoms`. LD4 is the idx_AA model; the tip tasks belong to
+    # LD5_motif_idx_tip. Feeding a tip task to LD4 conditions the all-atom
+    # model on a tip-only motif -- silently out of distribution, no error.
+    mode_ = cfg.get("atom_selection_mode")
+    if mode_ != "all_atom":
+        raise SystemExit(
+            f"task {a.task!r} has atom_selection_mode={mode_!r}; "
+            f"{LD4.name} is the ALL-ATOM indexed model. Tip-atom tasks "
+            f"require LD5_motif_idx_tip.ckpt, which is not installed.")
     over = a3_gen.parse_spec(a.spec)
     arm = a3_gen.arm_name(over)
     tag = a.tag or f"{a.task}|{arm}|s{a.seed}"
@@ -171,6 +189,13 @@ def main():
         batch, L, midx, outstr = build_batch(cfg, a.seed, i)
         out = fs.sample(nres=L, nsamples=1, seed=a.seed * 1000 + i,
                         extra_batch=batch)
+        # full_simulation squeezes its batch dict IN PLACE. We rely on
+        # FlowSampler building a fresh dict, so ours keeps both leading dims.
+        # If that ever changes, [0, 0] below would silently slice a (37, 3)
+        # and store garbage, so it is checked rather than assumed.
+        assert batch["x_motif"].ndim == 5, (
+            f"batch was mutated by full_simulation: x_motif.ndim="
+            f"{batch['x_motif'].ndim}, expected 5")
         k = f"{tag}|{i:03d}"
         store[f"{k}|coords"] = out["coords_ang"][0].astype(np.float32)
         store[f"{k}|aatype"] = out["aatype"][0].astype(np.int8)
@@ -182,6 +207,11 @@ def main():
         store[f"{k}|motif_mask"] = batch["motif_mask"][0, 0].numpy()
         store[f"{k}|seq_motif"] = batch["seq_motif"][0, 0].numpy().astype(np.int8)
         store[f"{k}|L"] = np.int32(L)
+        # the REALISED contig: the only record of which scaffold lengths were
+        # actually drawn for this sample. The task's generic contig_string
+        # contains ranges and cannot recover it.
+        store[f"{k}|contig_realised"] = np.array(str(outstr), dtype=object)
+        store[f"{k}|aatype_full"] = out["aatype"][0].astype(np.int8)
         print(f"[m1] {a.task} {arm} s{a.seed} #{i}  L={L} "
               f"motif_res={len(midx)}  {time.time()-t1:.0f}s")
     store["_provenance"] = np.array([repr(dict(

@@ -26,7 +26,6 @@ and the looser <2.0 A are both shown.
 from __future__ import annotations
 
 import argparse
-import re
 import sys
 from pathlib import Path
 
@@ -70,18 +69,57 @@ def score_file(path: Path) -> list[dict]:
         xmot = torch.from_numpy(z[f"{k}|x_motif"]).float() * 10.0  # nm -> ANG
         mmask = torch.from_numpy(z[f"{k}|motif_mask"]).bool()    # (L,37)
         midx = z[f"{k}|motif_idx"].tolist()
+
+        # ---- INTERSECT WITH THE GENERATED ATOM MASK ----------------------
+        # Upstream scores with `mask_atom_37=gen_mask * motif_mask_full`
+        # (evaluate.py:270), and designability.py:463 does the same for
+        # scRMSD. The decoder ZERO-FILLS atom37 slots that do not exist for
+        # the generated residue type, and `coors37_n_aatype` drops the atom
+        # mask, so without this intersection a single residue-type mismatch
+        # at a motif position compares a real coordinate against (0,0,0) --
+        # worth roughly +0.5 A of all-atom RMSD per atom, with no error
+        # raised. Reconstructed from the stored aatype, which is why m1
+        # records it.
+        aat = z.get(f"{k}|aatype_full")
+        if aat is not None:
+            from proteinfoundation.utils import residue_constants as _rc2
+            gm = torch.from_numpy(
+                np.asarray(_rc2.restype_atom37_mask)[np.clip(aat, 0, 20)]
+            ).bool()
+            n_lost = int((mmask & ~gm).sum())
+            mmask = mmask & gm
+        else:
+            n_lost = -1
         r = dict(file=path.name, key=k, task=prov.get("task"),
                  arm=prov.get("arm"), seed=prov.get("seed"),
                  L=int(z[f"{k}|L"]), n_motif_res=len(midx),
                  n_motif_atoms=int(mmask.sum()))
+        r["n_atoms_lost_to_gen_mask"] = n_lost
         for mode in ("ca", "bb3o", "all_atom"):
-            try:
-                v = rmsd_metric(coords, xmot, mask_atom_37=mmask, mode=mode,
-                                align=True, residue_indices=midx)
-                r[f"rmsd_{mode}"] = float(v)
-            except Exception as e:
-                r[f"rmsd_{mode}"] = np.nan
-                r[f"err_{mode}"] = f"{type(e).__name__}: {e}"[:80]
+            # EXPLICIT ERROR, NOT NaN. rmsd_metric returns NaN rather than
+            # raising when a mode selects zero atoms -- which is what happens
+            # on a tip-atom motif under mode="ca", since the conditioning
+            # mask holds no CA. A NaN then flows into the parquet and
+            # `(s < 1.0).mean()` counts `NaN < 1.0` as False, i.e. records a
+            # silent gate FAILURE instead of an absent measurement. Brief 10
+            # section 8 requires failed evaluations to be loud.
+            need = {"ca": [1], "bb3o": [0, 1, 2, 4]}.get(mode)
+            if need is not None:
+                have = int(mmask[:, need][midx].sum())
+                if have == 0:
+                    raise RuntimeError(
+                        f"{path.name} {k}: mode={mode} selects ZERO atoms "
+                        f"(motif mask has no {need} slots). This is a "
+                        f"tip-atom motif scored in a backbone mode; "
+                        f"rmsd_metric would return NaN silently.")
+            v = rmsd_metric(coords, xmot, mask_atom_37=mmask, mode=mode,
+                            align=True, residue_indices=midx)
+            fv = float(v)
+            if not np.isfinite(fv):
+                raise RuntimeError(
+                    f"{path.name} {k}: mode={mode} gave non-finite RMSD "
+                    f"{fv!r}; refusing to record it as a threshold failure.")
+            r[f"rmsd_{mode}"] = fv
         rows.append(r)
     return rows
 
