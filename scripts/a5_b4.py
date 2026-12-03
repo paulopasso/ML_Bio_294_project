@@ -344,6 +344,15 @@ def build(nbr_cut, out_path):
 
     df = pd.DataFrame(rows)
     df["armn"] = df.arm + "/" + df.refiner
+    # Explicit join keys. The coordinator's joint-yield join matched this
+    # table to Agent 2's BY ROW ORDER, which happens to be correct because
+    # rows are appended in (seed, index) order -- verified exactly, all six
+    # arms agree with an independent keyed join. But it is correct by
+    # accident, and would break silently if an arm were ever added or the
+    # loop reordered. These two columns make the join keyable.
+    part = df.protein.str.rsplit("_s", n=1).str[1].str.split("_")
+    df["parent_seed"] = part.str[0].astype(int)
+    df["parent_index"] = part.str[1].astype(int)
     df.to_parquet(out_path, index=False)
     print(f"\nwrote {out_path}: {len(df)} rows")
     return df
