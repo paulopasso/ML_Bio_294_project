@@ -71,6 +71,37 @@ This is not an isolated defect. It is the general shape of the night:
 
 ---
 
+### The same defect on the other axis
+
+We refolded 12 crystal structures **from their own deposited sequences** — the
+only natural anchor anyone in this project built on the quality axis:
+
+| | scTM | usable yield |
+|---|---|---|
+| **natural, own sequence** | **0.9341** | — |
+| B0, La-Proteina at shipped settings | **0.933** | 86.7% |
+| B4 / combination (redesigned) | 0.964 / 0.967 | 96.7% / 98.3% |
+
+**La-Proteina is already at natural parity on designability.** There is no
+headroom on that axis at all — and the redesigned arms **exceed** the natural
+reference. A redesigned sequence that folds *better than a deposited crystal
+structure* is not a better protein; it is evidence the metric rewards
+**foldability, not realism**.
+
+> **So both axes, read alone, prefer something that is not a protein.** The
+> chemistry axis ranks a shuffled sequence above nature; the quality axis ranks
+> a redesigned sequence above nature. That symmetry is the core finding, and it
+> is why the two must be read jointly and against a natural anchor.
+
+It also narrows what the project's goal could have meant: **designability is
+saturated, so the only movement available is on chemistry**, and any arm
+reporting a designability gain is reporting an artifact.
+
+*(Caveat, raised by the agent that built the anchor: n=12, selected, and
+ESMFold was trained on the PDB — so 0.9341 is an optimistic ceiling, not a
+neutral benchmark. The bias is asymmetric: it makes B0's parity more notable
+and cannot manufacture B1's deficit.)*
+
 ### Why that is a finding and not a broken metric
 
 We spent most of the night treating the null as a defect to be engineered away
