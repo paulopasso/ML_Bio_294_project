@@ -404,7 +404,9 @@ non-designable structures neither inflate nor are silently excluded," and
 criticises "conflating these" granularities.
 
 **We think the counter-position is right in general and wrong in this specific
-case, and we have the measurement to say why.** The argument is not that
+case, and we now have the measurement to say why** — Agent 2's refold of the
+permutation null (scTM **0.188**, pLDDT **40.2**, against its parent's 0.932 /
+84.4) closes the last circular step in the argument. The argument is not that
 compositing is good; it is that **here the diversity axis is meaningless
 unmultiplied by the quality axis.** A random permutation of a protein's own
 sequence beats that protein — and beats deposited crystals — on *every*
@@ -493,12 +495,18 @@ science rests on — is the clause that protects against nothing.*
 
 ## 10. Owed, and not done
 
-- **Agent 2's refold of the four sequence adversaries** (`a2_adv_designability.parquet`).
-  Their quality is recorded as `UNMEASURED`, not inherited. They are already
-  rejected by `t_V`/`t_A` without any help from `t_Q`, so the conclusion should
-  not move — but the argument that `U1/U2` exclude the composition-matched
-  nulls remains **unmeasured for the permutations** and should not be asserted
-  until it lands.
+- **Agent 2's refold of the four sequence adversaries** — *partially landed,
+  and it settles the circularity.* `scram_rand`, the verified
+  composition-preserving permutation of B0's own sequence, refolds at
+  **scTM_indexed 0.188 and pLDDT 40.2** (n = 4 of 10). Its parent sits at
+  0.9319 / 84.4. So the permutation null that **beats deposited crystals on
+  every exposed-hydrophobicity statistic we have** (§4.1) collapses completely
+  on folding, and `U1`/`U2` reject it by a wide margin.
+  **The §7.1 defence is therefore no longer circular: it is measured.** The
+  chemistry axis genuinely acquires its meaning only conditional on folding,
+  and the conjunction is what supplies that condition. Still owed: the
+  remaining 6 replicates and the three other sequence adversaries, whose
+  quality stays recorded as `UNMEASURED` rather than inherited.
 - **Full physical scoring of the helix adversary** (FASPR refuses the backbone).
 - **Length stratification.** Everything here is L = 128. Agent 1's warning that
   the length confound hits `t_D` and `t_Q` in opposite directions is
