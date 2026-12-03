@@ -1390,9 +1390,9 @@
   "n": 10,
   "nsteps": 400,
   "seeds": [
-   9
+   10
   ],
-  "sec_per_sample": 41.77067878246307,
+  "sec_per_sample": 41.61117382049561,
   "realised": {
    "bb_ca": {
     "simulation_step_params": {
