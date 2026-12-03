@@ -73,6 +73,15 @@ ARMS = {
     "grad_rep":    SPEC(kind="guide", noise=1.0, alpha_z=1e-3, w_rep=1.0),
     "grad_mar":    SPEC(kind="guide", noise=1.0, alpha_z=1e-2, w_rep=1.0,
                         w_mar=1.0),
+
+    # --- side-chain PLACEMENT guidance: the one channel the saturation
+    #     argument does not cover (see AGENT-4-guidance.md section 3b).
+    #     Guides local_latents only, so every Ca is exactly fixed and gates
+    #     V1/V3 hold by construction.
+    "place_a3e3":  SPEC(kind="guide", noise=1.0, alpha_z=3e-3, w_rep=1.0,
+                        w_place=1.0),
+    "place_a1e2":  SPEC(kind="guide", noise=1.0, alpha_z=1e-2, w_rep=1.0,
+                        w_place=1.0),
 }
 ARMS.update({
     # post-hoc latent gradient descent, the gradient analogue of ph_proj
@@ -80,8 +89,8 @@ ARMS.update({
                         w_rep=1.0),
 })
 DEFAULTS = SPEC(kind="gen", noise=1.0, alpha_z=0.0, alpha_ca=0.0, t_lo=0.15,
-                t_hi=1.0, every=1, w_rep=0.0, w_hyd=0.0, w_mar=0.0, src=None,
-                iters=0, pmode="atom", beta=0.0)
+                t_hi=1.0, every=1, w_rep=0.0, w_hyd=0.0, w_mar=0.0,
+                w_place=0.0, src=None, iters=0, pmode="atom", beta=0.0)
 
 
 def spec_of(tag):
@@ -110,7 +119,7 @@ def generate(tag, seed, n, nsteps, bank):
     hk = None
     if s["kind"] == "guide":
         obj = PhysicalObjective(w_rep=s["w_rep"], w_hyd=s["w_hyd"],
-                                w_mar=s["w_mar"])
+                                w_mar=s["w_mar"], w_place=s["w_place"])
         hk = GuidanceHook(Autoencoder(AE), cap, obj, alpha_z=s["alpha_z"],
                           alpha_ca=s["alpha_ca"],
                           window=(s["t_lo"], s["t_hi"]), every=s["every"])
@@ -177,7 +186,7 @@ def posthoc(tag, seed, n, bank):
     z0, ca0 = bank[f"{src}_z"], bank[f"{src}_ca"]
     ae = Autoencoder(AE)
     obj = PhysicalObjective(w_rep=s["w_rep"], w_hyd=s["w_hyd"],
-                            w_mar=s["w_mar"])
+                            w_mar=s["w_mar"], w_place=s["w_place"])
     t0 = time.time()
     Xs, aas = [], []
     for b in range(min(n, len(z0))):

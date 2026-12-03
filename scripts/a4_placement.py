@@ -125,9 +125,12 @@ def main():
     ap.add_argument("--src", default="hinoise")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--n", type=int, default=8)
+    ap.add_argument("--bank", default=str(BANK),
+                    help="read latents from a snapshot copy, so this can run "
+                         "while a4_sweep.py is still writing the live bank")
     args = ap.parse_args()
 
-    bank = dict(np.load(BANK, allow_pickle=True))
+    bank = dict(np.load(args.bank, allow_pickle=True))
     key = f"{args.src}_s{args.seed}"
     assert f"{key}_z" in bank, f"{key}_z not cached; run the {args.src} arm"
     Z, CA = bank[f"{key}_z"], bank[f"{key}_ca"]
