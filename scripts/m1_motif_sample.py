@@ -98,12 +98,29 @@ def build_batch(cfg: dict, seed: int, which: int):
     center = flat_x[flat_m].mean(dim=0)
     xm = (xm - center) * mm[..., None]
 
+    # ---- THE DATALOADER DIMENSION ---------------------------------------
+    # `full_simulation` opens with
+    #     for key, value in batch.items():
+    #         if isinstance(value, torch.Tensor) and value.dim() > 0 \
+    #                 and value.size(0) == 1:
+    #             batch[key] = value.squeeze(0)
+    # (product_space_flow_matcher.py:561-568). Upstream's dataset items are
+    # ALREADY batched -- `__getitem__` returns shape (nsamples, num_res, ...)
+    # -- and the DataLoader then wraps them in one more singleton dim, which
+    # that loop strips. So a tensor arriving here must carry TWO leading
+    # dims: (1, nsamples, ...). Passing the natural (nsamples, L, 37) gets
+    # the SAMPLE dimension squeezed away instead, and the immediately
+    # following `assert mask.shape == (nsamples, n)` catches it -- loudly,
+    # which is the only reason this was cheap to find.
+    def _dl(t):
+        return t[None]                              # (1, nsamples, ...)
+
     batch = {
-        "motif_mask": mm[None],                     # (1, L, 37)
-        "x_motif": xm[None],                        # (1, L, 37, 3)
-        "seq_motif_mask": mm.sum(-1).bool()[None],  # (1, L)
-        "seq_motif": rt[None],                      # (1, L)
-        "mask": torch.ones(1, L, dtype=torch.bool),
+        "motif_mask": _dl(mm[None]),                    # (1, 1, L, 37)
+        "x_motif": _dl(xm[None]),                       # (1, 1, L, 37, 3)
+        "seq_motif_mask": _dl(mm.sum(-1).bool()[None]), # (1, 1, L)
+        "seq_motif": _dl(rt[None]),                     # (1, 1, L)
+        "mask": _dl(torch.ones(1, L, dtype=torch.bool)),# (1, 1, L)
     }
     idx = torch.nonzero(mm.sum(-1) > 0).flatten().numpy().astype(np.int32)
     return batch, L, idx, outstrs[0] if outstrs else ""
@@ -159,9 +176,11 @@ def main():
         store[f"{k}|aatype"] = out["aatype"][0].astype(np.int8)
         store[f"{k}|mask"] = out["mask"][0]
         store[f"{k}|motif_idx"] = midx
-        store[f"{k}|x_motif"] = batch["x_motif"][0].numpy().astype(np.float32)
-        store[f"{k}|motif_mask"] = batch["motif_mask"][0].numpy()
-        store[f"{k}|seq_motif"] = batch["seq_motif"][0].numpy().astype(np.int8)
+        # [0,0] strips BOTH the dataloader dim and the sample dim, so what is
+        # stored is (L, 37, 3) / (L, 37) / (L,) for one protein.
+        store[f"{k}|x_motif"] = batch["x_motif"][0, 0].numpy().astype(np.float32)
+        store[f"{k}|motif_mask"] = batch["motif_mask"][0, 0].numpy()
+        store[f"{k}|seq_motif"] = batch["seq_motif"][0, 0].numpy().astype(np.int8)
         store[f"{k}|L"] = np.int32(L)
         print(f"[m1] {a.task} {arm} s{a.seed} #{i}  L={L} "
               f"motif_res={len(midx)}  {time.time()-t1:.0f}s")

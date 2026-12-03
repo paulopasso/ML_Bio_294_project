@@ -57,8 +57,17 @@ def score_file(path: Path) -> list[dict]:
     keys = sorted({k.rsplit("|", 1)[0] for k in z if "|coords" in k})
     rows = []
     for k in keys:
-        coords = torch.from_numpy(z[f"{k}|coords"]).float()      # (L,37,3)
-        xmot = torch.from_numpy(z[f"{k}|x_motif"]).float()       # (L,37,3)
+        coords = torch.from_numpy(z[f"{k}|coords"]).float()      # (L,37,3) ANG
+        # UNITS. parse_motif returns x_motif in NANOMETRES -- it applies
+        # ang_to_nm when reading the PDB (motif_utils.py:271 and :347) -- while
+        # sample_formatting returns coordinates in ANGSTROM. Comparing them
+        # directly is a silent factor-of-10 error that does not crash and
+        # produces a plausible-looking RMSD of a few angstrom. It cost one
+        # wrong reading of this very file: the first scored sample came back
+        # at 4.70 A CA / 5.21 A all-atom, which looked like a failed pipeline
+        # and was actually a failed comparison. nm_to_ang_scale = 10.0,
+        # coors_utils.py:46.
+        xmot = torch.from_numpy(z[f"{k}|x_motif"]).float() * 10.0  # nm -> ANG
         mmask = torch.from_numpy(z[f"{k}|motif_mask"]).bool()    # (L,37)
         midx = z[f"{k}|motif_idx"].tolist()
         r = dict(file=path.name, key=k, task=prov.get("task"),

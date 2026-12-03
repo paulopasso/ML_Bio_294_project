@@ -4031,3 +4031,69 @@ design-side table, so no correction is expected, but "not expected" is not
 "measured"). An MPNN sampling-temperature arm has not been run, and MPNN
 temperature shifts composition, which makes it a live confound for every
 redesigned arm here.
+
+## Amendment 63: LD4 works, and motif placement is already saturated
+
+Brief 10 section 1, complete. Conditional all-atom motif scaffolding now runs
+on this machine. **Do not carry any LD1 conclusion across to LD4 without
+re-measuring it** -- different latent space (AE3, not AE1), different input
+features, different centering convention.
+
+**63a. End to end, verified.** `1YCR_AA` (p53 transactivation-domain motif
+into a de novo scaffold), contig `10-40/B19-27/10-40`, realised L=73 with 9
+motif residues and 79 motif atoms. Load 6-8 s, **51 s/sample** at L=73, 400
+Euler steps, RSS ~3.0 GB. Motif conditioning is confirmed ACTIVE from the
+composed network config -- `feats_seq` contains `x_motif` and
+`feats_pair_repr` contains `x_motif_pair_dists`, neither of which LD1 has --
+and from the absence of any "not in batch" warning for `x_motif` while every
+genuinely unused optional feature does warn.
+
+**63b. Two silent-failure traps, both found and fixed.**
+
+(1) THE DATALOADER DIMENSION. `full_simulation` strips dim 0 from every batch
+tensor whose first dimension is 1 (`product_space_flow_matcher.py:561-568`),
+because upstream dataset items are ALREADY batched `(nsamples, num_res, ...)`
+and the DataLoader adds one further singleton dim. Motif tensors must
+therefore arrive with TWO leading dims, `(1, nsamples, ...)`. The natural
+`(nsamples, L, 37)` has its SAMPLE dimension squeezed away instead. Caught by
+the immediately following `assert mask.shape == (nsamples, n)`.
+
+(2) UNITS, and this one was nearly believed. `parse_motif` returns `x_motif`
+in **NANOMETRES** (`ang_to_nm` at `motif_utils.py:271` and `:347`), while
+`sample_formatting` returns **ANGSTROM**. Comparing them directly is a
+factor-of-10 error that does not crash and yields a plausible wrong answer:
+the first scored sample came back at 4.70 A CA / 5.21 A all-atom, which reads
+exactly like a broken pipeline and was in fact a broken comparison. The
+conditioning had been correct all along. `nm_to_ang_scale = 10.0`,
+`coors_utils.py:46`.
+
+**63c. The motif survives generation, and there is no conditioning leakage.**
+After the unit fix, motif RMSD on the generated backbone:
+**CA 0.022 A, bb3o 0.103 A, all-atom 0.155 A.** Leakage was tested directly
+rather than assumed: the generated motif atoms are **not** bit-identical to
+the target (`np.allclose(atol=1e-6)` is False), raw UNALIGNED deviation is
+mean **0.135 A**, max 0.49 A, and the centroids differ (gen
+`[-0.037,-0.031,-0.029]` vs target `[0,0,0]`). So the model genuinely places
+the motif rather than copying it. Motif indices are contiguous `[34..42]`,
+consistent with the contig's first scaffold segment realising at 34.
+
+**63d. CONSEQUENCE, and it reframes the whole experiment. Motif placement on
+the generated backbone is SATURATED and cannot discriminate between sampling
+configurations.** Default LD4 already achieves 0.155 A all-atom against a
+success criterion of 1.0 A. An arm cannot beat 0.155 A in any meaningful
+sense, so the design-side motif RMSD is useless as a primary metric, and any
+"improvement" measured there would be noise.
+
+The counter-hypothesis in brief 10 section 3 -- "explicit motif conditioning
+already solves this problem" -- is therefore **CONFIRMED for the
+motif-placement half of the task**, on this one sample. Whatever room exists
+for latent noise to help must lie in the OTHER half: whether the scaffold
+folds, whether the motif survives ESMFold rather than merely existing on the
+intended backbone, and whether the surrounding scaffold is designable. That
+is precisely the split that destroyed two earlier headline claims in this
+project, and it is where the n=1 evidence here says nothing at all.
+
+**The primary metric must therefore be motif scRMSD after refolding, jointly
+with designability -- not design-side motif RMSD.** Pre-registration of
+thresholds is pending the benchmark-criteria agent, deliberately before any
+arm is run.
