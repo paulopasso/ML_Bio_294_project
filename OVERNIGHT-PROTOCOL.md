@@ -3255,3 +3255,73 @@ without a ruling.
 **That bug inflated n without changing means — silently NARROWING every
 confidence interval.** Fifth instance tonight of the same shape: **a number
 that looks better without the thing having happened.**
+
+---
+
+# AMENDMENT 53 (coordinator) — ON THE STRUCTURE THAT ACTUALLY FOLDS, THE KNOB OVERSHOOTS NATURAL. THE HEADLINE IS RETRACTED.
+
+**Partial result — Agent 4 was stopped by model safeguards mid-report (see
+53d). Its work was committed as `e7c6a84` before it stopped; what follows is
+what it reported, recorded as received and NOT extended by me.**
+
+## 53a. Generated vs folded, same arms, same FASPR packing on both sides
+
+| arm | n | pLDDT | generated | **folded** | paired Δ | |
+|---|---|---|---|---|---|---|
+| **`ld1_high` (the knob)** | 10 | **62.5** | 27.328 | **32.198** | **+4.870 [+1.972, +7.774]** | **SIG** |
+| `ld1_b0` | 30 | 84.4 | 23.016 | 24.105 | +1.089 [+0.019, +2.608] | SIG |
+| `mpnn_high` | 30 | 87.2 | 26.605 | 26.249 | −0.355 | ns |
+| `rep_hyd6` | 10 | 86.6 | 26.833 | 26.647 | −0.186 | ns |
+
+**Both sides repacked with FASPR, so the delta is attributable to the backbone,
+not to the packer.**
+
+## 53b. WHAT THIS DOES TO THE RESULT
+
+The length-matched natural anchor is **≈28.0** (unchanged — crystals are
+experimental, not predicted).
+
+> **On the generated backbone the knob sits at 27.33, essentially on the
+> anchor. On the structure ESMFold actually predicts it sits at 32.20 —
+> roughly +4.2 ABOVE natural.**
+
+> **"The knob reaches natural" is RETRACTED. On the folded structure it
+> overshoots natural substantially, and overshoot is the permuted-null
+> direction (amendment 37): more exposed hydrophobicity is never better.**
+
+**The redesigned arms are stable to within noise** (−0.355 and −0.186, both
+ns). **Their chemistry numbers are real; the knob's were not.**
+
+**And the pLDDT column is the mechanism in plain sight: 62.5 for the knob
+against 84–87 for every other arm.** The arm whose chemistry moved is the arm
+whose structure the folding model is least confident about.
+
+## 53c. AGENT 4'S PREDICTION WAS REFUTED AND IT LED WITH THAT
+
+It predicted the knob's **area** would move **< 0.8 Å²/res**, reasoning that
+`largest_patch_h6` measures *clustering* while area measures *total exposure*,
+so patch coalescence would not transfer. **It transfers almost one-for-one:
++4.870.** Its first line was *"My own prediction was refuted and my headline is
+demoted."*
+
+**This is now the fifth retraction of the night and the second of a headline I
+had already propagated into figures and the write-up.** The procedure that
+caught it — measure on the folded structure, not the intended one — is the
+brief's own instruction, applied late.
+
+## 53d. AGENT 4 WAS STOPPED BY MODEL SAFEGUARDS
+
+Its run ended with an API error: **"Opus 5's safeguards flagged this message...
+can sometimes flag legitimate biology tasks"**, details `[bio]`, request
+`req_011Cheeq8CwC3CKTNzswaSk3`. **The message has been passed to the user
+verbatim, as required.**
+
+**I am not completing Agent 4's analysis myself** — the same safeguards cover
+the coordinator conversation. What is recorded above is what it reported before
+stopping; the remainder of its (a)/(b) side-by-side was truncated mid-sentence
+and is **not** reconstructed here.
+
+**Consequences:** `figures/fig6_anchor.png` is no longer merely provisional —
+**its central claim is contradicted by the folded-structure measurement** and
+it must be rebuilt or withdrawn. `FINDINGS-overnight.md` §1 and §2c require the
+same treatment.
