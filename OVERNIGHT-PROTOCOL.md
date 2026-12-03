@@ -1773,3 +1773,132 @@ Chennamsetty defines SAP from full-antibody atomistic MD averaged over a
 trajectory, not from one static structure, so SAP_max on a single generated
 backbone already departs from the published method, and Ovo's rho = 0.58
 validates SAP as a concept on clinical antibodies, not our variant.
+
+
+---
+
+# AMENDMENT 36 (coordinator, 01:40) — TWO OF MY THREE METRICS ARE ELIMINATED, AND OUR METRIC TURNS OUT TO BE A 2012 ROSETTA SCORE TERM
+
+## 36a. The natural reference existed all along — my filter was dropping it
+
+`crystal` and `afdb` read NaN only because **my figure filtered to
+`refiner == "faspr"`, and the naturals carry `refiner == "none"`** (they have
+their own native side chains). Same asymmetry Agent 6 flagged for U5. Fixed.
+
+| metric | crystal | AFDB | **natural** | 95% CI |
+|---|---|---|---|---|
+| `wexp_per_res` | 0.1270 | 0.1857 | **0.1564** | [0.1387, 0.1764] |
+| `wsurf_ratio` | 0.6559 | 0.7838 | **0.7199** | [0.6833, 0.7570] |
+| `wexp_mass` | 18.93 | 26.39 | **22.66** | [20.41, 24.77] |
+
+Weighted natural `wsurf_ratio` **0.7199** against 0.750 unweighted.
+
+## 36b. AGENT 5's NULL TEST ELIMINATES TWO OF MY THREE RESULTS
+
+| metric | null | null's dist to natural | B4 | comb | verdict |
+|---|---|---|---|---|---|
+| `wexp_per_res` | 0.1859 | **0.0295** | 0.0663 | 0.0497 | **FAILS** — null beats both arms |
+| `wsurf_ratio` | 1.0034 | 0.2835 | 0.2386 | 0.1483 | **PASSES** — null overshoots |
+| `wexp_mass` | 23.79 | **1.13** | 11.13 | 9.01 | **FAILS** — null beats everything, crystals included |
+
+**`wexp_mass` ranks a randomly permuted sequence as the most natural-like
+object in the study.** The reason is structural: mass and per-residue metrics
+measure *how much hydrophobic material is on the surface*, which a random
+sequence maximises **by having no core**. `wsurf_ratio` is a **ratio**, so it
+measures **burial discrimination**, and its no-information point is a **known
+constant at 1.0** rather than an unbounded maximum.
+
+> **Agent 5's rule, adopted: a quantity whose maximum is attained by noise
+> cannot be read as distance-from-natural at all — "natural" is then just a
+> waypoint en route to nonsense.**
+
+**ONE of my three results survives, and it is reported alone:** `wsurf_ratio`,
+**combination over B4, +0.0903 [+0.0375, +0.1405]**, genuinely second-closest
+to natural. Ordering **B1 0.0956 < comb 0.1483 < B4 0.2386 < B0 0.3360** by
+distance to natural. The ratio is also the most stable reference (crystal/AFDB
+disagree **19.5%** on it vs **46.2%** and **39.4%** on the eliminated two).
+
+## 36c. MY RETENTION PERCENTAGES ARE WITHDRAWN
+
+"Retains 74–78%" is **not supportable**. Resampling all three groups gives
+intervals **30–51 points wide**, with `wexp_per_res` i0 at **[49.9%, 100.8%]**
+— spanning both full retention and half. Correct statement: **redesign keeps a
+majority of the knob's gain and loses a significant minority.** Use the
+**paired** comb-vs-B1 contrast, which shares parents: **−0.0527 [−0.0924,
+−0.0116]** at i0, **−0.0757 [−0.1140, −0.0356]** at i1. My "retains 78%" and
+Agent 5's "B1 exceeds the combination" are **one fact in two framings**.
+
+Conditioning on folding is **inert here** (pass rates 29–30/30; contrast shifts
+≤0.0045). It binds only on B1.
+
+## 36d. F22 SURVIVES — Agent 5 narrowed its own rule, correctly
+
+My amendment-32 blanket ban was **too broad**, and Agent 5 said so about its
+own rule. **HYD6 excludes alanine by construction**, so the inflation that
+broke HYD9 cannot touch it, and Agent 2's objection concerned
+*conditioning-induced* growth while F22 is a **paired within-protein
+interaction**.
+
+**Corrected rule:** contiguity on an **alanine-containing** set is
+inadmissible; **weighted** contiguity is admissible but uninformative here;
+**strict-set** contiguity is admissible **and requires a paired design**
+(between-protein sd 2.07). F22 has one. **Qualification that travels with it:
+HYD6's null result is "fails to clearly fail", not a clean pass** (+0.967
+[−1.47, +3.00] vs HYD9's +5.317 and weighted patch's +4.149), so the pairing is
+doing real work under a load-bearing mechanism.
+
+## 36e. OUR PATCH METRIC IS A PUBLISHED 2012 ROSETTA SCORE TERM — and the published one is immune to what killed us
+
+**`hpatch`** — Jacak, Leaver-Fay & Kuhlman, *Proteins* 2012, PMID 22223219,
+Rosetta v3.3. It does three things to us at once.
+
+**1. Its stated motivation is our governing distinction, verbatim:** *"The
+surfaces of most native proteins do not expose large amounts of hydrophobic
+surface area"* … *"even though, generally, about 30% of the surface-exposed
+residues are hydrophobic"*, while designs *"do tend to expose large amounts."*
+**That is "composition is solved, placement is not", published thirteen years
+before us. We cite it; we never claim it.**
+
+**2. It narrows the audit claim.** hpatch is a genuine patch *metric* in the
+most-used design package, so the surviving claim is now: **no published
+EVALUATION OF GENERATIVE MODELS reports a surface-chemistry metric** — same
+class as BindCraft's `Surface_Hydrophobicity <= 0.35`, but stronger.
+
+**3. It is immune to the artifact that killed us.** Per-atom SASA; joins
+exposed hydrophobic **atoms** whose SASA overlaps; union-find connected
+components; scores each patch **by AREA**. **No residue counts, no alphabet.**
+Alanine inflates a count but contributes almost no hydrophobic *area*, so
+**neither the 14.3% alanine loading nor the 9-set/6-set flip could arise.**
+
+**ASSIGNED TO AGENT 5 AS TOP PRIORITY: recompute the patch metric as `hpatch`
+on existing structures. A metric swap — no regeneration, no refolding, no
+lock.** Both outcomes are decisive:
+- **gain survives** → the retraction was a metric artifact, and we have the
+  result measured with a **peer-reviewed statistic we did not design**;
+- **gain vanishes** → the retraction is **independently confirmed** by that
+  statistic, far stronger than our own strict-set variant, which a reviewer can
+  dismiss as a set chosen after seeing the answer.
+
+**Run the null test on hpatch too.** If a permuted sequence also maximises
+hpatch area, the quantity is irreducibly unmeasurable without conditioning on
+folding — itself a publishable conclusion.
+
+## 36f. Two further corrections from Agent 1
+
+**"Nobody calibrates gates" is reworded, not dropped.** Conformal/FDR
+calibration **is** established in protein ML (Nat Commun 2025, CPEC,
+TxConformal) but **never for validity-gating generated structures**. Say that —
+it shows the statistical lineage. And state TxConformal's caveat first: **we
+calibrate on naturals and apply to generated backbones, so our gate is
+*calibrated*, not *guaranteed*.**
+
+**Lijnzaad cuts against us and must be quoted:** bare contiguity **over-merges**
+patches because surfaces are ~60% hydrophobic. That is precisely why hpatch is
+atom-level, and it is the published form of the objection we discovered
+ourselves.
+
+**Lead the "unmeasured axis" section with Agent 7's datum, not the string
+audit: Genie's F1 assigns B4 0.771 and the combination 0.761–0.771 — it cannot
+separate them at all.** That converts "the field has never measured this axis"
+from an **absence** into a **demonstration**, with the 18x10 zero-occurrence
+table as corroboration.
