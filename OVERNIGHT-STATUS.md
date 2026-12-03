@@ -1,5 +1,28 @@
 # Overnight status — the entry point. Rewritten 01:45 PST, 2026-12-03.
 
+> ## COORDINATOR STOPPED AT 02:55 — USAGE LIMIT, NOT THE 09:00 DEADLINE
+>
+> **The overnight session ended early and NOT at a planned stopping point.**
+> Work committed through this point is complete and audited. **Work in flight
+> was still running when coordination stopped**, and its results — if they
+> landed — are committed by the agents themselves but **were never integrated,
+> audited, or reconciled against the write-up.**
+>
+> **Treat any artifact newer than this note as UNREVIEWED.**
+>
+> **In flight when I stopped:**
+> - **Agent 3** — generation at **90/113 matched**, seeds 9–11 remaining, ETA ~03:32.
+> - **Agent 2** — B1 canonical-30 recovery (ETA ~03:05), then scale-up, then the re-registered `rep_hyd6` vs `mpnn_highnoise` test.
+> - **Agent 5** — the folded-structure chemistry recomputation across all nine seeds. **This is the one that matters most.**
+> - **Agent 4** — **DEAD**, terminated by model safeguards mid-report. Work committed at `e7c6a84`.
+>
+> **The single most important open question**, and it is unresolved: **does the
+> knob's patch inflation track the ARM or track COMPACTNESS?** If compactness,
+> the mechanism is "expanded backbones fold worse" and the knob is partially
+> exonerated. **Amendment 54–56 explain why the current evidence cannot
+> separate these.** Do not quote the +4.870 magnitude; it rests on one
+> pathological seed.
+
 **Read `FINDINGS-overnight.md` first. Then `figures/fig5_suppression.png`.**
 Everything else below is navigation.
 
