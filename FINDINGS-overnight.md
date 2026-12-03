@@ -52,11 +52,13 @@ with twelve adversary families. The protection turned out wildly unequal:
 
 This is not an isolated defect. It is the general shape of the night:
 
-- A **random permutation** of a sequence beats our best method *and* beats
-  deposited crystals on every exposed-hydrophobicity statistic — **including
-  the weighted ones**. It then **folds at scTM 0.188** (vs its parent's 0.932).
-  So the chemistry axis **ranks noise above nature when read alone**, and is
-  only meaningful *conditioned on folding*. Measured, not argued.
+- A **random permutation** of a sequence beats **the very protein it was made
+  from** on every exposed-hydrophobicity statistic — counts, weighted counts,
+  and **alphabet-free atomic surface area alike** (permuted crystal 1.849 vs
+  that same crystal 0.933). It then **folds at scTM 0.188** against its
+  parent's 0.932. So the chemistry axis **ranks noise above nature when read
+  alone**, and is only meaningful *conditioned on folding*. Measured, not
+  argued.
 - Our own first headline (a 93.7% gap-closure) was **alanine padding**. Under a
   **standard** negative-alanine bias — which is routine practice with
   ProteinMPNN, so our unbiased run was the unusual choice — the entire
@@ -68,6 +70,33 @@ This is not an isolated defect. It is the general shape of the night:
   gate, because **nobody calibrates gates on natural structures**.
 
 ---
+
+### Why that is a finding and not a broken metric
+
+We spent most of the night treating the null as a defect to be engineered away
+— first by changing the alphabet, then by weighting residues, then by weighting
+atomic area. **None of it worked, and the reason is the result:**
+
+> **Exposed hydrophobic surface is a quantity real proteins actively
+> *suppress*. Permutation removes the suppression, so a shuffled sequence
+> necessarily scores above the protein it came from. There is no statistic of
+> exposed hydrophobic clustering for which "more" is better.**
+
+So the axis cannot be read as a magnitude at all. **The target is a specific
+suppressed level, with the null marking the unsuppressed baseline** — and our
+generators sit **below** natural, *over*-suppressed rather than under. Every
+number here is therefore a **gap closure toward a natural anchor**, never a
+maximum. That is also what separates the two problems we had conflated:
+alanine inflation was a genuine metrology defect and area weighting fixes it;
+null-beats-parent was never an artifact at all.
+
+Once the alphabet is removed, the method contrast stops flipping — the 10-of-28
+sign instability **was the alphabet, not the comparison**. The ordering that
+survives is the same one three independent routes give:
+
+```
+B0 0.341  <  B4 0.494  <  combination 0.637  <  B1 (knob alone) 0.805  <  crystal 0.866
+```
 
 ## 3. What we can defend
 
@@ -127,7 +156,19 @@ Proposed framing — deliberately not "we propose a new score":
 
 ---
 
-## 6. Honest process note
+## 6. The decision that the framework's credibility rests on
+
+The agent that built the evaluation metric predicted that recomputing it on a
+**published** statistic (Rosetta's 2012 `hpatch`) would **stabilise the result
+in our favour** — and then **declined to do it**, leaving the metric frozen as
+pre-registered, on the grounds that adopting a measure *after seeing how it
+ranks your own methods* is exactly the shopping the protocol forbids. It is
+logged as a pre-registered follow-up instead.
+
+We think that refusal is worth more to this project than the result it declined
+to claim, and we are reporting it rather than quietly benefiting from it.
+
+## 7. Honest process note
 
 The project reversed **four times** overnight, each time on measurement, and
 every reversal was forced by an agent auditing a result it would have preferred
@@ -136,7 +177,7 @@ one recurring error was trusting a *report* over an *artifact*: a log line, a
 filename, a metric that moved. **"The script printed success" is not evidence
 the script did the thing** — and neither is "the metric went up".
 
-## 7. Still running **[open]**
+## 8. Still running **[open]**
 
 Patch survival through folding · scale-up to n ≈ 113 · MPNN temperature sweep
 (does *their* knob substitute for ours?) · selective repair against a corrected,
