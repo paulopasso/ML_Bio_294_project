@@ -812,3 +812,143 @@ genuine HYD6 patch than MPNN's replacement does** (4.967 vs 3.833). So there
 my abandonment of selective repair in commit `492d2bc` was premature. The
 reason I missed it is recorded plainly: I evaluated the premise with the HYD9
 alphabet, which the alanine padding makes blind to exactly this effect.
+
+---
+
+## 12. The natural HYD6 reference — computed, because it did not exist
+
+`scripts/a4_hyd6ref.py`, `results/a4_hyd6ref.parquet`. 60 crystals, own
+implementation. Every published reference so far is for **HYD9** (crystal
+11.100), which the alanine padding makes uninformative about HYD6. The revived
+premise needs to know whether LD1's 4.967 is **good**, not merely higher than
+MPNN's 3.833.
+
+**HYD6 patch does not depend on chain length** (slope -0.0088 patch/residue,
+Spearman rho -0.058, **p = 0.66**), so length matching is unnecessary and the
+full n=60 set is the right reference:
+
+| reference set | n | mean L | **HYD6 mean** | 95% CI | **median** |
+|---|---|---|---|---|---|
+| all crystals | 60 | 205 | **5.850** | [4.667, 7.217] | **4.0** |
+| L in [100,160] | 13 | 138 | 5.000 | [3.615, 6.538] | 4.0 |
+| L in [100,200] | 21 | 152 | 4.952 | [3.810, 6.143] | 4.0 |
+
+Our arms: LD1/high **4.967**, MPNN/high **3.833**, MPNN/B0 **4.200**,
+LD1/B0 **3.333**.
+
+### The reference does establish a direction — and it is NOT the one HYD9 told us
+
+Against the full-set mean (5.850), **LD1 at high latent noise is the only arm
+inside the natural CI**; both MPNN arms fall below [4.667, 7.217]. Under
+|deviation from natural|, the summary my control 1 established as the correct
+one, the ranking **inverts** relative to the HYD9 story:
+
+| arm | HYD6 | |dev from 5.850| |
+|---|---|---|
+| **LD1 / high-noise** | 4.967 | **0.883** |
+| MPNN / B0 (B4) | 4.200 | 1.650 |
+| MPNN / high-noise | 3.833 | 2.017 |
+| LD1 / B0 | 3.333 | 2.517 |
+
+**On the alanine-free metric, the latent-noise knob with no redesign at all is
+the closest arm to natural surface chemistry, and every redesign moves away
+from it.** That is the exact opposite of the HYD9 conclusion, and it is the
+strongest result for the noise knob anywhere in this project. It also finally
+states the real trade in a metric that is not gameable: **high-noise LD1 has
+near-natural surface chemistry and broken foldability** (scTM 0.778, 53%
+confident), and MPNN buys the foldability by spending the chemistry.
+
+### But I must flag how weak this reference is, in three ways
+
+1. **It is strongly right-skewed**: every length window has **median 4.0**
+   against a mean of 5.0-6.8. Under the **median**, MPNN/B0 (4.200) is the
+   closest arm and LD1/high is second. **Which arm looks best depends on
+   whether you use the mean or the median.** I am reporting both rather than
+   choosing the one that favours a conclusion.
+2. **The CI is wide enough to contain almost everything.** On the length-matched
+   set [3.615, 6.538], **all three** of LD1/high, MPNN/high and MPNN/B0 fall
+   inside. The full set excludes the MPNN arms, but only just.
+3. **n is small for a reference** (60 crystals, 13 length-matched) and the
+   burial cut of 17 was calibrated at L=128 while crystals average L=205
+   (crystal exposed_frac 0.591 vs our 0.577 — close, so the cut transfers, but
+   it was not calibrated for them).
+
+**Honest summary: the natural HYD6 reference is too imprecise to rank our arms
+confidently, but it is precise enough to say that LD1-at-high-noise is not
+anomalous and that MPNN's -1.133 moves away from the natural mean.** Whether
+"more HYD6" is better is therefore **established in direction and not in
+magnitude**. That is the input the revived premise needed and did not have.
+
+## 13. PRE-REGISTERED PREDICTIONS — the revived selective-repair arm
+
+Protect the **exposed HYD6** residues on high-noise backbones, redesign
+everything else with full MPNN, one sequence per backbone, same 30
+(seed, index) parents. Matched control: **random-position protection at
+exactly matched counts**. Protected set size, measured: **14.90 of 128
+residues = 11.6%** (range 5-23).
+
+### R1 — HYD6 retention is a TAUTOLOGY, deductively, and cannot be the target
+
+The protected set *is* `LD1_HYD6 AND exposed`. Burial is identity-free and the
+backbone is fixed, so `exposed` is unchanged by redesign. Fixing those
+positions keeps their residues, so the post-redesign selected set is a
+**superset** of the protected set, and the largest single-linkage cluster of a
+superset is **>= that of the subset**. Therefore:
+
+> **HYD6 patch >= 4.967 with probability 1, and HYD6 retention is 100% by
+> construction.**
+
+This is the same structure as my C1a deduction. **So "verification target:
+HYD6 retention" cannot be evidence of merit** — it is a *correctness check*
+(anything below 4.967 is a bug, most likely MPNN silently ignoring the fixed
+positions, which is exactly what the coordinator asked me to verify). I am
+registering this before running so that a guaranteed result is not later
+reported as a finding. **The real question is what the protection COSTS.**
+
+### R2 — the cost, and it should be large
+
+The protected positions are the **worst-supported positions in the protein**:
+my control 2 measured exposed positions at a -0.616 log-prob penalty on
+high-noise parents, the largest of any arm. Protection forces MPNN to accept
+exactly those. Predictions:
+
+- **R2a** scTM falls from full redesign's **0.965** to **0.88-0.94** — above
+  the unredesigned parent's 0.778 but clearly below full redesign.
+- **R2b** clashes rise above full redesign's 0.0086/residue but stay under the
+  V2' limit of 0.10, landing in **[0.01, 0.05]**.
+- **R2c** usable yield (U1-U5) falls below full redesign's 20/30.
+
+### R3 — the matched random control, and the direction is the informative part
+
+- **R3** HYD6 protection costs **MORE** scTM than protecting the same number
+  of random positions, because the HYD6-exposed set is specifically the set
+  MPNN most wants to change. Registered as a strict inequality. If random
+  protection costs the *same*, then the cost is "mutating fewer residues" and
+  the choice of positions is doing nothing — which would make the method
+  pointless even though its HYD6 number is guaranteed.
+
+### R4 — does it buy anything PHYSICAL? My honest expectation: NO
+
+The coordinator asked which way I lean. I lean negative, for four reasons, and
+I am registering the specific one that would change my mind.
+
+- **R4a** The headroom is **small**: the ceiling on protection's HYD6 gain over
+  full redesign is **+1.133** patch units (4.967 vs 3.833), and the natural
+  reference's own CI is **[4.667, 7.217]** — wider than the effect.
+- **R4b** My control 3 showed **70-77%** of patch-metric movement is
+  composition rather than placement, and protection works by *reimporting LD1's
+  composition* at 11.6% of positions. So I expect HYD6 to move (guaranteed) and
+  **nothing physical to move with it**.
+- **R4c** Experiment 1 is direct evidence for this: the alanine bias changed
+  HYD9 by -4.000 and moved HYD6 by **-0.133 (CI spanning zero)**. HYD6 is
+  *stiff* — it barely responds to a large intervention. Protection pins it by
+  force rather than improving the sequence's tendency to produce it.
+- **R4d** Under the **median** natural reference (4.0), preserving LD1's 4.967
+  moves **away** from nature, not toward it. So even the sign of the benefit is
+  reference-dependent.
+
+**What would change my mind:** HYD6 patch rising above 4.967 (i.e. MPNN
+*adding* HYD6 at unprotected positions on top of the guaranteed floor) while
+scTM stays above 0.95 and clash stays at full-redesign level. That would mean
+protection changed MPNN's behaviour elsewhere rather than merely freezing 12%
+of the sequence, and it is a result I would not be able to explain away.
