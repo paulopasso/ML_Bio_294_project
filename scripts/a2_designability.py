@@ -169,14 +169,20 @@ def gen_geometry(X, mask=None):
     }
 
 
-def _save_preds(arm, store):
-    """Persist predicted atom37 coords + masks so all-atom questions are free."""
+def _save_preds(arm, store, quiet=False):
+    """Persist predicted atom37 coords + masks so all-atom questions are free.
+
+    Called periodically DURING an arm as well as at its end. Holding the store
+    in memory until the arm completes meant a crash discarded every predicted
+    structure -- the failure that cost ~60 refolds to recover for Agent 5.
+    """
     if not SAVE_PRED or not store:
         return
     path = REPO / "results" / f"a2_pred_{arm.replace('.', '_')}.npz"
     np.savez_compressed(path, **store)
-    print(f"[a2] saved {len(store) // 3} predicted structures -> {path.name}",
-          flush=True)
+    if not quiet:
+        print(f"[a2] saved {len(store) // 3} predicted structures -> {path.name}",
+              flush=True)
 
 
 def run_arm(arm, spec, rows, out=OUT):
@@ -232,6 +238,8 @@ def run_arm(arm, spec, rows, out=OUT):
                   f"scRMSD={row['scRMSD']:.2f} pLDDT={row['plddt_mean']:.1f} "
                   f"{row['seconds']:.1f}s", flush=True)
             pd.DataFrame(rows).to_parquet(out)
+            if len(store) % 30 == 0:          # every 10 proteins (3 keys each)
+                _save_preds(arm, store, quiet=True)
     _save_preds(arm, store)
     return rows
 
@@ -328,6 +336,12 @@ def run_b4(rows, mpnn_idx=None, out=OUT, arm="B4_mpnn"):
               f"scRMSD={row['scRMSD']:.2f} pLDDT={row['plddt_mean']:.1f} "
               f"id={row['identity_to_ld1']:.2f} {row['seconds']:.1f}s", flush=True)
         pd.DataFrame(rows).to_parquet(out)
+        if len(store) % 30 == 0:           # every 10 proteins (3 keys each)
+            _save_preds(arm, store, quiet=True)
+    # run_b4 previously populated `store` and never wrote it: every predicted
+    # structure for every MPNN arm was discarded. That is what made Agent 5's
+    # patch-survival test impossible and cost a recovery run.
+    _save_preds(arm, store)
     return rows
 
 

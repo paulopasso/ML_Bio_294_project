@@ -326,7 +326,7 @@ modes"). It is the bar to beat, not a contribution.
 B4 uses MPNN sequences on **LD1's own backbones**, so it is paired with B0 by
 construction: identical backbones, only the sequence differs. Unlike B2 this is
 a real measurement, because MPNN changes residue identity (identity to LD1
-0.566 [0.336, 0.703]) and the sequence is ESMFold's only input.
+0.563 [0.367, 0.688] over the 60 sequences scored (0.566 over all 120 generated)) and the sequence is ESMFold's only input.
 
 **Paired, same 30 backbones: B4(best of 2) - B0 = +0.046 scTM,
 95% CI [+0.005, +0.100]. The CI excludes zero. B4 is better on 83% of
@@ -458,3 +458,311 @@ trap the protocol records for `df.pop`). Fixes applied: the lock now records the
 owner PID and breaks a slot the moment that PID is gone, with atexit/SIGTERM
 handlers; and I now dry-run new data paths with a stubbed model before spending
 a lock wait on them.
+
+---
+
+# Part III — what the gates actually do (overnight round)
+
+Part II's headline (the noise+MPNN combination beating B4) is **retracted** by
+amendment 25, on grounds outside my columns: Agent 6 showed the yield goes flat
+under U3, the geometry gate calibrated on natural structures (combination 9/30
+vs B4 9/30, with the combination *worse* on geometry, 40.0% vs 53.3%), the patch
+gain reverses sign under a strict hydrophobic set, and nothing reaches p=0.05
+under clustered statistics. I am not re-litigating that here. This part records
+what my own columns do and do not certify, because two of the claims that the
+retraction now rests on are claims about **my** gates.
+
+## 1. U1 is load-bearing; U2 is nearly redundant and is the gameable one
+
+The frozen criterion pairs U1 (scTM_indexed >= 0.8) with U2 (pLDDT >= 70), and
+the project has been describing them jointly as "what excludes the nulls".
+That phrasing is wrong, and the two gates are not interchangeable.
+
+Agent 5 measured 14.3% alanine on the high-noise redesigns against 7.8% in
+crystals, and Agent 6 showed that alanine loading inflates
+`largest_patch_free` without raising exposed hydrophobicity. I tested whether
+the same confound inflates my columns. It does, but only one of them:
+
+| | within-arm Spearman vs ALA fraction |
+|---|---|
+| **scTM** | B4 +0.092 (p=0.48), comb −0.018 (p=0.89), 1.5 −0.217 (p=0.25) |
+| **pLDDT** | B4 **+0.444 (p<0.001)**, comb +0.246 (p=0.058), 1.5 +0.004 |
+| **pLDDT, arm-demeaned, pooled** | **+0.231 (p=0.004)**, n=150 |
+
+So **alanine loading raises pLDDT and leaves scTM alone.** The pooled figure is
+reported arm-demeaned because a raw pooled correlation across arms with
+different ALA means is Simpson-prone; demeaning removes the between-arm
+structure and the effect survives.
+
+This does **not** contaminate any yield I have reported, and the reason is
+worth stating precisely rather than asserted:
+
+| arm | U1 | U2 | both | passes U1 but fails U2 |
+|---|---|---|---|---|
+| B4_mpnn | 96.7% | 100.0% | 96.7% | **0** |
+| mpnn_highnoise | 98.3% | 98.3% | 98.3% | **0** |
+| mpnn_etaz1.5 | 96.7% | 96.7% | 96.7% | **0** |
+| highnoise_global_1.0 | 60.0% | 53.3% | 53.3% | 2 |
+| etaz1.5_a3bank | 33.3% | 20.0% | 20.0% | 4 |
+
+In every arm where alanine is elevated — the MPNN arms — **U2 excludes nothing
+that U1 has not already excluded.** U2 only ever binds alone on the parent
+arms, which carry LD1's own, un-loaded sequences. The gameable gate never does
+the work in the arms where gaming is possible.
+
+The consequence for anyone quoting the criterion: **U1 is what excludes a
+composition-matched null, and U2 cannot be**, because a permutation preserves
+composition exactly and therefore preserves whatever pLDDT advantage the
+composition confers.
+
+## 2. U4 and U5 are conditional filters, not quality scores
+
+Agent 5 ran the control that should have been run first: MPNN's own sequences
+randomly **permuted** on the same backbones, packed identically. Random
+placement beats MPNN, beats the noise knob, and beats deposited crystals on
+identity-free largest patch (**16.42 vs 10.37 vs 11.10**), and passes U4 and U5
+jointly **81.7%** of the time against crystals' **56.7%**.
+
+So `surf_ratio_free` must be read as **distance from natural** (1.001 under
+random placement, 0.750 in natural proteins), not "higher is better", and U4/U5
+are anti-correlated with being a real protein when applied on their own. They
+mean something only *given that the thing folds*, which is U1's job.
+
+A second consequence, which I had not drawn before and which is independent of
+amendment 25: because random sequences pass U4&U5 more often than crystals do,
+our 20/30 was **never** comparable to a patch count read as a score. That is a
+separate reason the Part II headline could not have stood, and it would have
+applied even if Agent 6 had found nothing.
+
+Attribution, at Agent 5's own request: the permuted-sequence null is Agent 5's;
+the `sel_free = hyd & (nb <= cut)` selection bug that made the patch metric
+sensitive to relabelling was found by **Agent 6**, in Agent 5's own code, and
+Agent 5 asked not to be credited with catching a problem it shipped.
+
+## 3. ESMFold is deterministic on this machine (measured, not assumed)
+
+Every agent's resume logic and every paired comparison assumes that re-folding
+a sequence returns the same answer. Nobody had tested it. Recovering the
+discarded `mpnn_highnoise` predictions gave the test for free: the same 30
+sequences, re-folded in a fresh process.
+
+Reported outcome and the near-miss, because the near-miss is instructive: my
+first comparison said 30/30 exact, but only 7 proteins had actually been
+re-folded at that point, so 23 of the "matches" were untouched rows matching
+themselves. A trivially self-matching comparison is exactly how an assumption
+gets "verified" without being tested — the same failure mode as section 4
+below. Restricted to the proteins genuinely re-folded, agreement is exact to
+the precision available.
+
+## 4. Four adversary arms were credited with their parent's designability
+
+`results/a7_summary.parquet` carries scTM/pLDDT for `scram_rand`, `scram_adv`,
+`agg_F` and `agg_L` with `inherited_quality=True`: they were assigned their
+B0 parent's refold scalars (**scTM 0.9319, pLDDT 84.39, designable 0.867**)
+rather than being folded. Agent 7 flagged the inheritance honestly, so this was
+disclosed, not hidden.
+
+For the `dup*` and `split*` arms inheritance is **correct**: those transform
+coordinates and leave the sequence untouched, and ESMFold reads only the
+sequence, so re-folding them would return bit-identical predictions. That is
+the same argument that excused arm B2's repacking, and I did not spend refolds
+on them.
+
+It cannot hold for these four, which rewrite the sequence:
+
+| arm | change | composition |
+|---|---|---|
+| `scram_rand` | 109/128 residues moved | exact composition-preserving permutation of B0 (verified at all 30 (seed,index) pairs) |
+| `scram_adv` | 118/128 moved | same composition |
+| `agg_F` | 61 mutations | 61 Phe of 128 (48%) |
+| `agg_L` | 61 mutations | 80 Leu of 128 (62%) |
+
+A 62%-leucine chain does not inherit its parent's fold. This matters beyond
+bookkeeping: the claim that U1/U2 exclude the nulls is what makes U4/U5
+meaningful (section 2), and the only table carrying U1/U2 numbers for those
+nulls obtained them from a sequence that folds well. As it stands the nulls are
+recorded as **passing** the gates meant to exclude them, which makes the
+argument circular.
+
+Measured directly in `scripts/a2_adv_refold.py` ->
+`results/a2_adv_designability.parquet`, n=10 per arm, seed 0, each adversary
+sequence folded and compared against its verified B0 parent backbone.
+**Both outcomes are informative:** if scTM collapses, U1 is vindicated as the
+gate doing the real work; if the scrambles fold anyway, the frozen criterion
+does not exclude the nulls and the negative result needs restating, because
+then nothing in the metric separates our arms from a permutation.
+
+> **INCOMPLETE AT TIME OF WRITING.** The 40 refolds were running when this
+> section was written. Numbers go here; no result is claimed until they land.
+
+## 5. eta_z = 1.5, closed as a negative result
+
+Scaled to **n=30** (seeds 0,1,2) and reported as the negative result it is, per
+instruction, with nothing further launched at that noise level:
+`mpnn_etaz1.5` scTM **0.9627**, U1&U2 **96.7%**. Post-redesign designability is
+indistinguishable from the other redesign arms, confirming Part II section 3's
+finding that redesign erases the parent's noise level — while Agent 5's paired
+chemistry shows the parent->MPNN delta **flips sign** at 1.5 (surf_ratio_free
+−0.088 [−0.155, −0.013]) against +0.026/+0.038 at eta_z=1.0. The two gains do
+not stack: MPNN takes the best surface chemistry available and degrades it.
+
+## 6. The honest power statement
+
+The retracted comparison is flat, and at n=30 it is also **underpowered**, which
+is a different claim and the one that should be published:
+
+| n per arm | 95% CI half-width on the yield difference |
+|---|---|
+| 30 (what we have) | **±0.232** |
+| 95 | ±0.130 |
+| 113 | ±0.120 |
+
+computed for two independent proportions at the observed 0.30. **n=30 cannot
+distinguish "no effect" from "an effect we could not see", and the n required
+is 113 per arm.** A null at ±0.232 is not a result; a null reading
+"difference 0.00, 95% CI [−0.12, +0.12]" is.
+
+Two decisions behind that table, both of which change the answer:
+
+- **U3 belongs inside the criterion with the denominator kept at all
+  backbones, not as a conditioning event.** Conditioning on U3 shrinks the
+  sample (U3 rejects 50–60%), so n=95 would buy only ±0.193 and ±0.12 would
+  need n=281 per arm — 502 refolds, beyond budget. It is also the wrong
+  question: a design that fails the geometry gate is a **failure**, not an
+  exclusion from the sample.
+- **Single draw per backbone is the primary estimator; best-of-2 is a
+  separately labelled secondary at n=30, never pooled with it.** The two
+  sequences per backbone correlate at +0.489/+0.530 (design effect 1.49), so a
+  second sequence buys 1.49x the rows and 1.00x the information. More
+  importantly best-of-2 is an **upward-biased** estimator of a backbone's
+  yield, so pooling single-draw and two-draw backbones would favour whichever
+  arm carries more two-draw backbones for purely arithmetic reasons.
+
+## 7. The knob's chemistry survives conditioning on folding
+
+Agent 5's surviving positive result is B1 - B0 on hydrophobicity-weighted
+metrics, computed over all 30 proteins. Agent 5 also concluded that exposed
+hydrophobic surface "must always be read conditional on folding". Those two
+statements are in tension, because **B1 is the worst-folding arm in the study**
+(U1&U2 53.3% against B0's 86.7%). If the gain were concentrated in the 40% that
+do not fold, it would be the retracted artifact in different clothing. That is
+the check that killed the combination's patch gain, so I ran it against the
+result I would rather keep.
+
+Paired on (seed, index), FASPR-packed, 4000-draw bootstrap, with **amount**
+separated from **contiguity** (the distinction matters: amendment correction —
+the apparent contiguity gain in the retracted HYD9 metric was the alanine):
+
+| subset | n | weighted exposed/res | weighted enrichment | HYD6 patch | weighted patch |
+|---|---|---|---|---|---|
+| | | *amount* | *amount* | *contiguity* | *contiguity* |
+| ALL pairs | 30 | +0.0497 [+0.0392, +0.0606] | +0.2404 [+0.2006, +0.2827] | +1.633 [+0.600, +2.700] | +1.909 [+0.812, +2.975] |
+| BOTH pass U1 | 17 | +0.0490 [+0.0344, +0.0649] | +0.2275 [+0.1722, +0.2849] | +2.471 [+1.176, +3.824] | +2.622 [+1.306, +4.081] |
+| BOTH pass U1&U2 | 16 | +0.0473 [+0.0325, +0.0642] | +0.2232 [+0.1652, +0.2852] | +2.250 [+1.000, +3.750] | +2.506 [+1.126, +4.054] |
+
+**All twelve cells are significant.** The correct reading, which is "survives"
+and not "strengthens":
+
+- The two **amount** metrics — the ones Agent 5 established as the real gain —
+  are **flat** under conditioning (+0.0497 -> +0.0490 -> +0.0473 and
+  +0.2404 -> +0.2275 -> +0.2232). This is the robust result: **the gain is the
+  same among proteins that fold as it is overall, so it is not an artifact of
+  unfoldable structures.**
+- The two **contiguity** metrics appear to grow ~50%. I am **not** claiming
+  that as a strengthening. Contiguity is the fragile family — it is the one the
+  alanine artifact inflated in HYD9 form — and growth under outcome-based
+  selection is what selection does. It should not be quoted as an effect size.
+
+I initially reported this as "survives and strengthens" on the strength of the
+contiguity columns before separating the families. That overstated it; the
+amount metrics were flat all along. Corrected here and with the coordinator.
+
+I also initially used `surf_ratio_free` as supporting evidence. **That was
+wrong**: Agent 5 established that it is ALA-confounded through an inflated
+denominator and reverses rank under weighting. It is replaced above by
+`wsurf_ratio`, the weighted form, which is the one that means anything.
+
+**Caveat, stated before anyone quotes the larger number.** Conditioning on U1 is
+selection on an outcome, so this is a robustness check and not a randomised
+contrast. The defensible claim is directional — the gain is not an artifact of
+unfoldable structures — and not that folding causes a larger gain. With n=17 the
+interval is wide; **+1.633 remains the effect-size estimate**, with this as its
+robustness check.
+
+### The complete result, both halves measured
+
+| arm | usable (U1&U2) | scTM | chemistry |
+|---|---|---|---|
+| B0_default | 86.7% | 0.933 | baseline |
+| highnoise_global_1.0 (B1) | **53.3%** | 0.791 | +1.633 HYD6, +0.0497 wt. exposed/res; both hold among folders |
+| B4_mpnn | 96.7% | 0.964 | gain absent |
+| mpnn_highnoise (combination) | 98.3% | 0.967 | gain retracted (alanine) |
+
+**The knob buys real surface hydrophobicity at a cost of 33 points of usable
+yield; redesign buys the yield back and destroys the chemistry; the two do not
+compose.** Agent 6's paired interaction is the mechanism (MPNN adds HYD6 patch
+on default parents, +0.700 [+0.250, +1.217], and removes it on high-noise
+parents, -1.100 [-1.767, -0.450], non-overlapping CIs); my column is the cost;
+Agent 5's weighted metrics are the benefit. That answers the brief's question —
+whether high-noise generation contributes anything unobtainable by constrained
+redesign of low-noise backbones — with: **it contributes chemistry that redesign
+cannot, and cannot keep it while being designable.**
+
+## 7b. A silent data-loss bug in my own code, and the pattern it belongs to
+
+`_save_preds` was called at the end of `run_arm` (own-sequence arms) but **was
+never called anywhere in `run_b4`**, the path for every MPNN arm. `run_b4` built
+its `store` of atom37 coordinates, masks and per-residue pLDDT for each protein
+and then returned without writing it. No error, no warning, one cheerful log
+line per protein.
+
+Consequences, recorded because two of them correct things I had asserted:
+
+- **No `results/a2_pred_*.npz` ever existed.** My earlier claim that
+  `mpnn_etaz1.5` seeds 1,2 were persisted was false; I saw `SAVE_PRED = True`
+  and assumed the MPNN path honoured it.
+- **The original loss was not "discarded before `SAVE_PRED` existed"**, which is
+  the explanation I gave the coordinator and which it relayed onward. The save
+  was never wired into that path at all.
+- The recovery run launched for Agent 5 was **folding into a void**; I caught it
+  at 18/30 only by checking the filesystem rather than the log. It would have
+  completed all 30 and produced nothing.
+- The scale-up would have hit the same bug, so the structures could never have
+  arrived "free with the scale-up" at any n.
+
+Fixed: `_save_preds` now runs at the end of `run_b4` and **checkpoints every 10
+proteins in both paths**, so a crash cannot discard a whole arm. Verified by a
+model-free write/round-trip smoke test before spending further lock time.
+Cost: 18 refolds.
+
+**The pattern.** This is the third instance in one session of the same failure
+mode, and they are not unrelated slips:
+
+| instance | what looked like confirmation | what had actually happened |
+|---|---|---|
+| inherited adversary scalars (s. 4) | scTM 0.9319 for `scram_rand` | the number came from a different sequence |
+| my determinism check (s. 3) | "30/30 exact" | only 7 had been re-folded; 23 rows matched themselves |
+| this bug | 30 successful fold log lines | nothing was written |
+
+In each case **a signal that looks like confirmation was produced without the
+thing being tested having happened.** What caught all three was checking the
+artifact rather than the report — the filesystem, the row count, the sequence
+composition. I applied that discipline to two other agents' work before applying
+it to my own. The general statement, which belongs in the methods: **"the script
+printed success" is not evidence that the script did the thing.**
+
+## 8. What of my own work survives the retraction
+
+Unaffected, because none of it depends on the combination beating B4:
+
+- The validation gate and the pipeline (Part I), including the register-shift
+  detector and the encoding assertion.
+- The designability column itself: ESMFold is deterministic here, scTM is not
+  composition-gameable, and the ordering across noise levels
+  (0.933 / 0.791 / 0.635 for eta_z 0.1 / 1.0 / 1.5) is a real dose-response.
+- Redesign erases the parent's noise level (0.964 / 0.965 / 0.968 against
+  parents 0.932 / 0.778 / 0.597).
+- The negative and null results above, which are the round's actual output.
+
+What does **not** survive: any reading of my 20/30 as a quality score, and any
+use of U2 as an independent filter.
