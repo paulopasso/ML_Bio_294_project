@@ -1902,3 +1902,92 @@ audit: Genie's F1 assigns B4 0.771 and the combination 0.761–0.771 — it cann
 separate them at all.** That converts "the field has never measured this axis"
 from an **absence** into a **demonstration**, with the 18x10 zero-occurrence
 table as corroboration.
+
+---
+
+# AMENDMENT 37 (coordinator, 01:45) — THE AXIS IS SUPPRESSION, NOT MAGNITUDE. THE NULL WAS NEVER AN ARTIFACT.
+
+Agent 7 ran Agent 1's `hpatch` lead on existing parquets (no new jobs) and it
+produced the night's best conceptual result, plus a correction to its own
+report.
+
+## 37a. AREA WEIGHTING DOES NOT FIX THE NULL — and that is the finding
+
+Paired against their **own parents**, alphabet-free and atom-level:
+
+| comparison | count | `exposed_hyd_sasa` | `sap_atom_max` |
+|---|---|---|---|
+| permuted LD1 sequence vs its parent | 8.93 / 3.97 | 2194 / 408 | **1.102 / 0.341** |
+| permuted crystal vs that same crystal | 56.87 / 13.73 | 6822 / 2047 | **1.849 / 0.933** |
+
+**The null still wins, every time, under atom-level area weighting with no
+alphabet at all.** This separates two things we had conflated all night:
+
+- **Alanine inflation IS a genuine metrology defect** — an artifact of counting
+  residues over a hand-picked set. **Area weighting fixes it.**
+- **Null-beats-parent is NOT an artifact.** Exposed hydrophobic area is a
+  quantity **real proteins actively suppress**. Permutation removes the
+  suppression, so the random baseline **necessarily** sits above the protein it
+  came from — for counts, weighted counts and area alike.
+
+> **THERE IS NO STATISTIC OF EXPOSED HYDROPHOBIC CLUSTERING FOR WHICH "MORE"
+> IS BETTER.** The target is not a maximum but a **specific suppressed level**,
+> with the null marking the **unsuppressed baseline**.
+
+**Our generators sit BELOW natural — over-suppressed, not under-suppressed.**
+The axis is *"move up toward natural without continuing on toward random."*
+This retrospectively justifies the non-monotone, saturating `t_D` on **firmer
+ground than its author originally had**, and it is why the raw number can never
+be read without the natural anchor.
+
+## 37b. The "nulls beat crystals" claim must be quoted PAIRED, not unpaired
+
+Agent 7 corrected its own §4.1. Unpaired on `sap_atom_max`, crystals (0.866)
+sit **below** the permuted-LD1 null (1.102) but **AFDB (1.194) sits ABOVE it**
+— the two natural populations **straddle** the null, so the unpaired claim is
+partly confounded by length and fold class. **Quote the paired form only.**
+This also retires my earlier phrasing in FINDINGS §2.
+
+## 37c. "NO SEPARATION" IS UPDATED — the instability was the ALPHABET, not the contrast
+
+On the alphabet-free **area** family the combination-vs-B4 contrast is
+**sign-stable with every CI excluding zero**: `sap_atom_max` **+0.142 [+0.045,
++0.247]**, `sap_hyd_max` +0.119, `sap_max` +0.164, `exposed_hyd_sasa` **+482
+[+198, +753]**, `sap_mean` +0.188 — against the residue **counts** flipping
+from **+3.533** (HYD9) to **−0.367** (HYD6). **The 10-of-28 sign instability
+was the alphabet, not the comparison.**
+
+**But this is NOT a revival of the combination.** Read the ladder:
+
+```
+B0 0.341  <  B4 0.494  <  combination 0.637  <  HIGH NOISE 0.805  <  crystal 0.866
+```
+
+**The knob alone (0.805) is closer to crystal (0.866) than the combination
+(0.637) is.** Independently consistent with amendments 34 and 36b, by a third
+route. **The combination is second.** So the alphabet-free statistic resolves
+the **magnitude** ordering and leaves the **merit** ordering entirely dependent
+on the natural anchor. And note these statistics **are the SAP family — Agent
+7's own aggregation term** — so "comb exceeds B4" means "comb exposes more
+hydrophobic area", meritorious only against that anchor.
+
+## 37d. AGENT 7 DECLINED TO RE-FREEZE ON `hpatch`, AND WAS RIGHT TO
+
+Its §6.2 predicts hpatch stabilises the method contrast — i.e. it would likely
+flatter us. **It did not re-freeze.** In its words: re-freezing on a statistic
+chosen *after seeing which way it ranked our arms* is **precisely the shopping
+the protocol forbids**. The freeze stands at **`a7-1.0`**, and hpatch is a
+**pre-registered follow-up**, not tonight's edit.
+
+**This is the single best judgement call any agent made tonight** and it is
+worth saying so in the write-up: the framework's credibility rests on exactly
+this refusal.
+
+## 37e. Deconfliction
+
+Agent 7 measured **atom-level area** (`exposed_hyd_sasa`, `sap_atom_*`). It did
+**not** implement `hpatch` proper — union-find connected components over
+SASA-overlapping hydrophobic atoms, scored per patch by area. **That remains
+Agent 5's assignment and is still distinct**: it is the *clustering* statistic,
+where Agent 7's is the *amount* statistic. Agent 5 must not re-run the null
+test Agent 7 has already done.
