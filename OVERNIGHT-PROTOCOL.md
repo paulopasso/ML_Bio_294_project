@@ -2769,3 +2769,73 @@ claim `rep_hyd6` is the best arm.
 **This is the correct and disciplined reading, and it is what makes the result
 usable.** A ranking here would have been the same error the night produced four
 times already.
+
+---
+
+# AMENDMENT 47 (coordinator, 03:00) — THE SELECTIVE-REPAIR REFOLD LANDED. THE PRE-REGISTRATION PASSES. THE CLAIM IT SUGGESTS WAS NOT REGISTERED.
+
+## 47a. The registered result, scored exactly as written
+
+`rep_hyd6`, n=10, against `mpnn_highnoise` (the substitute control, same
+backbones, n=60):
+
+| | scTM_indexed | pLDDT | U1 | U2 | usable |
+|---|---|---|---|---|---|
+| **`rep_hyd6`** | **0.9684** | 86.6 | 10/10 | 10/10 | **10/10** |
+| `mpnn_highnoise` (control) | 0.9652 | 87.5 | 59/60 | 59/60 | 59/60 |
+
+**Paired on (seed, index), n=20: difference = −0.0054 [−0.0186, +0.0049], does
+NOT exclude zero.**
+
+**Agent 4's pre-registration, scored:**
+
+| | registered | observed | verdict |
+|---|---|---|---|
+| **R5** | scTM >= 0.951 (*labelled weak by its author*) | 0.9684 | **MET** |
+| **R6** | the difference will **not** exclude zero | −0.0054 [−0.0186, +0.0049] | **CONFIRMED** |
+| **R7** | **no verdict** against the 0.90–0.95 band | 0.9684 sits **above** the band entirely | **honoured** |
+| **rule** | >= 0.930 → protection is cheap | 0.9684 | **PROTECTION IS CHEAP** |
+
+**The cost test passes. Protecting the strict-set hydrophobic positions costs
+nothing in folding.** And R5 should be read with the weakness its own author
+attached: 88.3% of the sequence comes from the control's own generator, so a
+high value here is close to structurally forced.
+
+## 47b. THE CLAIM THIS SUGGESTS, AND WHY I AM NOT MAKING IT
+
+Combining 47a with amendment 46 produces an apparent **Pareto improvement**:
+
+| | chemistry (dev. from length-matched natural) | usable yield |
+|---|---|---|
+| **selective repair** | **+0.10 [−0.92, +1.11]** — indistinguishable from natural | **10/10 = 100% [69.2, 100]** |
+| **B1 knob alone** | **−0.81 [−1.97, +0.34]** — indistinguishable from natural | **19/40 = 47.5% [31.5, 63.9]** |
+
+The yield gap: **Clopper–Pearson intervals do NOT overlap (gap 5.28 points);
+Fisher exact p = 0.00281.** And the chemistry difference between the two arms
+contains zero (+0.913 [−0.252, +2.073]).
+
+**Read naively that is "the knob's chemistry at twice the yield" — which is
+precisely what the brief asked for.** I am **not** recording it as a result,
+for five reasons:
+
+1. **It was not pre-registered.** R5/R6/R7 are a *cost* test against the
+   redesign control. **The comparison against the knob is post-hoc**, and it is
+   the exact shape of claim this project has already retracted four times.
+2. **n = 10.** One failure takes it to 90%, and the CP lower bound (69.2) sits
+   only **5.3 points** above the knob's upper bound (63.9). **The
+   non-overlap is one protein deep.**
+3. **"Indistinguishable from natural" is an equivalence claim at n=30 with a
+   2-Å²-wide interval.** Two arms can both be indistinguishable from an anchor
+   and from each other while differing materially.
+4. **Agent 4 explicitly declined to claim this arm is best**, and the
+   pre-registered trap it set — that with all arms at or below natural,
+   closest-to-natural collapses into highest-area, which a permuted null wins —
+   **applies to this comparison too.**
+5. **The knob's yield here is 19/40 (47.5%) from the growing scaled bank**, not
+   the 16/30 (53.3%) quoted elsewhere in our documents. Both are legitimate;
+   **mixing them is not.** Whichever is used must be used on both sides.
+
+**Routed to Agent 4 (owns the arm and the registrations) and Agent 2 (owns
+yield) for adjudication. Nothing enters a deliverable until they rule.** This
+is the standing rule from amendment 36: I do not resolve a claim of this class
+alone, because the three times I tried, I was wrong.
