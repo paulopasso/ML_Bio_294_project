@@ -1,0 +1,85 @@
+{
+  "model_load_seconds": 11.815553188323975,
+  "num_recycles": 3,
+  "trunk_passes": 4,
+  "chunk_size": 64,
+  "omp_threads": "6",
+  "weights_gb": 8.44,
+  "rows": [
+    {
+      "target_L": 16,
+      "pdb": "peptide",
+      "L": 16,
+      "ca_ca_mean": 3.808874616952658,
+      "ca_ca_sd": 0.07998818052368233,
+      "ca_ca_min": 3.683531912130669,
+      "ca_ca_max": 3.9435730363962365,
+      "rg": 13.487130581075219,
+      "rg_over_L038": 4.702772488798882,
+      "plddt_min": 60.74599847197533,
+      "plddt_max": 75.59520602226257,
+      "plddt_mean": 69.96481467511447,
+      "atom_shape": [
+        16,
+        37,
+        3
+      ],
+      "n_atoms_present": 123,
+      "ptm": 0.011476319283246994,
+      "ca_ca_ok": true,
+      "plddt_scale_ok": true,
+      "seconds": 12.382223844528198,
+      "peak_rss_gb": 16.25956352
+    },
+    {
+      "target_L": 128,
+      "pdb": "1IJT",
+      "L": 128,
+      "ca_ca_mean": 3.7772087112368657,
+      "ca_ca_sd": 0.036754647812738885,
+      "ca_ca_min": 3.6853879895564194,
+      "ca_ca_max": 3.866528579950112,
+      "rg": 12.59481944945595,
+      "rg_over_L038": 1.9927469710017496,
+      "plddt_min": 62.431177496910095,
+      "plddt_max": 97.75246977806091,
+      "plddt_mean": 90.92013614674866,
+      "atom_shape": [
+        128,
+        37,
+        3
+      ],
+      "n_atoms_present": 1004,
+      "ptm": 0.9153493642807007,
+      "ca_ca_ok": true,
+      "plddt_scale_ok": true,
+      "seconds": 35.265974044799805,
+      "peak_rss_gb": 16.25956352
+    },
+    {
+      "target_L": 200,
+      "pdb": "1JM1",
+      "L": 202,
+      "ca_ca_mean": 3.796569636341618,
+      "ca_ca_sd": 0.05640973940601196,
+      "ca_ca_min": 3.582612948545765,
+      "ca_ca_max": 3.9758991952442466,
+      "rg": 15.555535749328048,
+      "rg_over_L038": 2.0694333937915403,
+      "plddt_min": 22.437491733580828,
+      "plddt_max": 93.28010678291321,
+      "plddt_mean": 68.15757207818793,
+      "atom_shape": [
+        202,
+        37,
+        3
+      ],
+      "n_atoms_present": 1515,
+      "ptm": 0.7746350765228271,
+      "ca_ca_ok": true,
+      "plddt_scale_ok": true,
+      "seconds": 79.87691378593445,
+      "peak_rss_gb": 16.25956352
+    }
+  ]
+}
