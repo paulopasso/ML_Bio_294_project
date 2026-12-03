@@ -2233,6 +2233,13 @@ independent route to "the knob alone reaches natural".
 statistic the **knob alone is the best arm in the project**, and **selective
 repair ranks behind both the combination and unprotected redesign.**
 
+> **CORRECTED BY AMENDMENT 43d — read that before quoting this.** The anchor is
+> **27.037 [25.45, 28.76]**, an interval that contains `rep_hyd6` (28.11),
+> `ld1_high` (27.20), `mpnn_high` (26.61) and `rep_full` (26.24) **alike**. The
+> |dev| ranking among those four is **inside anchor noise**, so this demotion
+> holds in **direction only**, not as a ranking. What survives is that B0
+> (23.02) and B4 (25.32) sit clearly below all four.
+
 ## 40d. Agent 4 recorded this against its own arm, and the three readings disagree
 
 | statistic / anchor | best arm | `rep_hyd6` |
