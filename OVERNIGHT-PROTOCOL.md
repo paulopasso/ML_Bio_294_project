@@ -1640,3 +1640,136 @@ B4 +1.037 [+0.063, +2.108], combination +0.706 [+0.066, +1.394]) agree on
 ordering. **Note my B4 and combination intervals exclude zero**, which sits
 awkwardly beside the headline's "gain absent" for B4 — flagged to Agent 5 to
 rule on, and the figure is marked provisional until it does.
+
+
+---
+
+# AMENDMENT 35 (coordinator, 01:30) — THE FINAL SHAPE: SUB-ADDITIVE, AND U4 PROTECTS AGAINST NOTHING
+
+## 35a. "GAIN ABSENT" FOR B4 WAS WRONG — corrected by Agent 2 against its own story
+
+Paired against B0 on the **amount** family (the only admissible one):
+
+| arm | weighted exposed/residue | weighted enrichment |
+|---|---|---|
+| **B1 (knob alone)** | **+0.0497 [+0.0392, +0.0606]** | **+0.2404 [+0.2006, +0.2827]** |
+| **combination** | **+0.0367 [+0.0238, +0.0490]** | **+0.1877 [+0.1351, +0.2413]** |
+| **B4 (redesign alone)** | **+0.0201 [+0.0133, +0.0275]** | **+0.0975 [+0.0656, +0.1320]** |
+
+**All six significant, and every pairwise gap significant**: combination - B4
+**+0.0166 [+0.0044, +0.0287]**; B1 - combination +0.0130 [+0.0045, +0.0213];
+B1 - B4 +0.0296 [+0.0195, +0.0400]. Strict ordering **B1 > combination > B4 >
+B0**.
+
+**Three consequences, two against the story we had:**
+
+1. **"Gain absent" for B4 is false.** Redesign alone contributes a real,
+   significant **~40%** of the knob's amount gain. The phrase was imported from
+   a strict-set HYD6 figure and applied to a family where it does not hold.
+2. **The combination DOES beat B4 on the amount family** — the very comparison
+   amendment 25 retracted. **The retraction is correct for contiguity and
+   strict-set metrics and does NOT extend to amount.** The blanket phrasing
+   "the combination does not beat B4" is too strong and must be qualified by
+   metric family. Nothing is reinstated: the combination still loses to B1, and
+   the two arms sit on different backbones.
+3. **The headline survives with a better mechanism.** B1 beats the combination
+   by +0.0130, significant — so adding redesign to a high-noise parent
+   **subtracts** chemistry.
+
+**CORRECTED HEADLINE: "redesign buys the yield back and SUBTRACTS from the
+chemistry"**, not "destroys" it. **The arithmetic is the claim: knob +0.0497,
+redesign alone +0.0201, both together +0.0367 — less than the knob alone AND
+less than the sum. The two interventions are SUB-ADDITIVE.**
+
+My own figure was rebuilt on `wexp_per_res`; it had plotted `wpatch_0p36`,
+which is contiguity. **My unpaired bootstrap also overstated significance** —
+paired, the combination's contiguity gain becomes n.s. — exactly as I suspected
+and Agent 2 confirmed.
+
+## 35b. WHICH CLAUSE PROTECTS AGAINST WHAT — and U4 protects against NOTHING
+
+Agent 7's most useful table, and the protection is wildly unequal:
+
+| clause | rejects |
+|---|---|
+| **U1** (scTM) | **decompaction, entirely and alone** |
+| **U3** (geometry) | the sequence attacks, via clash after packing |
+| **U5** (SAP) | **the aggregation attacks — and nothing else does** |
+| **U4 (patch >= 6)** | **NOTHING.** Passed at 0.77-1.00 by every chemistry attack, every decompaction arm, and both real artifacts |
+
+> **U4 is the diversity clause, and the clause the project's entire scientific
+> claim rests on. It is the one that protects against nothing.**
+
+U1's protection is now **analytic, needing no refold**: TM sums
+1/(1+(d_i/d0)^2) under one rigid superposition with d0 = 4.195 A at L = 128, so
+a D-Angstrom split bounds TM <= f + (1-f)/(1+(D/d0)^2) — ceilings 0.707 / 0.575
+/ 0.521 / 0.505 at D = 5/10/20/40 A, measured 0.740 / 0.599 / 0.512 / 0.500,
+**all below U1's 0.80**. Agent 7 withdrew its earlier "split20 beats every real
+arm" claim as an artifact of its own quality inheritance.
+
+U5 earning its place **independently matches Korbeld et al.**, who found SAP
+flags unphysical designs that AF2 passes.
+
+## 35c. THE CIRCULARITY IS CLOSED — measured, not reasoned
+
+Agent 2's refold: **`scram_rand` folds at scTM_indexed 0.188, pLDDT 40.2**
+(n=4) against its parent's 0.9319 / 84.4. **The null that beats deposited
+crystals on every exposed-hydrophobicity statistic collapses completely on
+folding.** Our argument against the published "report the axes separately"
+position is now **measured rather than reasoned**.
+
+## 35d. THE WEIGHTED FIX IS NOT A FIX — the framework's main open problem
+
+Four independent permutation nulls land at **0.969-1.026** on hydrophobic
+burial enrichment, pinning the no-information point at **exactly 1.0** against
+natural **0.66-0.80** and B0's **0.38**. **Permuted crystals beat real crystals
+on every statistic including the weighted `wexp_mass` (28.69 vs 18.93).**
+
+**So weighting is the right shape and is still beaten by noise.** It is not a
+drop-in fix for the alphabet problem. **Agent 4 must be told before it finishes
+building one.**
+
+**But this does not invalidate 35a**, and the reason must be stated precisely:
+**every one of our arms sits BELOW natural** (b0 0.384 < b4 0.481 < comb 0.572
+< high 0.624 < natural 0.66-0.80 < null 1.003 on `wsurf_ratio`). In that
+regime, moving up is moving **toward** natural. The metric is non-monotone —
+good up to nature, bad beyond it — which is exactly why Agent 7's `t_D` is a
+**saturating, non-monotone** term. The ordering B1 > combination > B4 > B0 is
+therefore an ordering of **closeness to natural**, not of "more is better".
+
+## 35e. Agent 7's verdict, and the framing I am adopting
+
+**Qualified yes on the framework**, resting not on the composite being a good
+number but on: four published or protocol metrics demonstrably gameable on our
+own data, each by a different identified mechanism; the axes being
+**non-separable as measured**, since the chemistry axis ranks noise above
+nature when read alone; and a worked metrology failure where the honest output
+is *"I cannot resolve this"* against a thresholded test saying p = 0.19 and a
+continuous one saying p = 0.0073.
+
+Against it, stated by Agent 7 itself: the shape is published, the quality half
+is published, the frontier is published, two thresholds are conventional,
+**`t_D` remains alphabet-dependent (a defect deliberately NOT patched post
+hoc)**, and the composite does not separate `proj_at_late` (0.399) from B0
+(0.363). Across **28 sensitivity variants the combination-vs-B4 sign flips in
+10, every one driven by the hydrophobic alphabet** — so the frozen metric's
+honest output on that comparison is **NO SEPARATION**.
+
+**Paper framing, adopted:** *evaluation of all-atom generative protein models
+has no measure of surface chemistry; every candidate we could construct or find
+is gameable in a specific identified way; here is the conjunction that survives
+twelve adversaries, together with the demonstration that its diversity clause —
+the one the science rests on — is the clause that protects against nothing.*
+
+**Also adopted:** the arithmetic mean is the **only** combination rule under
+which a decompaction adversary beats a real arm, so zero-propagating geometric
+composition is **load-bearing, not aesthetic**. And the general lesson, in
+Agent 7's words: **"a correction calibrated on a reference population can be
+invalid on the population under test, and conjoining two such corrections can
+open a hole neither opens alone."**
+
+**DO NOT let anyone quote our SAP numbers as Chennamsetty-validated.**
+Chennamsetty defines SAP from full-antibody atomistic MD averaged over a
+trajectory, not from one static structure, so SAP_max on a single generated
+backbone already departs from the published method, and Ovo's rho = 0.58
+validates SAP as a concept on clinical antibodies, not our variant.
