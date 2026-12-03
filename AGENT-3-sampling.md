@@ -759,3 +759,45 @@ B0's 0.161 at `rg_norm` precision 1.3e-07.
 **Conclusion: `surf_ratio_free` 0.652 and the 73.6% gap-closure figure are
 the eta_z = 1.0 arm, i.e. the current B1. The frontier's diversity end does
 not need recomputing.** Amendment 20 can mark this verified.
+
+## 18. The latent-noise frontier, now complete at n=30 (item 3, done early)
+
+eta_z = 0.5 was generated on the canonical footing (seeds 0/1/2, n=10, L=128,
+**34.1 s/sample**) and fills the gap between the default and B1. All four
+points are now n=30 with matched seeds, backbone at 0.1:
+
+| eta_z | n | mean largest patch | surf_ratio | area A^2 | chi1H | clash | Rg | gates | scTM_indexed (Agent 2) |
+|---|---|---|---|---|---|---|---|---|---|
+| 0.1 (B0) | 30 | 1.53 [1.23, 1.87] | 0.161 [0.117, 0.206] | 168 | 1.139 | 0.029 | 2.12 | PASS | **0.933** |
+| **0.5** | 30 | **3.07 [2.63, 3.53]** | **0.320 [0.260, 0.380]** | **254** | **1.217** | **0.023** | **2.11** | **PASS** | not yet refolded |
+| 1.0 (B1) | 30 | 4.33 [3.57, 5.13] | 0.487 [0.429, 0.543] | 366 | 1.297 | 0.033 | 2.11 | PASS | **0.791** |
+| 1.5 (retired) | 30 | 8.67 [6.70, 11.50] | 0.579 [0.511, 0.647] | 706 | 1.337 | 0.041 | 2.09 | PASS | **0.635** |
+
+eta_z=0.5 is well-behaved — it has the **lowest clash rate of any arm
+measured** (0.023, below even the default's 0.029) and sits on a smooth
+diversity curve. If a conservative parent is ever wanted, 0.5 is it.
+
+**What this says about the new question.** The diversity jump from eta_z 1.0 to
+1.5 is the largest on the curve: mean largest patch **doubles**, 4.33 -> 8.67,
+and patch area nearly doubles, 366 -> 706 A^2. The steps below it are much
+smaller (1.53 -> 3.07 -> 4.33). So if MPNN can absorb 1.5's designability cost
+the way it absorbed 1.0's (0.778 -> 0.965), the prize is large and
+disproportionately concentrated at exactly the point that was rejected.
+
+## 19. Parent manifest extended — `results/a3_parents.parquet`
+
+Now 120 rows and growing as the overnight arms land, with `stage`
+distinguishing every population so no arm's proteins are pooled across stages:
+
+| arm | eta_z | stage | L | n | bank |
+|---|---|---|---|---|---|
+| `B0` | 0.1 | canonical | 128 | 30 | correction_samples |
+| `B1` | 1.0 | canonical | 128 | 30 | correction_samples |
+| `eta0.5` | 0.5 | final | 128 | 30 | a3_samples |
+| `eta1.5_old` | 1.5 | final | 128 | 30 | a3_samples |
+| `B1_scaled` | 1.0 | final_scaled | 128 | 70 (pending) | a3_samples |
+| `eta1.5_pilot` | 1.5 | pilot | 128 | 10 (pending) | a3_samples |
+| `eta2.0_pilot` | 2.0 | pilot | 128 | 10 (pending) | a3_samples |
+
+Every row carries `bank`, `stage`, `npz_key_X`, `npz_key_aa` and `sha256_16`.
+B0/B1 remain verified identical to Agent 2's refolds at float32 precision.

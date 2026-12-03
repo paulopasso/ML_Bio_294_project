@@ -66,6 +66,33 @@ def geom(X):
     return float(d.mean()), rg, rg / len(ca) ** 0.38
 
 
+# Overnight additions, all on a3_samples.npz, generated at the canonical
+# footing (same L, nsteps and n-per-seed as the canonical bank). `stage`
+# distinguishes them so no arm's proteins are ever pooled across stages.
+EXTRA = {
+    "eta0.5":    (0.5, "bb0.1_lat0.5_FINAL",  "final"),
+    "eta1.5_old":(1.5, "bb0.1_lat1.5_FINAL",  "final"),
+    "B1_scaled": (1.0, "bb0.1_lat1_SCALED",   "final_scaled"),
+    "eta1.5_pilot": (1.5, "bb0.1_lat1.5_PILOT", "pilot"),
+    "eta2.0_pilot": (2.0, "bb0.1_lat2_PILOT",   "pilot"),
+}
+A3 = RES / "a3_samples.npz"
+
+
+def a3_rows():
+    """Parents stored in this agent's own bank, keyed arm|L<len>|s<seed>."""
+    if not A3.exists():
+        return
+    z = np.load(A3, allow_pickle=True)
+    for arm, (eta, key, stage) in EXTRA.items():
+        for f in sorted(k for k in z.files
+                        if k.startswith(f"{key}|") and k.endswith("|X")):
+            base = f[:-2]
+            _, Lk, sk = base.split("|")
+            X, A = z[f"{base}|X"], z[f"{base}|aa"]
+            yield arm, eta, stage, int(Lk[1:]), int(sk[1:]), key, X, A
+
+
 def main() -> None:
     z = np.load(BANK, allow_pickle=True)
     rows = []
@@ -85,6 +112,20 @@ def main() -> None:
                     npz_key_aa=f"{k}_aa", a2_arm=a2arm,
                     protein=f"{arm}_s{seed}_{i:02d}",
                     ca_ca_mean=cam, rg=rg, rg_norm=rgn, sha256_16=h))
+    for arm, eta, stage, Lv, seed, key, X, A in a3_rows():
+        for i in range(len(A)):
+            cam, rg, rgn = geom(X[i])
+            h = hashlib.sha256(
+                np.ascontiguousarray(X[i], dtype=np.float32).tobytes()
+                + np.ascontiguousarray(A[i], dtype=np.int64).tobytes()
+            ).hexdigest()[:16]
+            rows.append(dict(
+                arm=arm, eta_z=eta, eta_bb=0.1, seed=seed, index=i,
+                bank="results/a3_samples.npz", stage=stage, L=Lv,
+                npz_key_X=f"{key}|L{Lv}|s{seed}|X",
+                npz_key_aa=f"{key}|L{Lv}|s{seed}|aa", a2_arm="",
+                protein=f"{arm}_s{seed}_{i:02d}",
+                ca_ca_mean=cam, rg=rg, rg_norm=rgn, sha256_16=h))
     df = pd.DataFrame(rows)
 
     # ---- verify against what Agent 2 actually refolded --------------------
@@ -113,7 +154,7 @@ def main() -> None:
                               f" pLDDT {m.plddt_mean.mean():.1f}")
     df.to_parquet(OUT, index=False)
     print(f"wrote {OUT}: {len(df)} parents\n")
-    print(df.groupby(["arm", "eta_z", "seed"]).size().to_string())
+    print(df.groupby(["arm", "eta_z", "stage", "L"]).size().to_string())
     print("\n=== VERIFICATION against results/a2_designability.parquet ===")
     print("\n".join(report))
     print("\n=== NAMING HAZARD ===")

@@ -181,6 +181,18 @@ CANON_ARMS = {"baseline": "bb0.1_lat0.1", "noise_global_1.0": "bb0.1_lat1"}
 CANON_SEED = {"": 0, "_s1": 1, "_s2": 2}
 
 
+# arm-name suffix -> stage label, so the parquet never has to be guessed at
+SUFFIX_STAGE = {"_FINAL": "final", "_SCALED": "final_scaled",
+                "_PILOT": "pilot", "_P200": "parents_L200"}
+
+
+def STAGE_OF(arm: str) -> str:
+    for suf, st in SUFFIX_STAGE.items():
+        if arm.endswith(suf):
+            return st
+    return "exploratory"
+
+
 def canonical_rows():
     """Yield (arm, L, seed, X, aa) for the canonical B0/eta_z=1.0 bank."""
     if not CANON.exists():
@@ -199,7 +211,7 @@ def main() -> None:
     keys = sorted(k[:-2] for k in z.files if k.endswith("|X"))
     jobs = [(k.split("|")[0], int(k.split("|")[1][1:]), int(k.split("|")[2][1:]),
              z[f"{k}|X"], z[f"{k}|aa"], "a3_samples",
-             "final" if k.split("|")[0].endswith("_FINAL") else "exploratory")
+             STAGE_OF(k.split("|")[0]))
             for k in keys]
     jobs += [(arm, L, s_, X, A, "correction_samples", "canonical")
              for arm, L, s_, X, A in canonical_rows()]
