@@ -161,25 +161,63 @@ def pop_masks(df):
     """
     f = df[df.side == "refold"]
     q53 = 1.0 - 0.53
-    both = f[f.arm.isin([B0, B1]) & f.usable.fillna(False)]
-    if len(both):
-        lo_s = max(both[both.arm == a].scTM_indexed.min() for a in (B0, B1))
-        hi_s = min(both[both.arm == a].scTM_indexed.max() for a in (B0, B1))
-        lo_p = max(both[both.arm == a].plddt_mean.min() for a in (B0, B1))
-        hi_p = min(both[both.arm == a].plddt_mean.max() for a in (B0, B1))
-        band = f.index[f.usable.fillna(False)
-                       & f.scTM_indexed.between(lo_s, hi_s)
-                       & f.plddt_mean.between(lo_p, hi_p)]
-        lab = (f"common quality support (scTM {lo_s:.2f}-{hi_s:.2f}, "
-               f"pLDDT {lo_p:.0f}-{hi_p:.0f})")
-    else:
-        band, lab = f.index[:0], "common quality support"
     return {
         "all refolded": f.index,
         "usable only (U1&U2)": f.index[f.usable.fillna(False)],
         "matched top 53% by quality": f.index[f.qrank >= q53],
-        lab: band,
     }
+
+
+def quality_matched(df, rng):
+    """1-to-1 nearest-neighbour matching of B1 proteins to B0 proteins on
+    FOLDING QUALITY, without replacement, with a caliper.
+
+    Rank-matching each arm to its own top 53% equalises how hard the two arms
+    were filtered, but not absolute quality: B0's top half folds better than
+    B1's. This equalises absolute quality instead. Matching on (scTM, pLDDT)
+    standardised over the pooled usable set, greedily in ascending distance,
+    caliper 0.5 sd, no reuse. My first attempt defined common support as the
+    overlap of the two arms' min-max ranges, which collapsed to three proteins
+    on a thin sample -- min and max are the two least stable statistics
+    available, and I should not have reached for them.
+
+    Returns matched pairs, so the contrast is PAIRED on quality.
+    """
+    f = df[df.side == "refold"]
+    u = f[f.usable.fillna(False) & f.arm.isin([B0, B1])]
+    u = u.dropna(subset=["scTM_indexed", "plddt_mean", STAT])
+    if u.empty:
+        return None
+    mu = u[["scTM_indexed", "plddt_mean"]].mean()
+    sd = u[["scTM_indexed", "plddt_mean"]].std(ddof=1).replace(0, 1)
+    def z(g):
+        return ((g[["scTM_indexed", "plddt_mean"]] - mu) / sd).to_numpy(float)
+    A, Bv = u[u.arm == B0], u[u.arm == B1]
+    if len(A) < 3 or len(Bv) < 3:
+        return None
+    za, zb = z(A), z(Bv)
+    D = np.linalg.norm(zb[:, None, :] - za[None, :, :], axis=-1)
+    order = np.dstack(np.unravel_index(np.argsort(D.ravel()), D.shape))[0]
+    ub, ua, pairs = set(), set(), []
+    for ib, ia in order:
+        if D[ib, ia] > 0.5:
+            break
+        if ib in ub or ia in ua:
+            continue
+        ub.add(ib); ua.add(ia)
+        pairs.append((ia, ib))
+    if len(pairs) < 3:
+        return None
+    ai = [p[0] for p in pairs]; bi = [p[1] for p in pairs]
+    ra, rb = A.iloc[ai], Bv.iloc[bi]
+    d = rb[STAT].to_numpy(float) - ra[STAT].to_numpy(float)
+    bs = d[rng.integers(0, len(d), (NB, len(d)))].mean(1)
+    lo, hi = np.percentile(bs, [2.5, 97.5])
+    return dict(n=len(pairs), ra=ra, rb=rb, d=d, mean=float(d.mean()),
+                lo=float(lo), hi=float(hi),
+                bal=(float(ra.scTM_indexed.mean()), float(rb.scTM_indexed.mean()),
+                     float(ra.plddt_mean.mean()), float(rb.plddt_mean.mean())),
+                maxdist=float(max(D[ib, ia] for ia, ib in pairs)))
 
 
 def main():
@@ -291,6 +329,90 @@ def main():
                   f"{np.nanstd([sub[(sub.arm == B0) & (sub.seed == s)][STAT].mean() for s in seeds], ddof=1):.3f}"
                   f"   B1 means: "
                   f"{np.nanstd([sub[(sub.arm == B1) & (sub.seed == s)][STAT].mean() for s in seeds], ddof=1):.3f}")
+
+    # ---- quality-matched pairs: the other way to handle conditioning ----
+    print(f"\n{'=' * 100}\nQUALITY-MATCHED PAIRS: equalising absolute folding "
+          f"quality, not selection depth\n{'=' * 100}")
+    qm = quality_matched(df, rng)
+    if qm is None:
+        print("\n  too few usable proteins in one arm to match")
+    else:
+        sa, sb, pa, pb = qm["bal"]
+        print(f"\n  {qm['n']} matched pairs, caliper 0.5 sd "
+              f"(largest distance used {qm['maxdist']:.3f} sd)")
+        print(f"  balance after matching:  scTM  B0 {sa:.3f} / B1 {sb:.3f}"
+              f"      pLDDT  B0 {pa:.1f} / B1 {pb:.1f}")
+        print(f"  paired B1-B0 in {STAT}: {qm['mean']:+.3f} "
+              f"[{qm['lo']:+.3f}, {qm['hi']:+.3f}]  "
+              f"{verdict(qm['lo'], qm['hi'])}")
+        print("\n  This is the contrast with absolute folding quality held")
+        print("  level. If the gain is an artifact of B1's survivors simply")
+        print("  being better-folded proteins, it should be absent here.")
+
+    # ---- MY OWN ADMISSIBILITY RULE, APPLIED TO MY OWN POSITIVE RESULT ----
+    print(f"\n{'=' * 100}\nADMISSIBILITY: does the gain move TOWARD natural, "
+          f"or PAST it toward the permuted null?\n{'=' * 100}")
+    print("\n  Amendment 24: on every exposed-hydrophobic metric a randomly")
+    print("  permuted sequence scores HIGHER than a crystal, so 'more' is not")
+    print("  'better' and a metric that overshoots the natural value is moving")
+    print("  toward a non-folding object. This rule killed the headline once.")
+    print("  It has to be applied to a positive result too, or it is not a")
+    print("  rule. Reference is CRYSTAL, not AFDB: AFDB sits between crystal")
+    print("  and null on every one of these, which is itself the inflation.\n")
+    b4 = pd.read_parquet(RES / "a5_b4.parquet")
+    nul = pd.read_parquet(RES / "a5_null.parquet")
+    cry = b4[b4.arm == "crystal"]
+    nn = nul[nul.arm.isin(["shuf_mpnn", "shuf_ld1"])]
+    f2 = df[df.side == "refold"]
+    uu = f2[f2.usable.fillna(False)]
+    mets = ["apolar_pr", "hpatch_sc_frac", "wsurf_ratio", "wexp_per_res",
+            "largest_patch_h6", "sap_max"]
+    print(f"  {'metric':20s} {'B0':>8s} {'B1':>8s} {'natural':>8s} "
+          f"{'null':>8s}   {'verdict'}")
+    for m in mets:
+        if m not in uu:
+            continue
+        v0 = uu[uu.arm == B0][m].mean()
+        v1 = uu[uu.arm == B1][m].mean()
+        nat = (anch if m == "apolar_pr"
+               else (cry[m].mean() if m in cry else np.nan))
+        nu = nn[m].mean() if m in nn else np.nan
+        if np.isnan(nat):
+            print(f"  {m:20s} {v0:8.3f} {v1:8.3f} {'-':>8s} {'-':>8s}   "
+                  f"no natural reference")
+            continue
+        # DIRECTION IS ASSERTED, NOT INFERRED. Every one of these metrics
+        # measures exposed hydrophobic surface, and amendment 24 established
+        # that the permuted null scores ABOVE natural on all of them. My first
+        # version inferred the direction from the null value, which is NaN for
+        # apolar_pr (the nulls were scored before that column existed) -- and a
+        # NaN comparison silently took the wrong branch and reported my
+        # strongest metric as inadmissible. Asserting the direction removes a
+        # whole class of that error.
+        gap = (nu - nat) if not np.isnan(nu) else np.nan
+        over = v1 - nat                      # >0 means past natural
+        frac = (v1 - v0) / (nat - v0) if nat != v0 else np.nan
+        if over <= 0:
+            verd = (f"toward natural, stops short "
+                    f"({100 * frac:.0f}% of the gap closed)")
+        elif not np.isnan(gap) and over < 0.10 * gap:
+            verd = (f"lands ON natural (overshoot {over:+.3f} = "
+                    f"{100 * over / gap:.0f}% of the natural-to-null gap)")
+        else:
+            verd = (f"OVERSHOOTS natural toward the null by {over:+.3f}"
+                    + (f" = {100 * over / gap:.0f}% of the gap"
+                       if not np.isnan(gap) else "")
+                    + " -- inadmissible as a gain")
+        nus = f"{nu:8.3f}" if not np.isnan(nu) else f"{'-':>8s}"
+        print(f"  {m:20s} {v0:8.3f} {v1:8.3f} {nat:8.3f} {nus}   {verd}")
+    print("\n  U5 (SAP_max in [0.143, 1.433]) pass rate, usable-only:")
+    for arm in (B0, B1):
+        g = uu[uu.arm == arm]
+        if g.empty or "sap_max" not in g:
+            continue
+        ok = g.sap_max.between(0.143, 1.433)
+        print(f"    {arm:24s} {int(ok.sum()):3d}/{len(g):3d} = "
+              f"{100 * ok.mean():5.1f}%")
 
     # ---- generated vs folded, for continuity with the frozen numbers ----
     print(f"\n{'=' * 100}\nFOR CONTINUITY: the same arms as GENERATED, "
