@@ -941,3 +941,251 @@ is the conformation the backbone dictates. (Note this also means the earlier
 chi1 recovery figure I quoted as 0.837 for FASPR is **0.8346** measured
 directly from `results/a5_faspr_validation.parquet`; the difference is
 immaterial to any argument here.)
+
+---
+
+## 9. Gate validation: do V1, V2 and V4 reject real proteins?
+
+`scripts/a6_gate_validation.py`, `results/a6_gate_validation.parquet`
+(260 proteins), `results/a6_gate_battery.parquet`. Crystal n=90, AFDB n=90
+(pLDDT >= 80), LD1 bank n=80, all measured with my own parser and SASA.
+
+**Short answer: V1 is miscalibrated in exactly the way V3 and V6 were. V2 is
+not, but 98% of what it counts in real proteins is disulfide bonds. V4 is
+redundant, length-confounded, and decidable by sequence labels alone — I
+recommend dropping it.**
+
+### G1 **(i)** — V1 rejects 26.7% of real crystals, and the crystal arm passes it by 0.005
+
+| arm | per-protein reject, as written | mean out | sd out | arm-mean verdict |
+|---|---|---|---|---|
+| crystal | **26.7%** | 6.7% | 25.6% | PASS (3.8052, sd 0.0952) |
+| AFDB | 6.7% | 2.2% | 4.4% | PASS (3.8389, sd 0.0379) |
+| generated | 0.0% | 0.0% | 0.0% | PASS (3.8149, sd 0.0180) |
+
+**Cause: chain breaks — the identical mechanism that broke V6.** 20% of
+crystals carry at least one CA-CA step above 4.5 A (an unobserved loop), up to
+**10.07 A**. One such junction destroys both statistics while every real
+peptide bond in the structure is ideal:
+
+| structure | breaks | max step | as written | break-excluded |
+|---|---|---|---|---|
+| 1GP3 | 1 | 10.07 A | mean 3.852, **sd 0.552** | mean 3.803, **sd 0.014** |
+| 1A3C | 2 | 9.66 A | mean 3.858, sd 0.495 | mean 3.807, sd 0.026 |
+| 1FKM | 9 | 8.92 A | mean 3.877, sd 0.446 | mean 3.808, sd 0.012 |
+
+Excluding steps > 4.5 A drops crystal rejection from 26.7% to 7.8%. **This is
+miscalibration, not pathology.**
+
+**And V1 is a coin flip on the natural reference population.** The crystal arm
+clears the sd bound by **0.0048** (0.0952 against 0.10). A protein-level
+bootstrap of that arm mean gives [0.0719, 0.1216] and
+**P(the crystal reference arm FAILS V1) = 0.354.** Whether the experimental
+population is eligible depends on which 90 crystals were drawn. Break-excluded,
+the margin is 0.0534 and that probability is ~0.
+
+**Proposed V1'**, with its calibration data:
+> Drop consecutive CA-CA steps above **4.5 A** as chain breaks. Then require
+> **mean in [3.74, 3.86]** and **sd <= 0.14 A**.
+
+Calibration on 180 real proteins, break-excluded: ca_mean min **3.7425**,
+p0.5 3.7636, p50 3.8247, p99.5 3.8501, max **3.8501**; ca_sd p50 0.0258,
+p95 0.1003, p99 0.1278, max **0.1366**. The bounds are the observed real range.
+
+| | crystal | AFDB | generated |
+|---|---|---|---|
+| V1' rejection | **0.0%** | **0.0%** | **0.0%** |
+
+**Loosening sd to 0.14 costs no detection power** — verified on the battery,
+which still rejects 6/6 for inflated 1.5x, collapsed 0.75x, jittered 1.5 A,
+and jittered **0.5 A** (median break-excluded sd 0.522, i.e. 3.7x the proposed
+bound). A 0.5 A coordinate perturbation is far below anything a broken sampler
+produces, so the bound is not loose in any practically relevant sense.
+
+### G2 **(ii)** — V2 rejects no real protein, but 98% of what it counts in crystals is disulfide bonds
+
+V2 is **not** the V3/V6 failure mode: per-protein rejection is 0.0% for both
+crystal and AFDB (and 3.8% for generated). Nothing already reported changes.
+But the metric is not measuring what it says.
+
+| arm | proteins with an SG-SG pair < 2.2 A | SG-SG pairs | share of all counted clashes |
+|---|---|---|---|
+| crystal | 25.6% | 85 | **97.8%** |
+| AFDB | 10.0% | 12 | **100.0%** |
+| generated | 0.0% | 0 | 0.0% |
+
+An SG-SG disulfide is 2.05 A and its two cysteines are far apart in sequence,
+so it passes the `|i-j| <= 1` filter and lands under the 2.2 A cut. Excluding
+SG-SG pairs takes the crystal arm mean from 0.0069 to **0.0002** — a factor of
+30. Two consequences: every clash figure reported for a natural reference arm
+is ~30x too high, and an arm that **produced** disulfides would be penalised
+for a correct structural feature. No current arm is affected, because LD1
+generates **zero** SG-SG pairs — consistent with the project's existing note
+that CYS is nearly absent from its output.
+
+**Separately, 2.2 A is not a steric-overlap test.** A C-C van der Waals
+contact is ~3.4 A; 2.2 A detects gross interpenetration only, and the bound of
+0.10 per residue is 14x the natural crystal rate.
+
+| arm | pairs/residue < 2.2 A | < 2.8 A | < 3.0 A |
+|---|---|---|---|
+| crystal | 0.0069 | 0.164 | 0.627 |
+| AFDB | 0.0008 | 0.124 | 0.582 |
+| generated | 0.0347 | 0.258 | **0.871** |
+
+**Proposed V2'**: exclude SG-SG pairs from the 2.2 A count (keep the bound),
+and add the protocol's own **3.0 A near-clash** as the discriminating metric.
+Calibration on 180 naturals: p95 0.735, p99 0.801, **max 0.938**.
+
+| bound on clash/residue < 3.0 A | crystal | AFDB | generated |
+|---|---|---|---|
+| <= 0.95 (the real maximum) | 0.0% | 0.0% | **30.0%** |
+| <= 1.00 | 0.0% | 0.0% | 11.2% |
+| <= 1.10 | 0.0% | 0.0% | 6.2% |
+
+And it is **not** re-testing compactness, which I expected it might:
+Pearson(Rg/L^0.38, clash30) on naturals = **-0.193**. So this is a gate with
+real teeth that is calibrated entirely on real structures and would fail
+~30% of LD1's default output. **That is the coordinator's call, not mine** —
+it is a defensible gate and also a substantive negative finding about LD1, and
+it should be adopted deliberately rather than as a side effect.
+
+### G3 **(i)** — V4 is redundant, length-confounded, and movable by relabelling residues. Drop it.
+
+Per-protein rejection: AFDB **6.7%**, crystal 1.1%, generated 1.2% — all the
+natural rejections from *above* 0.45.
+
+**It is a length gate wearing a burial label.** Mean RSA is a surface-to-volume
+ratio:
+
+| arm | Pearson(L, mean RSA) |
+|---|---|
+| crystal | **-0.777** |
+| AFDB | -0.594 |
+| generated | -0.898 |
+
+Real proteins with L <= 80 have mean RSA 0.3997 and **25.0% of them are
+rejected**; real proteins with L >= 200 have 0.2712 and **0%** are rejected.
+The gate is applied to arms at different lengths (generated arms at L=128 or
+L=64, naturals at L=54-316), so it penalises short arms for being short.
+
+**It is redundant.** Across 180 real proteins, V4 rejects **0** that
+V1'/V2'/V3 accept. On the pathology battery it never catches anything alone:
+
+| case | V1 | V2 | V3 | V4 | caught by |
+|---|---|---|---|---|---|
+| native (must PASS) | 1/6 | 0/6 | 2/6 | 0/6 | nothing |
+| inflated 1.5x | 6/6 | 0/6 | 6/6 | 6/6 | V1, V3, V4 |
+| collapsed 0.75x | 6/6 | 6/6 | 4/6 | 4/6 | V1, V2, V3, V4 |
+| jittered 1.5 A | 6/6 | 6/6 | 2/6 | 2/6 | V1, V2 |
+| residue order shuffled | 3/6 | 6/6 | 2/6 | 0/6 | V2 |
+
+**And the decisive objection: V4 can be decided by sequence labels with the
+geometry held exactly fixed.** In `results/correction_power.parquet`,
+`baseline` and `mpnn_redesign` are the *same 30 structures* — `ca_sd`,
+`ca_mean`, `clash` and `rg` agree to **0.0e+00** in every protein — yet their
+mean RSA differs by **+0.0305**, entirely through the MAX_ASA denominator
+(F6a, section 5). A validity gate on protein geometry must not be movable by
+renaming residues, and V4 is.
+
+**Recommendation: drop V4.** V3 already provides the "not exploded, not
+collapsed" check geometrically and identity-free. If it is kept, it must be
+length-stratified and recalibrated to the real population: p0.5 = 0.2077,
+p50 = 0.3096, p99.5 = 0.4962, i.e. a window of **[0.205, 0.50]**.
+
+### G4 **(iii)** — the systematic weakness, stated generally
+
+Three of six gates have now failed against real structures (V1, V3, V6), and
+two of the three failed for the *same* reason: **the gate statistic is a MEAN
+over a per-residue quantity, and a mean is destroyed by a single outlier that
+real deposited structures routinely contain** — an unobserved loop, a flexible
+terminus, a chain junction. Generated structures never contain those, so a
+threshold calibrated on generated output is systematically too tight for real
+ones, and tightest against arms that move toward nature.
+
+Two concrete rules, which would have caught all three in advance:
+1. **Every per-residue gate statistic either excludes breaks explicitly (a
+   distance cut, as Agent 5 did for V6 and as V1' does here) or uses a robust
+   statistic (median, or a high quantile) instead of a mean and sd.**
+2. **Every bound is stated as a quantile of the REAL population, with the
+   quantile written down** — e.g. "mean in [3.74, 3.86], the observed range of
+   180 real proteins" rather than a round number. A gate no real protein fails
+   is the minimum bar; a gate the *reference arm* passes by 0.005 is not a
+   gate.
+
+One more thing to make explicit, because it is currently ambiguous: **V1-V5
+are ARM-MEAN gates, not per-sample filters.** V3's new window passes every arm
+mean but still rejects **6.7% of individual crystals and 23.3% of individual
+AFDB structures**, so applying any of these per-protein — to filter a bank, for
+instance — reintroduces the bias the widening was meant to remove.
+
+---
+
+## 10. The Rg-vs-patch confound: Agent 5 is right, and the asymmetry is sharper than stated
+
+`scripts/a6_rg_confound.py`, `results/a6_rg_confound.parquet`.
+
+**Their number reproduces exactly.** On Agent 5's own 60 naturals and their own
+columns I get Spearman **0.711** (reported 0.711) and a slope of **5.89**
+patch residues per unit Rg (reported 5.67). On my 180 naturals with my own
+patch implementation and my own Rg: Spearman 0.564, Pearson 0.631, slope
+**6.12 [4.56, 7.84]**, R^2 = 0.399. Same trend, same magnitude.
+
+**Their choice of covariate was the right one, and it mattered.** Raw Rg is
+confounded with chain length — Pearson(L, raw Rg) = **+0.581** — and largest
+patch also grows with length, so a correlation quoted against raw Rg would be
+substantially a length effect. Rg/L^0.38 is nearly length-free
+(Pearson(L, ·) = -0.182), and the partial correlation controlling for L is
+0.643. Had they used raw Rg this would have been a fourth induced statistic.
+
+**The adjusted deficit survives, and the natural arms sit on the trend, which
+is the control that makes the adjustment readable:**
+
+| arm | n | Rg/L^0.38 | largest patch | residual at its own Rg |
+|---|---|---|---|---|
+| AFDB | 30 | 2.734 | 8.67 | **+0.37 [-1.17, +2.04]** |
+| crystal | 30 | 2.337 | 5.53 | **-0.33 [-1.20, +0.58]** |
+| B0 default (`low`) | 30 | 2.122 | 1.53 | **-3.02 [-3.34, -2.66]** |
+| high noise (latent 1.0) | 30 | 2.111 | 4.33 | -0.15 [-0.90, +0.64] |
+
+My -3.02 [-3.34, -2.66] against their -3.22 [-3.65, -2.74]: same conclusion.
+
+**The decisive test confirms the knob asymmetry, more sharply than stated:**
+
+| arm | knob | dRg | dpatch | explained by Rg | residual |
+|---|---|---|---|---|---|
+| lat 0.1 -> 0.5 | latent | -0.010 | +0.50 | -0.06 (**-12%**) | +0.56 |
+| lat 0.1 -> 1.0 | latent | -0.017 | **+2.00** | -0.10 (**-5%**) | **+2.10** |
+| high vs low | latent | -0.022 | +1.71 | -0.14 (-8%) | +1.84 |
+| bb 0.1 -> 0.5 | **backbone** | **+0.235** | +0.88 | +1.44 (**+165%**) | **-0.57** |
+| bb 0.5, L=64 probe | **backbone** | +0.192 | +1.38 | +1.18 (+86%) | +0.20 |
+
+Latent noise buys patch size at **constant compactness** — the Rg term explains
+-5% of a +2.00 gain. Backbone noise buys it **only** by decompacting, and buys
+*less* than its own expansion predicts: the Rg term over-explains at 165%, so
+the residual is **negative**. The new bb=1.0 arms settle it — `bb1_lat0.1`
+reaches Rg/L^0.38 **2.879**, beyond AFDB's 2.734, and still sits
+**-4.80 [-7.32, -2.02]** below the natural trend.
+
+**So I agree with Agent 5: the bb* arms' patch numbers are an expansion
+artifact, and backbone noise is strictly worse per unit expansion than a
+natural protein of the same compactness.** They should not enter the benchmark
+on the patch metric without the Rg-adjusted residual reported beside the raw
+number.
+
+**Two honest qualifications.**
+- Rg is a *proxy*; the mechanism is that expansion raises RSA and so enlarges
+  the exposed set patches are drawn from. Mean RSA is closer to it
+  (Pearson 0.515 with largest patch; 0.670 partialling out L). Under a
+  mean-RSA adjustment every residual is more negative (low -3.73, high -1.05,
+  crystal -0.07, AFDB +0.40) and the conclusion is unchanged, which is the
+  robustness check that matters.
+- Adjusting instead for the number of exposed **hydrophobic** residues would
+  erase the finding by construction, because the deficit *is* a count deficit.
+  Reported as a bound, not applied: largest_patch / n_exposed_hyd is 0.2597
+  (crystal), 0.2889 (AFDB), 0.3284 (low), 0.2632 (high). Note this is the
+  *clustering* sense of placement and does **not** contradict F1, which is
+  about side-chain burial at exposed backbone positions: what few exposed
+  hydrophobics LD1 places do cluster normally, and separately its hydrophobic
+  side chains are folded inward. Both are true and they are different
+  statements.
