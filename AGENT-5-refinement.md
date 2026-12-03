@@ -12,8 +12,23 @@ Data: `results/a5_proteins.parquet` (616 protein-arm rows),
 
 ## 0. Headline
 
-**The highest-value result here is no longer about repackers.** It is the
-answer to the SAP question, and it is favourable:
+**The deciding experiment is in section 3.12 and it splits.** Asked whether
+ProteinMPNN redesign really recovers exposed hydrophobic patches or whether its
+advantage was the RSA-denominator artifact: **both.** Repacking MPNN's
+sequences onto LD1's backbones with FASPR, so side chains match the assigned
+identity, the published `surf_ratio` of 0.583 falls to **0.338** — **72.6%
+overstated**, and the +0.0330 mean-RSA inflation disappears entirely. But on a
+burial measure built from backbone-only virtual CB, which relabelling *cannot*
+move, MPNN still gains +0.149 [+0.0861, +0.2250] — **the recovery is real.**
+The decision: the noise knob recovers **1.8x more** on that artifact-immune
+metric and closes **73.6%** of the gap to natural against MPNN's **40.1%**, so
+**the abandonment rule does not fire.** But MPNN beats raw LD1 on *both* axes
+at once, so **B0 is Pareto-dominated and must stop being the baseline** — our
+method's target is the 40% MPNN already closes, not 0%. And neither method gets
+close to natural: the best figure anywhere is 38.2% of the identity-free patch
+gap.
+
+**Second: the SAP question, and it is favourable:
 
 > **No arm that recovers exposed hydrophobic patches leaves the natural SAP
 > range.** The canonical high-noise arm nearly triples mean largest patch
@@ -28,7 +43,7 @@ answer to the SAP question, and it is favourable:
 > "within the natural range" is not "optimal for a therapeutic", so Ovo's
 > antibody-developability argument is narrowed, not refuted.
 
-**Second: the deficit survives co-designability filtering, and the real cost
+**Third: the deficit survives co-designability filtering, and the real cost
 of the recovery is somewhere else entirely.** Agent 2's column landed, so this
 is measured, not set up (section 3.11). The recovery is +2.800 [+1.967, +3.634]
 unfiltered and +3.280 [+2.033, +4.538] on the co-designable subset — unchanged.
@@ -39,7 +54,7 @@ price of the recovery. It is a stronger practical objection than the patch
 statistics or the SAP numbers, and it belongs in the abstract rather than in a
 caveat.
 
-**Third: the headline patch metric is confounded by compactness, and the
+**Fourth: the headline patch metric is confounded by compactness, and the
 confound points our way.** Across 60 natural proteins, compactness and patch
 size are tied at rho = +0.711 — 5.67 patch residues per unit of Rg/L^0.38,
 larger than the effect under study. Adjusting for it (section 3.9): the deficit
@@ -48,7 +63,7 @@ Rg), latent noise recovers patches *without* decompacting, and backbone noise
 inflates the metric through geometry rather than composition. Anyone reporting
 the bb1.0 patch numbers must report Rg beside them.
 
-**Fourth, on the original assignment: two recognised repackers were obtained and
+**Fifth, on the original assignment: two recognised repackers were obtained and
 validated — FASPR (built from source) and the Rosetta packer via PyRosetta.
 Both work. Neither rescues arm B2, and the reason is structural rather than
 statistical.**
@@ -755,6 +770,154 @@ RSS) and was not run here. `a5_filtered.py` refuses the join rather than
 silently dropping rows if the match rate within Agent 2's own sources falls
 below 90%.
 
+### 3.12 THE DECIDING EXPERIMENT: is B4's patch recovery real or the RSA artifact?
+
+`scripts/a5_b4.py`, `results/a5_b4.parquet`. This is the experiment that was
+to decide whether the project abandons its method, so the construction matters
+as much as the result.
+
+**The answer is both: MPNN's patch recovery is real, and its headline
+advantage was the artifact. The abandonment rule does not fire — but B0 is no
+longer a defensible baseline.**
+
+#### How it was built, and why that construction is the point
+
+MPNN assigns a new residue identity onto LD1's old side-chain coordinates, and
+every SASA-derived metric is normalised by a per-type denominator indexed by
+identity. So relabelling moves RSA with the geometry held fixed — the
+circularity that got gate V4 dropped (amendment 14c). The fix is to make the
+side chains physically consistent with the assigned identity: **FASPR repacking
+of MPNN's sequence onto LD1's backbone**, validated at chi1 0.837.
+
+Three design choices do the real work:
+
+1. **The comparator is `b0+FASPR`, not `b0`.** Comparing MPNN-repacked to
+   unrepacked B0 differs in *two* ways — identity and repacking — which is
+   precisely the error that produced the spurious Rosetta result (protocol 9f).
+   Against `b0+FASPR`, the backbone is the same, the side-chain placement
+   algorithm is the same, and **only identity differs**.
+2. **MPNN keeps LD1's backbone exactly**, so Rg and all backbone geometry are
+   identical by construction (verified to PDB rounding, 1.2e-05). Unlike the
+   backbone-noise arms — where Agent 6 found Rg explains **+165%** of the patch
+   gain — the Rg adjustment cannot flatter this arm.
+3. **An identity-free metric that cannot be fooled at all.** Even after
+   repacking, SASA depends on the repack being right. So burial is *also*
+   measured from a **virtual CB built from N/CA/C** by the standard
+   trRosetta/AlphaFold construction, which reads no side-chain atom and
+   therefore does not depend on residue identity in any way. Patches are then
+   single-linkage clusters of hydrophobically-labelled positions among the
+   backbone-defined exposed ones. Relabelling cannot move the burial; only the
+   labels move.
+
+**The construction validates itself.** On every identity-free metric,
+`b0+FASPR` minus `b0` is **+0.0000, bootstrap CI [+0.0000, +0.0000]** —
+bit-identical, because repacking cannot change an identity-free quantity. So
+when the B4 arms *do* move it, the movement is identity and nothing else. The
+burial cutoff (virtual-CB neighbours <= 17 within 10 A) was calibrated on **30
+crystals only**, to match their RSA-exposed fraction of 0.518, before any
+generated arm was looked at.
+
+#### The size of the artifact, measured
+
+| metric | B4 as published | B4 repacked | change |
+|---|---|---|---|
+| `surf_ratio` | 0.5831 | **0.3377** | **+72.6% overstated** |
+| `largest_patch` | 4.500 | 4.567 | −1.5% (unchanged) |
+| mean RSA | 0.3029 | 0.2729 | +11.0% |
+
+The mechanism shown directly: mean RSA was inflated **+0.0330** relative to B0
+in the published numbers and **−0.0035** once the side chains match the
+identity. **The inflation disappears.**
+
+But it did not hit the two headline metrics equally, and that is what decides
+the question. `surf_ratio` uses an RSA > 0.5 exposure cut and is highly
+sensitive to an RSA shift — it was badly inflated. `largest_patch` uses
+RSA >= 0.25 plus CB-CB linkage and is dominated by geometry — it barely moved.
+**So MPNN's patch-count recovery was real all along; its `surf_ratio`
+advantage was not.**
+
+#### The identity effect, paired on the same 30 backbones
+
+`b4+FASPR` vs `b0+FASPR` — only identity differs. Corrected alpha 0.0167.
+
+| metric | delta | corrected CI | |
+|---|---|---|---|
+| `surf_ratio` | +0.1749 | [+0.0647, +0.2942] | significant |
+| largest patch | +3.000 | [+1.500, +4.756] | significant |
+| **`surf_ratio` IDENTITY-FREE** | **+0.1491** | **[+0.0861, +0.2250]** | **significant** |
+| **largest patch IDENTITY-FREE** | **+2.867** | **[+1.467, +4.667]** | **significant** |
+| SAP_max | +0.1326 | [+0.0319, +0.2224] | significant |
+| **H-bonds** | **−0.0984** | **[−0.1424, −0.0583]** | **significant (−23.5%)** |
+| salt bridges | −0.0073 | [−0.0526, +0.0306] | — |
+| clash30 | −0.0479 | [−0.0801, −0.0173] | significant (better) |
+| buried unsat | −0.0271 | [−0.0506, −0.0045] | significant (better) |
+
+**MPNN genuinely recovers exposed hydrophobic patches.** It survives the
+artifact-immune metric with a large, significant effect. It also *improves*
+near-contacts and buried unsatisfied polars. Its one real cost is hydrogen
+bonding: **−23.5%**, which the noise knob does not pay (−0.0232, not
+significant).
+
+#### The decision: fraction of the deficit closed
+
+Against the pooled natural mean, through this script's own code path.
+
+| metric | B0+FASPR | **B4 MPNN** | **B1 noise** | natural (crystal / AFDB) |
+|---|---|---|---|---|
+| largest patch, **identity-free** | 3.97 | 6.83 → **29.6%** | 7.67 → **38.2%** | 13.65 (11.10 / 16.20) |
+| `surf_ratio`, **identity-free** | 0.379 | 0.528 → **40.1%** | 0.652 → **73.6%** | 0.750 (0.695 / 0.805) |
+| largest patch, SASA | 1.57 | 4.57 → **54.2%** | 4.33 → **50.0%** | 7.10 (5.53 / 8.67) |
+| `surf_ratio`, SASA | 0.163 | 0.338 → **38.2%** | 0.487 → **70.9%** | 0.620 (0.595 / 0.646) |
+
+And the designability axis (Agent 2's numbers): B0 scTM 0.933 / 86.7%
+co-designable; **B4 0.964 / 96.7%**; B1 noise 0.791 / 60.0%.
+
+#### Verdict
+
+**1. The abandonment rule does not fire.** On the two metrics that relabelling
+cannot fake, the noise knob recovers **1.8x more** than MPNN (`surf_ratio_free`
++0.273 vs +0.149) and closes **73.6% of the gap against MPNN's 40.1%**. MPNN
+does not dominate the noise knob on diversity. It is a genuine two-point
+frontier, not domination.
+
+**2. But B0 is Pareto-dominated by B4 and must stop being the baseline.**
+MPNN moves *both* axes in the good direction relative to raw LD1: more patches
+*and* better designability (0.964 vs 0.933, 96.7% vs 86.7% co-designable) —
+MPNN folds La-Proteina's backbones better than La-Proteina's own sequences do.
+Any claim our method makes must be measured against **B0+MPNN**, not raw B0,
+and the headroom our method has to beat is the **40%** MPNN already closes, not
+0%. That shrinks the target substantially and it should be stated without
+hedging.
+
+**3. Neither method gets close to natural.** The best figure anywhere in this
+table is 73.6% of the `surf_ratio` gap and only **38.2%** of the identity-free
+patch gap. Both arms leave most of the deficit in place. This is the most
+sobering number in my results and it applies to the project's own method too.
+
+**4. The experiment nobody has run is MPNN on high-noise backbones.** The two
+mechanisms are not obviously redundant — the noise knob changes the backbone
+and the latent, MPNN changes identity on a fixed backbone — and they close
+different fractions of different metrics. If they compose, that arm beats
+both. If they do not, that is the ceiling. **This is now the highest-value
+remaining experiment in the benchmark and it is not mine to run**: it needs
+ProteinMPNN plus ESMFold, both Agent 2's.
+
+#### Which metrics depend on what
+
+* **Identity-free, immune to the bug in question:** virtual-CB neighbour
+  counts and everything derived from them (`*_free`), Rg, CA-CA, C-N. Verified
+  invariant under repacking to exactly zero.
+* **Depends on the repacking being correct:** `surf_ratio`, `largest_patch`,
+  `n_patches_ge3`, `exposed_hyd_sasa`, mean RSA, SAP, H-bonds, salt bridges,
+  buried unsatisfied polars, clashes. These are trustworthy *here* because
+  FASPR was validated independently (chi1 0.837, chi1+2 0.631) and because the
+  SASA-based and identity-free metrics agree on direction and significance for
+  every arm — but they are the ones that were wrong before, and they are the
+  ones to re-derive if FASPR is ever doubted.
+* **All arms PASS V1', V2' (SG-SG excluded), V3 and V6** with the 2.0 A break
+  cut; `clash30` is reported beside V2' throughout. B4 has the *lowest* clash
+  and clash30 of any generated arm.
+
 ## 4. The verdict asked for
 
 **Q1 — does an established repacker keep the recovered diversity?** **Yes, for
@@ -825,13 +988,16 @@ proposed method be abandoned?** **No — and not because the tools are weak.**
 - **Use the matched refinement-off control, never B0, for any "what does this
   step add" question** (§3.5). I got this wrong once and it produced a
   significant-looking result that was entirely the noise term.
-- **The real threat to the project is arm B4, not B2.** ProteinMPNN redesign
-  *does* change identity, and on cached numbers
-  (`results/correction_noise.parquet`) it reaches `surf_ratio` 0.583 and
-  P(patch >= 6) = 0.3 on the **default-noise** backbones — a stronger diversity
-  result than `noise_global_1.0` achieves, without raising noise at all.
-  Agents 1 and 3 own that comparison; Agent 5 flags it as where the
-  abandonment rule is most likely to bite.
+- **The B4 threat was real, was measured, and does not fire** (§3.12). The
+  0.583 `surf_ratio` that made B4 look dominant was **72.6% overstated** by the
+  RSA-denominator artifact; repacked, it is 0.338, below the noise knob's
+  0.487. MPNN's patch recovery is nonetheless **real** on a backbone-only
+  burial measure that relabelling cannot move (+0.149 [+0.086, +0.225]) — it
+  just closes 40.1% of the gap where the noise knob closes 73.6%. So the
+  abandonment rule does not fire, **but B0 is Pareto-dominated by B4** on both
+  axes simultaneously and must stop being the baseline. The highest-value
+  remaining experiment is MPNN on *high-noise* backbones, which nobody has
+  run and which needs Agent 2's tools, not mine.
 
 ---
 
