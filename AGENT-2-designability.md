@@ -917,6 +917,63 @@ contrasting with the several I got wrong: it came from asking what a second
 metric could possibly be measuring that the first was not, rather than from
 checking an artifact.
 
+## 7d. Selective repair: the registered primary, and "protection is cheap" is refuted
+
+The re-registered primary was `rep_hyd6` vs `mpnn_highnoise` (full redesign),
+paired on the same 30 canonical backbones, exact McNemar two-sided on U1. My
+expectation was recorded before the data: **29-30/30 with 0-1 discordances
+either way, i.e. non-inferiority.** I was wrong.
+
+| | usable (U1&U2) | scTM_indexed | pLDDT |
+|---|---|---|---|
+| `rep_hyd6` (n=30) | 26/30 = 86.7% | 0.9256 | 83.9 |
+| `mpnn_highnoise` i0 (n=30) | 29/30 = 96.7% | 0.9652 | 87.2 |
+
+**Registered primary: discordances 0 for repair, 3 for full redesign, exact
+McNemar p = 0.2500.** No superiority, as expected -- but note the direction:
+**all three discordances run against repair.**
+
+**And non-inferiority fails too, which is the part I got wrong.** On the
+continuous measures, paired over the same 30 backbones:
+
+| paired delta, repair − full redesign | value | 95% CI | |
+|---|---|---|---|
+| scTM_indexed | **−0.0321** | [−0.0601, −0.0101] | **significant** |
+| pLDDT | **−3.28** | [−5.85, −1.26] | **significant** |
+| usable (U1&U2) | −10.0 points | [−23.3, 0.0] | n.s. |
+
+So protecting 15 positions **does** cost designability: small in absolute terms
+but with intervals excluding zero on both continuous measures.
+
+**Why the earlier "protection is cheap" figure said otherwise: it was seed 0
+alone.**
+
+| `rep_hyd6` seed | usable | scTM_indexed | pLDDT |
+|---|---|---|---|
+| 0 | **10/10** | **0.9684** | 86.6 |
+| 1 | 9/10 | 0.9493 | 86.7 |
+| 2 | 7/10 | **0.8589** | 78.4 |
+
+The registered cost test passed at −0.0054 [−0.0186, +0.0049] **on seed 0**,
+which is repair's best seed by a wide margin. At n=30 the delta is −0.0321 with
+a CI excluding zero -- a sign flip in conclusion, not just a magnitude change.
+**The R5/R6/R7 pass is void**, because it was computed on one seed.
+
+**This is the fourth instance of the same seed-selection error in one night, and
+the first I propagated myself.** The repair arm was measured on the knob's best
+seed; the repair arm's yield was tested against the wrong generator; the knob's
+fidelity failure was measured on the knob's worst seed; and now the repair arm's
+*cost* was measured on the repair arm's best seed -- by me, reporting seed-0
+figures as the arm's figures without checking the spread. I had explicitly
+warned that a high scTM here was "close to structurally forced" and still did
+not ask whether 10/10 was a seed artifact.
+
+**What selective repair can honestly claim on my column:** nothing positive. It
+does not beat full redesign on yield (p = 0.25, direction against it), and it is
+measurably worse on scTM and pLDDT. Whether it retains chemistry that full
+redesign destroys is a separate question I cannot answer -- but the premise that
+it does so *at no designability cost* is refuted.
+
 ## 8. What of my own work survives the retraction
 
 Unaffected, because none of it depends on the combination beating B4:
