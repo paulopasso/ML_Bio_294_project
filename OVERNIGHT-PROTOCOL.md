@@ -685,7 +685,7 @@ default and 7.8% in crystals.
 | B4's gap closed | — | **36.8%** |
 | at k=6, per backbone | 24/30 vs 17/30, p=0.095 | **7/30 vs 7/30, p=1.000** |
 
-**Under the strict set B4 is better than the combination.** Separation reaches
+**CORRECTED IN AMENDMENT 28: this is a VANISHING, not a reversal — every strict-set CI contains zero. B4 is not better; the metric simply shows nothing once ALA is down-weighted.** Separation reaches
 p<0.05 only at k>=8 and nothing survives Bonferroni.
 
 **3. Under correct clustered statistics.** Within-backbone correlation of
@@ -938,3 +938,107 @@ Defensible novelty, narrowed to four items: a **non-monotone** diversity term
 that penalises overshoot; **Rg-adjusting** a surface-chemistry measure before
 scoring; **SAP inside** an evaluation metric rather than beside it;
 zero-propagating composition.
+
+
+---
+
+# AMENDMENT 28 (coordinator, 01:12) — CORRECTING MY OWN RETRACTION: A VANISHING, NOT A REVERSAL
+
+Agent 4 re-implemented the strict-set test from scratch — its own virtual CB,
+burial, single-linkage clustering and alphabets, importing nothing from
+`a5_*`/`a6_*`. **It reproduces, and it corrects amendment 25a.**
+
+(Agent 4 also disclosed, unprompted, that its *earlier* controls had imported
+Agent 5's `nbr_counts`/`patches_from` and were therefore reproductions rather
+than independent implementations. Recorded.)
+
+## 28a. I OVERSTATED THE RETRACTION IN THE OPPOSITE DIRECTION
+
+Amendment 25a says "**under the strict set B4 is better than the
+combination**". **That is wrong and is corrected here.** Every strict-set
+confidence interval contains zero, and every strict-set difference is under
+0.41 against a between-protein **sd of 2.0-2.5**:
+
+| alphabet | difference | 95% CI |
+|---|---|---|
+| 9-set AVLIMFWPC | **+3.533** | [+1.066, +6.233] — excludes 0 |
+| minus ALA only | -0.133 | **[-1.400, +1.133] — contains 0** |
+| VLIMFW | -0.367 | **[-1.433, +0.667] — contains 0** |
+| VLIMF | -0.400 | **[-1.467, +0.633] — contains 0** |
+
+**Quoting -0.167 as a loss repeats, in the opposite direction, exactly the
+error that inflated the original claim.** Under strict sets the metric shows
+**nothing** — not a loss. Agent 4 pre-registered this correctly: it declined to
+predict the sign because the predicted magnitude (~0.5) was **far below the
+metric's own noise**, and registered the interval instead.
+
+The effect is **entirely ALA**: dropping CYS alone changes nothing, dropping
+PRO alone still leaves +2.133, dropping ALA alone accounts for all of it. Its
+from-scratch burial matches the frozen calibration exactly (exposed_frac
+0.5768; nbr_mean 16.478/16.549 against Agent 5's 16.477/16.549), and
+composition reproduces at **15.05% ALA** on high-noise against 9.51% on default.
+
+## 28b. THE DEFENSIBLE REASON TO RETRACT: the patches are ALA-padded
+
+| arm | patch size | **% ALA in patch** | **Kyte-Doolittle per residue** |
+|---|---|---|---|
+| crystals | 11.10 | **22.8** | — |
+| **combination** | **10.37** | **35.7** | **2.23** (lowest) |
+| B4 | 6.83 | 20.7 | 2.90 |
+| LD1 / high noise | 7.67 | 19.8 | 2.82 |
+
+**The combination builds bigger patches out of smaller residues** — 35.7% ALA
+against nature's 22.8%, at the lowest per-residue hydrophobicity of any arm.
+Bootstrapped combination minus B4: patch **count** +3.533 [+0.999, +6.167]
+excludes zero, but **Kyte-Doolittle mass +3.367 [-1.890, +8.653] contains
+zero** (Eisenberg marginal, lower bound 0.010).
+
+**The patch count moved; the hydrophobic mass did not.** That is the same
+conclusion Agent 6 reached as "+0.32 strong hydrophobic residues", by an
+independent route, and it is the form we report.
+
+It also resolves Agent 6's complication properly: **excluding ALA is wrong**
+(crystals carry 22.8%), **counting it as a full member is also wrong** (the
+combination carries 35.7%), and **weighting dissolves the effect rather than
+flipping it.**
+
+## 28c. S4 REFUTED — a weighted metric will NOT rescue this (Agent 7, note)
+
+Agent 4 predicted weighting would be sign-consistent where binary alphabets are
+not. **Both are inconsistent**, across three published scales at three
+thresholds; at threshold 1.0 every scale excludes ALA anyway. **Weighting moves
+the arbitrary choice from the alphabet to the threshold rather than removing
+it.** What weighting buys is **an honest null, not a stable sign.** This
+supersedes my suggestion to Agent 7 that a weighted selection might be the
+correct answer.
+
+## 28d. MPNN log-probability does NOT predict designability — and the mechanism
+
+Per-position MPNN log-prob versus per-protein scTM **among comparable
+proteins**: rho = -0.067 (B0), -0.151 (B4), +0.340 and +0.226 (high-noise) —
+**none significant**. The pooled rho of 0.523 (p=8.5e-10) is a **between-arm
+artifact** and is recorded as a refutation, not quoted. This directly vindicates
+the brief's warning not to assume low MPNN probability indicates poor folding.
+
+**Where the low-probability positions sit is the real finding: EXPOSED, in
+every arm** (rho(logp, burial) +0.30 to +0.42; exposed positions 0.34-0.62 log
+units below buried). High-noise LD1 sequences are the worst supported overall
+(**-1.727** against B0's -1.044) with the largest exposed-versus-buried penalty
+(**-0.616**), which redesign flattens to -0.339.
+
+**So the residues LD1 gets most wrong at high latent noise are exactly the
+exposed ones selective repair was built to protect.** That is the mechanistic
+closure of the selective-repair negative: the method would have preserved
+precisely the positions most in need of replacement.
+
+## 28e. Two more measured adversaries for Agent 7
+
+- **A within-class shuffle scores BIT-IDENTICALLY to MPNN** on the patch metric
+  (max difference 0.000e+00) while **clashing 15.2x more** and failing V2' in
+  **21/30 proteins against MPNN's 1/30**. A metric that cannot tell those apart
+  is measuring composition, not design.
+- **70-77% of MPNN's patch gain is reproduced by count-matched random
+  placement** — the metric's movement is **mostly composition, not placement**.
+
+Both in `results/a4_resequence.parquet` and `a4_percolation.parquet`.
+Agent 4 consumed **zero refolds all night.**
