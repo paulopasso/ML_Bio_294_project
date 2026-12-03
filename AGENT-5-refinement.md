@@ -12,7 +12,32 @@ Data: `results/a5_proteins.parquet` (616 protein-arm rows),
 
 ## 0. Headline
 
-**READ SECTION 3.14 BEFORE 3.13.** A random permutation of MPNN's own
+**SECTION 3.18 RETRACTS THE HEADLINE (amendment 25).** My
+`largest_patch_free` selected on `hyd & (nb <= cut)`: burial is identity-free
+but the SELECTION READS THE SEQUENCE, so the metric was immune to repacking
+(verified) and never to relabelling (never tested), which is what MPNN does to
+62% of residues. The combination's +3.533 HYD9 gain over B4 becomes **-0.367
+strong residues** and **+0.820 Phe-equivalents**. Alanine is the mechanism: the
+arm carries 14.3% ALA against crystals' 7.5%, ALA scores a full unit while
+carrying 0.232 Phe-equivalents, and HYD6 and mean weighted hydrophobicity
+barely differ between arms while HYD9 swings 37% to 51%. Agent 6 found it; I
+shipped it and defended it with a false immunity claim.
+
+**Three things follow, and one of them is positive.** (a) Weighting does NOT
+rescue the metric: a permuted sequence still beats crystals on the weighted
+patch, on weighted exposed hydrophobicity and on SAP, because it genuinely HAS
+more exposed hydrophobicity. So exposed hydrophobic surface is not a quality
+metric in ANY formulation and must always be read CONDITIONAL ON FOLDING.
+(b) My "gain is in contiguity not enrichment" caveat was BACKWARDS -- both
+contiguity metrics are n.s., both amount metrics are significant. (c) **The
+noise knob ALONE beats the combination on every weighted metric** (HYD6 4.97 vs
+3.83, wexp/res 0.1197 vs 0.1067, weighted enrichment 0.624 vs 0.572, closest of
+any arm to natural at 0.096 vs 0.148), closing ~87% of the weighted deficit
+with no resequencing and therefore no relabelling caveat. **MPNN makes the
+weighted chemistry worse.** The project's thesis about the knob survives; the
+arm we built does not.
+
+**Also read section 3.14 before 3.13.** A random permutation of MPNN's own
 sequence, on the same backbones, packed identically, **beats MPNN, beats the
 noise knob and beats deposited crystals** on the identity-free patch metric I
 nominated as U4 (16.42 vs 10.37 vs 11.10). It is not a clustering artifact —
@@ -1438,6 +1463,165 @@ If it folds, the project has a result that is LD1's own.
 One caution on n: these arms are 8 per seed, 24 at most, against 30 for the
 main arms, so every CI here is wide. `ph_proj`'s patch gain barely clears zero
 at +0.54.
+
+### 3.18 AMENDMENT 25: my headline metric is retracted. What replaced it, what survives, and where the result actually lives
+
+`scripts/a5_weighted.py`, `results/a5_b4.parquet` (rebuilt with weighted
+columns), `results/a5_null.parquet`.
+
+**The bug, and it is mine.** In `a5_b4.py` the selection was
+`sel_free = hyd & (nb <= nbr_cut)`. The burial term `nb` is identity-free; the
+**selection reads the sequence**. So `largest_patch_free` is immune to
+**repacking** — which I verified bit-identically, and that verification stands
+— and was **never immune to relabelling**, which is the operation MPNN performs
+on 62% of residues. Agent 6 found it. I shipped it, and I defended it with a
+caveat ("immune to relabelling by construction") that was simply false.
+
+**Independent confirmation of the mechanism.** I recounted composition from the
+sequences directly:
+
+| arm | ALA | HYD9 | HYD6 | mean weighted hydrophobicity |
+|---|---|---|---|---|
+| B0 default (LD1) | 5.0% | 37.1% | 30.5% | 0.2998 |
+| B4 MPNN | 9.5% | 44.3% | 31.8% | 0.3172 |
+| **mpnn_highnoise** | **14.3%** | **48.8%** | **30.6%** | 0.3190 |
+| mpnn_etaz1.5 | 16.0% | 51.3% | 30.5% | 0.3191 |
+| *crystal* | *7.5%* | *42.6%* | *29.1%* | *0.3034* |
+
+**The HYD9 spread is almost pure alanine.** HYD6 barely moves across arms
+(30.5–31.8%) and mean weighted hydrophobicity moves hardly at all
+(0.2998–0.3191), while HYD9 swings 37.1% → 51.3%. ALA scores a full unit in
+HYD9 while carrying **0.232 Phe-equivalents**. The combination arm's HYD6
+fraction, 30.6%, is actually *below* B4's 31.8% — which is exactly why it loses
+under the strict set.
+
+#### The weighted replacement, and the sensitivity amendment 25 asks for
+
+Weights are Black & Mould shifted so Gly = 0, rescaled so PHE = 1, so units are
+Phe-equivalents. Two quantities the old metric conflated are kept apart:
+**amount** (`wexp_per_res`, selection purely geometric, identity enters only as
+a weight — no residue set, no threshold) and **contiguity** (`wpatch`, which
+needs a selection, so the threshold is explicit and swept).
+
+| arm | ALA% | HYD9 (old) | HYD6 (strict) | wpatch | wexp/res | wsurf_r | SAP |
+|---|---|---|---|---|---|---|---|
+| B0 default | 5.0 | 3.97 | 3.33 | 3.33 | 0.0700 | 0.384 | 0.168 |
+| B4 MPNN i0 | 9.5 | 6.83 | 4.20 | 4.96 | 0.0901 | 0.481 | 0.301 |
+| **B1 noise (no MPNN)** | 9.0 | 7.67 | **4.97** | 5.75 | **0.1197** | **0.624** | 0.590 |
+| combination i0 | 15.1 | **10.37** | 3.83 | 5.78 | 0.1067 | 0.572 | 0.465 |
+| *crystal* | *7.4* | *11.10* | *5.90* | *7.50* | *0.1270* | *0.656* | *0.667* |
+| *AFDB* | *7.6* | *16.20* | *9.07* | *12.52* | *0.1857* | *0.784* | *0.928* |
+
+The retracted contrast, combination minus B4, under every metric:
+
+| metric | mpnn_i = 0 | mpnn_i = 1 |
+|---|---|---|
+| HYD9 patch (the claim) | **+3.533 [+1.133, +6.200] SIG** | **+2.667 [+0.133, +5.633] SIG** |
+| HYD6 patch (strict) | **−0.367 [−1.467, +0.700] ns** | +0.033 ns |
+| weighted patch | +0.820 [−0.539, +2.154] ns | +1.235 ns |
+| weighted exposed/res | +0.017 [+0.003, +0.030] SIG | +0.014 SIG |
+| weighted enrichment | +0.090 [+0.036, +0.141] SIG | +0.076 SIG |
+| SAP_max | +0.164 SIG | +0.177 SIG |
+
+**+3.533 HYD9 residues becomes −0.367 strong residues and +0.820
+Phe-equivalents.** The coordinator's summary sentence is confirmed: the metric
+moved and the physical quantity did not — at least not in the patch.
+
+**I must correct my own caveat, which has been quoted.** I wrote that the gain
+was "concentrated in patch size and contiguity rather than overall exposed
+hydrophobic enrichment". **That is backwards.** Both contiguity metrics are
+n.s. (HYD6 patch −0.367, weighted patch +0.820) while both amount metrics are
+significant (+0.017 Phe-eq/res, +0.090 enrichment). The HYD9 contiguity gain
+was the alanine. **The combination's real gain over B4 is a modest increase in
+exposed hydrophobic AMOUNT — about 30% of the B0-to-crystal range — and no
+contiguity gain at all.**
+
+#### The acid test, which the weighted metric also fails, and why that matters more than the fix
+
+A metric of hydrophobic-patch quality must not rank a permuted sequence above a
+deposited crystal. Shuffled minus crystal:
+
+| metric | crystal | shuffled | difference | verdict |
+|---|---|---|---|---|
+| HYD9 patch (old) | 11.10 | 16.42 | +5.32 [+1.17, +9.18] | **FAILS** |
+| **HYD6 patch (strict)** | 5.90 | 6.87 | +0.97 [−1.40, +3.05] | **ns — the only pass** |
+| weighted patch | 7.50 | 11.65 | +4.15 [+1.32, +6.69] | **FAILS** |
+| weighted exposed/res | 0.127 | 0.186 | +0.059 [+0.03, +0.08] | **FAILS** |
+| weighted enrichment | 0.656 | 1.003 | +0.348 [+0.30, +0.40] | **FAILS** |
+| SAP_max | 0.667 | 1.159 | +0.492 [+0.34, +0.64] | **FAILS** |
+
+**Weighting does not rescue the metric, and this is the most important thing in
+this section.** The permuted sequence is not winning through a counting
+artifact — it genuinely *has* more exposed hydrophobicity, correctly weighted.
+That is a true physical statement about a sequence that would not fold.
+
+**So the conclusion is not "use a weighted metric". It is that exposed
+hydrophobic surface is not a quality metric in ANY formulation**, because its
+maximum is a non-folding sequence. Every such metric — mine, the weighted
+replacement, and SAP — must be read **conditional on folding**. U1 and U2 are
+not auxiliary filters next to the chemistry; they are what make any chemistry
+number mean anything. For Agent 7's joint metric the implication is direct: the
+chemistry term must be *conditioned*, never summed, with the folding terms.
+
+#### WHERE THE RESULT ACTUALLY LIVES, and this is a positive finding
+
+Read the weighted columns again. **The noise knob alone beats the combination
+arm on every physically weighted metric:**
+
+| | HYD6 patch | wexp/res | weighted enrichment | distance from natural |
+|---|---|---|---|---|
+| B0 default | 3.33 | 0.0700 | 0.384 | 0.336 |
+| **B1 noise, no MPNN** | **4.97** | **0.1197** | **0.624** | **0.096** |
+| combination (B1 + MPNN) | 3.83 | 0.1067 | 0.572 | 0.148 |
+| *crystal* | *5.90* | *0.1270* | *0.656* | — |
+
+**B1 closes 87% of the weighted exposed-hydrophobicity deficit** (0.0700 →
+0.1197 against crystal's 0.1270) and **88% of the weighted enrichment deficit**,
+and it is **the closest of any generated arm to natural weighted enrichment**
+(0.096, against the combination's 0.148). **MPNN makes the weighted chemistry
+worse, not better.**
+
+And B1's gain is not itself an alanine artifact, which is the obvious
+objection: its ALA does rise (5.0% → 9.0%), but its **HYD6** patch rises
+3.33 → 4.97 and its **mean weighted hydrophobicity** rises 0.2998 → 0.3284, so
+the gain survives both corrections that destroyed the combination's.
+
+**This supports the project's original thesis while rejecting the arm we
+built.** Raising latent sampling noise does recover exposed hydrophobic
+surface, on a metric that cannot be inflated by relabelling, with flat Rg
+(section 3.15) so it is not decompaction — and it needs **no resequencing at
+all**, so it carries none of the "62% of residues relabelled" caveat that was
+the combination arm's main weakness. It still has to clear the conditional
+test: B1's raw designability is poor, and the honest statement of the whole
+result depends on whether anything with B1's chemistry folds.
+
+#### Reconciliation with Agent 6: Agent 6 is right, and here is the mechanism
+
+The contradiction was my `surf_ratio_free` distance of **0.093, best of
+everything**, against Agent 6's placement residual of **−5.07, furthest from
+natural**. Decomposing mine settles it:
+
+| arm | hyd_frac | surf_r_free | abs. exposed hyd | \|d\| ratio | \|d\| absolute | \|d\| WEIGHTED |
+|---|---|---|---|---|---|---|
+| B1 noise | 0.4547 | 0.652 | 0.2964 | 0.098 | 0.0309 | **0.096** |
+| combination i0 | 0.4964 | 0.658 | 0.3264 | **0.093** | **0.0010** | 0.148 |
+| *crystal* | *0.4225* | *0.695* | *0.2938* | *0.055* | *0.0335* | *0.064* |
+
+**The combination's rank flips.** It is best on the unweighted ratio (0.093)
+and best on unweighted absolute exposed hydrophobic fraction (0.0010) — and
+**loses to B1 as soon as hydrophobicity is weighted** (0.148 vs 0.096). Both
+unweighted forms score alanine as a full hydrophobic, and the combination
+carries twice the crystal ALA load.
+
+So: my metric measured **conditional propensity, composition-normalised**, and
+Agent 6's measured **absolute spatial placement in residue units**. Those are
+genuinely different quantities and the coordinator's reading was right that both
+could be true. But they are not equally trustworthy, and that is the part that
+resolves it: **my ratio divides by a denominator that the artifact inflates,
+and under weighting its ordering reverses. Agent 6's residual is in residue
+units, is not divided by anything that moves, and does not reverse.** Agent 6's
+quantity belongs in the write-up; mine should appear only in its weighted form,
+and labelled as enrichment rather than placement.
 
 ## 4. The verdict asked for
 

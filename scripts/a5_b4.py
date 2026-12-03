@@ -75,6 +75,25 @@ iN, iCA, iC, iCB = (ATOM37_INDEX[a] for a in ("N", "CA", "C", "CB"))
 iSG = ATOM37_INDEX["SG"]
 
 HYD = {"ALA", "VAL", "LEU", "ILE", "MET", "PHE", "TRP", "PRO", "CYS"}
+# The 9-residue set above is the project's original, and amendment 25 showed it
+# is the thing that broke: ALA counts a full unit in it while carrying only
+# 0.23 of PHE's hydrophobicity, and MPNN loads high-noise backbones with 14.3%
+# ALA against 7.8% in crystals. So a relabelling that swaps polars for alanine
+# raises the count without raising exposed hydrophobicity. HYD6 is the strict
+# set the retraction was argued on; it over-corrects, because Agent 6 found
+# crystals carry 22.8% ALA in their OWN largest patch, so excluding alanine is
+# not automatically right either.
+HYD6 = {"VAL", "LEU", "ILE", "MET", "PHE", "TRP"}
+# The fix for both: stop selecting on a hand-picked set and WEIGHT by measured
+# hydrophobicity. W is Black & Mould shifted so Gly = 0 (identical to the scale
+# a5_sap already uses, which is very likely why SAP behaved sensibly while the
+# count did not), rescaled so PHE = 1. Units are therefore "Phe-equivalents"
+# and are directly comparable in magnitude to the old counts. ALA contributes
+# 0.232 rather than 1.0; TYR enters at 0.760 because the SCALE says it is
+# hydrophobic even though the hand-picked set omitted it.
+W = {k: max(v, 0.0) / 0.5 for k, v in SAP.H.items()}
+W_INCL = 0.20          # graph-inclusion floor in Phe-equivalents, swept below
+W_SWEEP = (0.0, 0.20, 0.36, 0.65, 0.886)
 EXPOSED, LINK = 0.25, 8.0            # the project's RSA-based definitions
 NBR_RADIUS = 10.0                    # CB neighbour radius, per the assignment
 KSWEEP = (3, 4, 5, 6, 7, 8, 9, 10)
@@ -201,7 +220,55 @@ def row_for(X, am, aa, arm, protein, ref, nbr_cut, geom, sapref):
         hyd_frac=float(hyd.mean()),
     )
 
+    # ---- WEIGHTED, and the two quantities kept separate ------------------
+    # Amendment 25's lesson is that "exposed hydrophobic patch" was conflating
+    # two different things. They are split here and never recombined:
+    #   (a) EXPOSED HYDROPHOBICITY -- how much hydrophobic surface there is.
+    #       Selection is purely geometric (burial only, no identity at all),
+    #       identity enters ONLY as a weight. No residue set, no threshold.
+    #   (b) CONTIGUITY -- whether it is gathered into one patch. This one
+    #       unavoidably needs a selection to cluster on, so the threshold is
+    #       made explicit and swept rather than hidden inside a residue list.
+    w = np.array([W.get(n, 0.0) for n in names], dtype=float)
+    free_exp = nb <= nbr_cut
+    row.update(
+        # (a) threshold-free, selection-free. Phe-equivalents.
+        wexp_mass=float(w[free_exp].sum()),
+        wexp_per_res=float(w[free_exp].sum() / max(len(aa), 1)),
+        # the enrichment analogue: is exposed surface MORE hydrophobic than
+        # the protein's average? 1.0 = no discrimination (the random-placement
+        # null sits here), < 1 = hydrophobics preferentially buried, as in
+        # real proteins.
+        wsurf_ratio=(float(w[free_exp].mean() / w.mean())
+                     if free_exp.sum() >= 10 and w.mean() > 0 else np.nan),
+        w_mean=float(w.mean()),
+        # binary sets, for the sensitivity table amendment 25 requires
+        largest_patch_h6=(lambda q: q[0] if q else 0)(
+            patches_from(cb_free, np.isin(names, list(HYD6)) & free_exp)),
+        n_exposed_h6=int((np.isin(names, list(HYD6)) & free_exp).sum()),
+        hyd_frac_h6=float(np.isin(names, list(HYD6)).mean()),
+        ala_frac=float((names == "ALA").mean()),
+    )
+    # (b) weighted contiguity, swept over the inclusion floor
+    for thr in W_SWEEP:
+        inc = free_exp & (w >= thr) if thr > 0 else free_exp
+        idx = np.flatnonzero(inc)
+        best = 0.0
+        if len(idx):
+            import scipy.sparse as _sp
+            from scipy.sparse.csgraph import connected_components as _cc
+            d = np.linalg.norm(cb_free[idx][:, None] - cb_free[idx][None],
+                               axis=-1)
+            ncomp, lab = _cc(_sp.csr_matrix(d <= LINK), directed=False)
+            for c in range(ncomp):
+                best = max(best, float(w[idx[lab == c]].sum()))
+        row[f"wpatch_{thr:g}".replace(".", "p")] = best
+
     # ---- identity-free burial: cannot move under relabelling -------------
+    # NOTE (amendment 25): `nb` IS identity-free, but this selection reads the
+    # sequence through `hyd`, so largest_patch_free is immune to REPACKING
+    # (verified bit-identical) and NOT to RELABELLING. Kept for continuity with
+    # every earlier number; the weighted metrics above are the replacement.
     sel_free = hyd & (nb <= nbr_cut)
     pf = patches_from(cb_free, sel_free)
     row.update(
