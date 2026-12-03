@@ -1076,6 +1076,50 @@ the 2.0 A break cut; **B4 has the lowest clash and clash30 of any generated
 arm**, and its Rg is identical to B0 to 1.2e-05, so the Rg adjustment cannot
 flatter it.
 
+### AMENDMENT 19 — B1 IS THE WORST ARM, AND DESIGNABILITY FALLS MONOTONICALLY
+
+| arm | scTM [95% CI] | pLDDT >= 70 |
+|---|---|---|
+| **B4 MPNN** best-of-2 | **0.979** [0.966, 0.987] | **100%** |
+| B0 default (lat 0.1) | 0.933 [0.882, 0.970] | 93% |
+| high noise (lat 1.0) | 0.791 [0.724, 0.851] | 53% |
+| **B1 tuned** (lat 1.5) | **0.635** [0.556, 0.718] | **20%** |
+
+**Designability falls monotonically with latent noise** — 0.933 -> 0.791 ->
+0.635 across lat 0.1 -> 1.0 -> 1.5 — and **B1's CI is disjoint from both B0's
+and B4's.** On our own criterion #1 (scTM CI lower bound >= baseline's point
+estimate) B1 fails against B0 (0.718 < 0.933), let alone against B4
+(0.718 < 0.979). **B1 is therefore not "the strong tuned baseline"; it is the
+weakest arm in the study**, and must not be presented as a baseline our method
+has to beat. The sampling sweep's job was to find the *strongest*
+configuration, so if B1 was selected on diversity alone the label is wrong.
+**Open question to Agent 3: did B1's selection criterion include designability
+at all?** Answer required before the Pareto plot is drawn.
+
+**B1 is also the one arm where the register-shift detector bites.** Mean shift
+**+0.038**, max **+0.152**, headline dropping **0.6351 -> 0.5971** under forced
+1:1 residue pairing. Every other arm moves by <= 0.013. So B1's already-poor
+scTM is **mildly optimistic** — TM-align is finding partially realigned matches.
+This is why the detector was built rather than assumed, and it means **the
+forced-pairing value is the one to quote for B1.**
+
+**A hint of real tension in the combination arm, flagged as a live hypothesis
+rather than a hope.** MPNN's sequence identity to LD1 is only **0.384 on
+high-noise backbones against 0.566 on default ones** — MPNN disagrees far more
+with LD1 **precisely where the diversity lives**, which is consistent with it
+discarding the unusual placements we care about. If so, the two objectives are
+in **direct tension** rather than merely uncombined, which amendment 18b
+predicts: a sequence-recovery objective has no reason to favour surface
+hydrophobics. Agent 5's repacked metrics on
+`results/a2_mpnn_seqs.parquet` (`arm == "mpnn_highnoise"`) will settle it.
+
+**Where the frontier stands.** B4 sits at the quality end (scTM 0.979) while
+already closing **40.1%** of the `surf_ratio` gap and 29.6% of the patch gap;
+the noise arms close more diversity (up to 73.6%) at steep quality cost. **No
+single arm dominates another across both axes, so this is a genuine two-point
+frontier** — and the only remaining candidate to beat it is the combination
+arm.
+
 ## 7. Known pitfalls, paid for already
 
 - `laprot.encoder._add_paths()` must run before `from openfold.np import residue_constants`.
