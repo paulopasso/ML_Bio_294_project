@@ -67,7 +67,7 @@ def main() -> None:
 
     print("=== held-out score (fraction of the predict-the-mean baseline; "
           "lower is better) ===")
-    conds = [c for c in ("none", "R", "Rshuf", "Rbil")
+    conds = [c for c in ("none", "R", "Rshuf", "Rbil", "ss", "ssR")
              if (("raw", c) in piv.columns)]
     for tgt in ("raw", "can"):
         for c in conds:
@@ -149,6 +149,20 @@ def main() -> None:
         pe = tost(x, args.margin)
         print(f"  REMAINING GAP score(raw|Rbil) - score(can|none) = {m:+.4f}  "
               f"[{lo:+.4f}, {hi:+.4f}]  TOST p(|d|<{args.margin})={pe:.4f}")
+
+    if "ssR" in conds:
+        print("\n=== CONTROL: is R just a proxy for secondary structure "
+              "or burial? ===")
+        for tgt in ("raw", "can"):
+            g_ss = (piv[(tgt, "none")] - piv[(tgt, "ss")]).to_numpy()
+            g_r_given_ss = (piv[(tgt, "ss")] - piv[(tgt, "ssR")]).to_numpy()
+            m1, l1, h1 = boot_paired(g_ss)
+            m2, l2, h2 = boot_paired(g_r_given_ss)
+            print(f"  {tgt}: ss3+RSA alone gains {m1:+.4f} [{l1:+.4f}, {h1:+.4f}]"
+                  f"   |   R ON TOP of ss3+RSA gains {m2:+.4f} "
+                  f"[{l2:+.4f}, {h2:+.4f}]")
+        print("  If R still gains given ss3+RSA, it is not acting as their "
+              "proxy.")
 
     print("\n=== SECONDARY (cross-space, interpret with care) ===")
     x = (piv[("raw", "R")] - piv[("can", "none")]).to_numpy()

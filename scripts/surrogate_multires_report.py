@@ -50,6 +50,27 @@ def main() -> None:
     print("  Near zero means any real gain is about WHICH neighbours, not "
           "about extra inputs.")
 
+    # VALIDITY GATE. dNbr is only a measure of coordination if real
+    # neighbours beat shuffled ones. If they do not, the conditioning carries
+    # no usable signal, every arm is just paying for extra input width, and
+    # dNbr(raw) - dNbr(can) is a difference of two OVERFITTING costs that
+    # says nothing about spatial coordination. Checked before interpreting,
+    # because the difference is comfortably significant either way.
+    print("\n=== VALIDITY GATE: do real neighbours beat shuffled ones? ===")
+    usable = True
+    for t in ("raw", "can"):
+        real = (piv[(t, "ca")] - piv[(t, "ca_nbr")]).to_numpy()
+        shuf = (piv[(t, "ca")] - piv[(t, "ca_nbrshuf")]).to_numpy()
+        gap = real - shuf
+        m, lo, hi = boot_paired(gap)
+        ok = lo > 0
+        usable &= ok
+        print(f"  {t}: real - shuffled = {m:+.4f} [{lo:+.4f}, {hi:+.4f}]  "
+              f"{'signal' if ok else 'NO SIGNAL'}")
+    if dn["raw"].mean() < 0 and dn["can"].mean() < 0:
+        print("  Both dNbr are NEGATIVE: neighbours make the model worse, so "
+              "the\n  conditioning is a capacity cost, not information.")
+
     print("\n=== THE TEST: dNbr(raw) - dNbr(can) ===")
     diff = dn["raw"] - dn["can"]
     m, lo, hi = boot_paired(diff)
@@ -57,9 +78,15 @@ def main() -> None:
     pe = tost(diff, a.margin)
     print(f"  {m:+.4f}  [{lo:+.4f}, {hi:+.4f}]  p={p:.4f}   "
           f"TOST p(|d|<{a.margin})={pe:.4f}")
-    print("  > 0  the shared global frame DOES buy neighbour coordination")
-    print("  ~ 0  it does not (TOST small => actively equivalent, not just "
-          "underpowered)")
+    if not usable:
+        print("  *** NOT INTERPRETABLE. The validity gate failed: real "
+              "neighbours do not\n  *** beat shuffled ones, so this number "
+              "compares two overfitting costs and\n  *** must NOT be read as "
+              "evidence about spatial coordination, in either\n  *** "
+              "direction. The coordination hypothesis remains UNTESTED.")
+    else:
+        print("  > 0  the shared global frame DOES buy neighbour coordination")
+        print("  ~ 0  it does not (TOST small => actively equivalent)")
 
     if "energy" in d.columns:
         eng = d.pivot_table(index="seed", columns=["target", "cond"],

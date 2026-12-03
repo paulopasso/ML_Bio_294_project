@@ -83,16 +83,18 @@ L-decodes problem above is separate and unquantified.
 | 3 | The raw MLP lacks the inductive bias to apply a rotation | explicit `x ⊗ R` features | **eliminated** — they hurt, they do not help |
 | 4 | Canonicalisation destroys information, so its target is easier | ridge both directions given R (0.513 vs 0.560) | **weakly eliminated** — roughly symmetric, but both are low because the relation is not linear |
 | 5 | Scale/covariance differences | whiten both on train statistics | **partly** — whitening is affine, the raw↔can map is not |
-| 6 | **`R` is a proxy for something else predictive (secondary structure, burial), not the frame as such** | condition on ss3/burial instead of `R` | **NOT RUN** — the table carries no ss3; shuffling `R` does *not* distinguish this, since it would destroy a proxy too |
+| 6 | **`R` is a proxy for something else predictive (secondary structure, burial), not the frame as such** | condition on ss3+RSA, then add `R` on top | **ELIMINATED** — `R` still gains +0.0260 [+0.0237, +0.0283] given ss3+RSA, 83% of the original effect |
 | 7 | Capacity differs between arms | identical width/depth/optimiser everywhere; only the `Rbil` arm differs in input width | **eliminated except for `Rbil`**, which is flagged |
 | 8 | Hyperparameters tuned toward a positive result | one lr/width/depth fixed before any arm was run; no per-arm tuning | **eliminated by protocol** |
 | 9 | Train/test leakage between homologous proteins | split is protein-level, redrawn per seed | **NOT eliminated** — no sequence-identity clustering; inflates absolute scores, should affect both arms alike, so the *difference* is the more trustworthy quantity |
 | 10 | AE1 has seen these proteins (training IDs) | none available | **not eliminated**, affects both arms identically |
-| 11 | A shared global frame helps multi-residue coordination | the multi-residue experiment below | **this is the open one** |
+| 11 | A shared global frame helps multi-residue coordination | the multi-residue experiment below | **STILL OPEN** — the experiment was run and *failed its validity gate*: real neighbours did not beat shuffled ones, so nothing was learned |
 | 12 | The energy-distance null is underpowered rather than true | larger samples, sharper metric | **not eliminated** — stated as an alternative, not a finding |
 
-Item 6 is the most serious un-eliminated alternative for the headline, and item
-11 is the most serious for the conclusion's direction.
+Item 6 has since been eliminated. Item 11 was attempted and the experiment did
+not work, so it remains the most serious threat to the conclusion's direction;
+items 9, 10 and 12 remain un-eliminated and bound the claim. See the follow-up
+sections of [EXPLORATORY-learnability.md](EXPLORATORY-learnability.md).
 
 ## What is left that is worth running
 

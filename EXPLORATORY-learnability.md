@@ -162,3 +162,81 @@ metric that speaks to generation quality saw nothing.
 3. **More data.** 375 proteins is small, and the bilinear arm's failure is
    plausibly a sample-size artefact.
 4. **A sharper generation metric** than energy distance in 8 dimensions.
+
+---
+
+# Follow-ups: one confounder closed, one experiment failed
+
+## The secondary-structure control (confounder closed)
+
+The audit named this the most serious un-eliminated alternative: `R` might help
+the raw target because it is a **proxy** for secondary structure or burial, not
+because it is the frame. Shuffling `R` cannot distinguish that, since shuffling
+destroys a proxy exactly as thoroughly as it destroys a frame. The test is to
+condition on ss3 + RSA directly and ask whether `R` still adds anything on top.
+DSSP and Shrake-Rupley SASA for all 5,625 residues: `scripts/annotate_ss.py` →
+`results/canon_frames_ss.parquet`.
+
+| target | ss3+RSA alone gains | **`R` on top of ss3+RSA gains** |
+|---|---|---|
+| raw | +0.0089 [+0.0074, +0.0105] | **+0.0260 [+0.0237, +0.0283]** |
+| canonical | +0.0185 [+0.0166, +0.0203] | **−0.0123 [−0.0132, −0.0115]** |
+
+`R` contributes **+0.0260 beyond** what secondary structure and burial explain,
+which is 83% of the original `dR(raw)` of +0.0315. **It is not a proxy for
+them.** Confounder eliminated.
+
+The asymmetry was not designed for and is the cleanest thing in the experiment:
+
+- **Canonical latents are informed by environment (+0.0185) and not by
+  orientation (−0.0123).**
+- **Raw latents are informed less by environment (+0.0089) and strongly by
+  orientation (+0.0260).**
+
+The raw code spends its structure on *where the residue points*; the canonical
+code spends it on *what the residue is doing*. That ss3+RSA helps the canonical
+target more is also a useful sanity check, since side-chain conformation really
+does depend on local environment.
+
+## The multi-residue coordination test (failed, reported as such)
+
+Built a contiguous-window table to test whether a shared global frame buys
+spatial coordination: `scripts/canonicalise_windows.py` →
+`results/canon_windows16.parquet`, 450 proteins × a 16-residue window, giving
+4,950 centre windows (3,718 train / 1,232 test, split by protein).
+
+**The experiment does not work, and its headline number must not be used.**
+
+| | real neighbours | shuffled neighbours | real − shuffled |
+|---|---|---|---|
+| raw | −0.1246 | −0.1240 | **−0.0006 [−0.0064, +0.0052]** |
+| canonical | −0.1501 | −0.1581 | +0.0081 [+0.0005, +0.0152] |
+
+Two things make it uninterpretable:
+
+1. **`dNbr` is negative in both spaces.** Adding the 5 neighbours' latents makes
+   the model *worse* (0.74 → 0.87). So the conditioning is a capacity cost, not
+   information. Even Cα geometry alone hurts (raw 0.726 → 0.742).
+2. **Real neighbours do not beat shuffled ones** in the raw arm
+   (−0.0006, interval straddling zero).
+
+So the difference `dNbr(raw) − dNbr(can) = +0.0255` is significant (p = 0.0027)
+and **meaningless**: it compares two *overfitting* magnitudes, and says only
+that the raw arm wastes slightly less capacity on uninformative inputs. Reading
+it as "the shared frame buys coordination" would be exactly the impressive,
+confounded result this work is supposed to avoid.
+`scripts/surrogate_multires_report.py` now carries a validity gate that refuses
+to interpret the statistic unless real neighbours beat shuffled ones, so the
+misleading line cannot be printed again.
+
+Worth recording: the one arm that does show weak real-neighbour signal is the
+**canonical** one (+0.0081), which if anything points the *opposite* way to the
+shared-frame hypothesis. In a regime where all conditioning degrades the model,
+that is not trustworthy either.
+
+**Status: the spatial-coordination counter-hypothesis remains UNTESTED.** What
+it needs is a surrogate that can actually use neighbour information — stronger
+regularisation, far more independent proteins (effective sample size here is
+bounded by 450 proteins, not 4,950 rows, because centres within a window
+overlap), or an architecture with the right locality prior rather than a
+flat MLP fed 58 concatenated numbers.

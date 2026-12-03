@@ -268,6 +268,18 @@ def main() -> None:
 
         Rtr = df.loc[tr, RCOLS].to_numpy().astype(np.float32)
         Rte = df.loc[te, RCOLS].to_numpy().astype(np.float32)
+        # ss3 + RSA, when the annotated table is used. This is the only
+        # control that can separate "R is the frame" from "R is a proxy for
+        # secondary structure or burial": shuffling R destroys a proxy too,
+        # so it is blind to that alternative, whereas conditioning on ss/RSA
+        # directly and then adding R on top is not.
+        has_ss = {"ss3", "rsa"} <= set(df.columns)
+        if has_ss:
+            oh = pd.get_dummies(df["ss3"]).reindex(columns=["H", "E", "C"],
+                                                   fill_value=0)
+            S = np.c_[oh.to_numpy(float), df["rsa"].to_numpy()]
+            Str = S[df.index.get_indexer(tr)].astype(np.float32)
+            Ste = S[df.index.get_indexer(te)].astype(np.float32)
         for tname, cols in (("raw", RAW), ("can", CAN)):
             ytr = df.loc[tr, cols].to_numpy()
             yte = df.loc[te, cols].to_numpy()
@@ -279,9 +291,12 @@ def main() -> None:
             # about input width, not about the frame.
             sh = rs.permutation(len(Rtr))
             she = rs.permutation(len(Rte))
-            arms = (("none", None, None, False), ("R", Rtr, Rte, False),
+            arms = [("none", None, None, False), ("R", Rtr, Rte, False),
                     ("Rshuf", Rtr[sh], Rte[she], False),
-                    ("Rbil", Rtr, Rte, True))
+                    ("Rbil", Rtr, Rte, True)]
+            if has_ss:
+                arms += [("ss", Str, Ste, False),
+                         ("ssR", np.c_[Str, Rtr], np.c_[Ste, Rte], False)]
             for cname, ctr, cte, bil in arms:
                 t0 = time.time()
                 r = train_arm(wtr, ctr, wte, cte, seed, args.steps,
