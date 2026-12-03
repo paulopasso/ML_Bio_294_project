@@ -69,8 +69,19 @@ B1, and each was computed on a different definition:
 > direction. **Three agents reached that seed independently — through yield,
 > confidence, and geometry.**
 >
-> **So a live alternative explanation is now on the table and we cannot yet
-> exclude it:** if patch inflation tracks *compactness* rather than the knob,
+> **RESOLVED — and the answer exonerates the knob.** The inflation tracks
+> **the arm's failure rate**, not its chemistry and not compactness: 48% usable
+> → +3.575, 88% → +1.089, 97% → −0.355, 100% → −0.186. **Conditioned on U1&U2,
+> every arm goes n.s., the knob included (+0.351 [−0.175, +0.882]).**
+> Compactness is refuted (ρ = −0.015, p = 0.885). **The mechanism is simply
+> that proteins which fail to fold have different chemistry from what was
+> designed, because the structure returned is not the structure scored.**
+> **The knob's problem is YIELD, not FIDELITY.** And it was never seed 3: B1 is
+> consistent across all three seeds. **This also makes the double-counting
+> warning quantitative — B1's refolded population is half near-failures, so the
+> inflation and the low scTM were one failure counted twice.**
+>
+> *(Superseded speculation, kept for the record:* if patch inflation tracks *compactness* rather than the knob,
 > the mechanism is **"expanded backbones fold worse"** — a different and more
 > interesting finding that would partially exonerate the knob by relocating the
 > cause. **The recomputation spans all nine seeds precisely to separate these.**

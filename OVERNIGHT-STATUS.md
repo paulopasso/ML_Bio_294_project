@@ -16,12 +16,19 @@
 > - **Agent 5** — the folded-structure chemistry recomputation across all nine seeds. **This is the one that matters most.**
 > - **Agent 4** — **DEAD**, terminated by model safeguards mid-report. Work committed at `e7c6a84`.
 >
-> **The single most important open question**, and it is unresolved: **does the
-> knob's patch inflation track the ARM or track COMPACTNESS?** If compactness,
-> the mechanism is "expanded backbones fold worse" and the knob is partially
-> exonerated. **Amendment 54–56 explain why the current evidence cannot
-> separate these.** Do not quote the +4.870 magnitude; it rests on one
-> pathological seed.
+> **RESOLVED after this note was written — Agent 5 landed the answer and it is
+> NEITHER.** The inflation tracks **the arm's FAILURE RATE**: 48% usable →
+> +3.575, 88% → +1.089, 97% → −0.355, 100% → −0.186. **Conditioned on folding
+> successfully, every arm's inflation goes n.s., including the knob's
+> (+0.351 [−0.175, +0.882]).** Compactness is refuted outright
+> (ρ(Rg, inflation) = **−0.015, p = 0.885**, no link at any aggregation).
+>
+> **So the knob is EXONERATED on fidelity. Among proteins that fold, its
+> chemistry survives folding as well as any redesigned arm's. Its problem is
+> yield, not fidelity** — and the 40-point yield deficit was never in doubt.
+>
+> **It was never seed 3** either: B1 is consistent across all three of its
+> seeds (+2.379 / +4.870 / +3.245). Seed 3 was aggravating, not causal.
 
 **Read `FINDINGS-overnight.md` first. Then `figures/fig5_suppression.png`.**
 Everything else below is navigation.
