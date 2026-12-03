@@ -65,7 +65,14 @@ ARMS = {
     # --- PRIMARY: post-hoc projection. One correction on the finished
     #     sample, ~14 ms/protein. The cheapest thing in the study and the
     #     baseline every in-loop arm must beat to justify itself.
-    "ph_proj":     SPEC(kind="php", src="hinoise", pmode="atom"),
+    # tau_polar = 3.4 is the UNCORRECTED single-threshold operator, kept
+    # because it is what the cached 3-seed numbers and Agent 5's H-bond
+    # measurement were made with. ph_proj_c is the corrected, element-aware
+    # version (section 3c).
+    "ph_proj":     SPEC(kind="php", src="hinoise", pmode="atom",
+                        tau_polar=3.4),
+    "ph_proj_c":   SPEC(kind="php", src="hinoise", pmode="atom",
+                        tau_polar=2.6),
 
     # --- COMPARISON ONLY, sized minimally: gradient guidance. Published
     #     already (GOLD, MPGD-LDM, ProtScape); kept to answer whether the
@@ -90,7 +97,8 @@ ARMS.update({
 })
 DEFAULTS = SPEC(kind="gen", noise=1.0, alpha_z=0.0, alpha_ca=0.0, t_lo=0.15,
                 t_hi=1.0, every=1, w_rep=0.0, w_hyd=0.0, w_mar=0.0,
-                w_place=0.0, src=None, iters=0, pmode="atom", beta=0.0)
+                w_place=0.0, src=None, iters=0, pmode="atom", beta=0.0,
+                tau_polar=2.6)
 
 
 def spec_of(tag):
@@ -156,7 +164,8 @@ def posthoc_proj(tag, seed, n, bank):
     t0 = time.time()
     Xs = []
     for b in range(min(n, len(aa0))):
-        _, co2, _ = project_one(X0[b], aa0[b], s["pmode"])
+        _, co2, _ = project_one(X0[b], aa0[b], s["pmode"],
+                                tau_polar=s["tau_polar"])
         Xs.append(co2.numpy())
     wall = time.time() - t0
     X, aa = np.stack(Xs), aa0[:len(Xs)]
