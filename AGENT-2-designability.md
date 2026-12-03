@@ -695,8 +695,43 @@ robustness check.
 |---|---|---|---|
 | B0_default | 86.7% | 0.933 | baseline |
 | highnoise_global_1.0 (B1) | **53.3%** | 0.791 | +1.633 HYD6, +0.0497 wt. exposed/res; both hold among folders |
-| B4_mpnn | 96.7% | 0.964 | gain absent |
-| mpnn_highnoise (combination) | 98.3% | 0.967 | gain retracted (alanine) |
+| B4_mpnn | 96.7% | 0.964 | +0.0201 wt. exposed/res, **significant** (see correction below) |
+| mpnn_highnoise (combination) | 98.3% | 0.967 | +0.0367 wt. exposed/res, significant; contiguity gain retracted (alanine) |
+
+**Correction to my own table.** I first wrote "gain absent" for B4 and "gain
+retracted" for the combination. On the **amount** metrics that is wrong, and I
+had carried over a conclusion drawn from contiguity/strict-set measures.
+Computed paired against B0 on the same generation seeds:
+
+| vs B0, paired, n=30 | wt. exposed/res | wt. enrichment |
+|---|---|---|
+| B1 (knob alone) | +0.0497 [+0.0392, +0.0606] | +0.2404 [+0.2006, +0.2827] |
+| combination | +0.0367 [+0.0238, +0.0490] | +0.1877 [+0.1351, +0.2413] |
+| B4 (redesign alone) | +0.0201 [+0.0133, +0.0275] | +0.0975 [+0.0656, +0.1320] |
+
+All six significant, and **every pairwise gap is significant too**:
+combination − B4 = +0.0166 [+0.0044, +0.0287]; B1 − combination = +0.0130
+[+0.0045, +0.0213]; B1 − B4 = +0.0296 [+0.0195, +0.0400].
+
+So the ordering on the amount family is strictly **B1 > combination > B4 > B0**.
+Three consequences, two of which cut against statements of mine:
+
+1. **Redesign is not chemically inert.** B4 adds a real, significant ~40% of
+   the knob's amount gain. "Gain absent" was wrong.
+2. **The combination does beat B4 on amount metrics** (+0.0166, CI excludes
+   zero), which is the comparison amendment 25 retracted on contiguity and
+   strict-set grounds. The retraction is correct *for those metrics*; it does
+   not extend to the amount family.
+3. **The headline conclusion survives anyway, and for the right reason:** B1
+   beats the combination (+0.0130, significant), so adding redesign to a
+   high-noise parent **subtracts** chemistry. That is the claim — and it is
+   Agent 6's interaction, not an absence of chemistry in redesign.
+
+Caveat on the comparisons across backbone sets: the combination and B4 sit on
+*different* backbones (high-noise vs default), so those contrasts are matched by
+generation seed and index, **not** paired on a shared backbone. Only the
+vs-B0 rows for B1 and the B1−combination row are same-seed contrasts of the
+kind amendment 25 requires.
 
 **The knob buys real surface hydrophobicity at a cost of 33 points of usable
 yield; redesign buys the yield back and destroys the chemistry; the two do not

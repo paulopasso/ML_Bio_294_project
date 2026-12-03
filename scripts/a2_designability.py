@@ -252,6 +252,28 @@ MPNN_ARMS = {
                                 1: "noise_global_1.0_s1",
                                 2: "noise_global_1.0_s2"},
                        "pairs_with": "highnoise_global_1.0"},
+    # --- arms authorised overnight; sequences supplied by Agent 4 ---
+    # Same high-noise backbones as mpnn_highnoise, MPNN run with a NEGATIVE
+    # alanine bias. Tests whether the retracted patch gain was alanine padding.
+    # Pre-registered prediction (recorded before the refolds): pLDDT falls
+    # slightly, scTM barely moves. If scTM collapses the bias is damaging
+    # foldability rather than removing padding, and the arm is not a clean test.
+    "mpnn_highnoise_abias": {
+        "keys": {0: "noise_global_1.0", 1: "noise_global_1.0_s1",
+                 2: "noise_global_1.0_s2"},
+        "pairs_with": "highnoise_global_1.0"},
+    # MPNN sampling-temperature sweep on B0 DEFAULT backbones. Asks whether
+    # MPNN's own temperature -- the other temperature-like knob -- reproduces
+    # the surface-chemistry gain we attributed entirely to latent noise.
+    # Pilot: n=10, seed 0 only.
+    "b4_mpnnT0.2": {"keys": {0: "baseline"}, "pairs_with": "B0_default"},
+    "b4_mpnnT0.3": {"keys": {0: "baseline"}, "pairs_with": "B0_default"},
+    "b4_mpnnT0.5": {"keys": {0: "baseline"}, "pairs_with": "B0_default"},
+    # Selective repair: protects the exposed HYD6 set on high-noise parents.
+    # Must reach B1's chemistry (+1.633 HYD6) AND B4's yield (96.7%).
+    "mpnn_highnoise_selrep": {
+        "keys": {0: "noise_global_1.0"},
+        "pairs_with": "highnoise_global_1.0"},
     "mpnn_etaz1.5": {"keys": {0: "bb0.1_lat1.5_FINAL|L128|s0",
                               1: "bb0.1_lat1.5_FINAL|L128|s1",
                               2: "bb0.1_lat1.5_FINAL|L128|s2"},
