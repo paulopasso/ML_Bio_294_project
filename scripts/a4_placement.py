@@ -64,6 +64,7 @@ sys.path.insert(0, str(HERE))
 warnings.filterwarnings("ignore")
 
 from a4_guide import PhysicalObjective, decode_grad  # noqa: E402
+from a4_projection import contacts  # noqa: E402
 from a4_projection import geom as covalent_geom  # noqa: E402
 from exp_correction_noise import measure  # noqa: E402
 from laprot.constants import AA3  # noqa: E402
@@ -165,11 +166,14 @@ def main():
                               len(aa))
             m = measure(X, aa) or {}
             ident = int((aa != bank[f"{key}_aa"][b]).sum())
+            # INTER-RESIDUE contacts, measured not inferred -- the lesson
+            # from the Ca operator's H-bond loss (section 3c).
+            ct = contacts(X, am.numpy(), aa, f"pl_{tag}_{b}")
             rows.append(dict(arm=tag, sample=b, alpha=alpha, iters=iters,
                              lat_disp=disp, ident_changed=ident, **m,
                              cn_mean=cg["cn_mean"], cn_sd=cg["cn_sd"],
                              cn_bad=cg["cn_bad"], near=cg["near"],
-                             **hyd_rsa(X, aa)))
+                             **ct, **hyd_rsa(X, aa)))
         print(f"  {tag}: {(time.time() - t0) / max(1, min(args.n, len(Z))):.1f}"
               f" s/protein", flush=True)
     df = pd.DataFrame(rows)
@@ -201,6 +205,15 @@ def main():
               f"{g.mean_rsa.mean():5.2f} {g.cn_sd.mean():7.4f} "
               f"{g.cn_bad.mean():6.3f} {g.ident_changed.mean():4.1f} "
               f"{('PASS' if not bad else 'FAIL' + bad):>7s}")
+    print(f"\n  INTER-RESIDUE contacts (measured, not inferred):")
+    print(f"  {'arm':>15s} {'H-bonds':>9s} {'dHB%':>7s} {'saltbr':>8s} "
+          f"{'unsat':>8s}")
+    hb0 = ref.n_hbond.mean()
+    for tag in df.arm.unique():
+        g = df[df.arm == tag]
+        print(f"  {tag:>15s} {g.n_hbond.mean():9.3f} "
+              f"{(g.n_hbond.mean() / hb0 - 1) * 100:+7.1f} "
+              f"{g.n_saltbridge.mean():8.3f} {g.n_unsat_buried.mean():8.3f}")
     print("\n  reference (Agent 6, protocol 9b): P(RSA>0.5 | hydrophobic) "
           "LD1 0.193 vs crystal 0.386; polar LD1 0.542 vs crystal 0.524.")
     print("  FASPR moves surf_ratio +0.002, PyRosetta -0.010 -- the bar P1 "

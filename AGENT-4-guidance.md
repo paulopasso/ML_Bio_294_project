@@ -485,6 +485,68 @@ seed, zero descent steps — never against B0.
 
 ---
 
+## 3c. Where the projection's clash reduction actually came from
+
+Agent 5 measured the operator I handed over and found it costs **-21.6% of
+H-bonds**, against FASPR's -4.7%, with **92.7% of H-bonded pairs targeted and
+15.1% broken**. My prediction that a rigid translation could not cause H-bond
+loss was wrong. Recording the error precisely, because the diagnosis offered
+to me was more generous than the truth:
+
+It was not merely that I conflated intra-residue geometry (which the
+offset+CA construction does preserve exactly) with inter-residue contacts
+(which it does not). **It was a specification error visible in my own
+objective.** The protocol defines a clash as a heavy-atom pair below
+**2.2 A**. A hydrogen bond sits at **2.8-3.2 A**. My steric threshold was a
+single `tau = 3.4 A` applied to every atom pair — so the term treated *every
+hydrogen bond in the structure* as an overlap to be pushed apart. That was
+knowable when I wrote the threshold, not only when someone measured it.
+
+**The fix, and what it reveals.** Make the threshold element-aware: N/O-to-N/O
+pairs get 2.6 A (below the H-bond range), carbon contacts keep 3.4 A.
+Reproduced and measured on 6 high-noise samples
+(`results/a4_proj_hbond.parquet`, `--part D`):
+
+| variant | clash/res | ΔH-bonds | salt bridges | buried unsat |
+|---|---|---|---|---|
+| `tau_polar = 3.4` (as handed over) | 0.0182 -> 0.0039 (**-79%**) | **-17.3%** | 0.065 -> 0.068 | 0.072 -> 0.077 |
+| `tau_polar = 2.6` (**corrected**) | 0.0182 -> 0.0130 (**-29%**) | **-8.5%** | 0.065 -> 0.065 | 0.072 -> 0.077 |
+| `tau_polar = 2.2` | 0.0182 -> 0.0130 (-29%) | -7.9% | 0.065 -> 0.065 | 0.072 -> 0.076 |
+
+My -17.3% reproduces Agent 5's -21.6% in direction and rough magnitude at
+n=6. The important line is the second one: **the fix halves the H-bond damage
+and in doing so removes three quarters of the clash benefit.** Most of the
+operator's headline clash reduction was being *delivered by* breaking hydrogen
+bonds. That reframes the result rather than repairing it, and the honest
+headline for the operator is now -29% clashes at -8.5% H-bonds, not -83%
+clashes at no cost.
+
+**The residual -7.9% at a threshold below any hydrogen bond identifies the
+real limit**, and it is structural, not a tuning problem: a rigid per-residue
+translation cannot separate two residues' carbons without dragging their polar
+atoms along with them, so it cannot fix one close contact without disturbing
+every other inter-residue contact those two residues make. FASPR moves
+side-chain torsions and has the degrees of freedom to do this; this operator
+has three translational degrees of freedom per residue and does not. That is
+why FASPR loses 4.7% and the corrected operator still loses 8.5%.
+
+Combined with Agent 5's other two measurements — it cannot change an internal
+bond angle (10.91 deg unchanged vs FASPR's 4.23), and on **real crystals** it
+makes clashes **+382% worse** — the operator is **narrow**: it is safe only
+where close contacts are genuine generative errors, and it is not a general
+refiner. It still beats FASPR on clashes in generated structures (-87% vs
+-75% in Agent 5's hands), so it is not useless. It should be described as a
+cheap, narrow pre-filter for generated structures, never as refinement.
+
+**Which of my conclusions rested on the bad inference?** Only the handover
+note in section 4b, now struck. The identity-Jacobian result, the
+`d(CA)/dz = 0` guarantee, the re-decode persistence finding and the
+pre-registered placement predictions are all independent of it. But the
+general lesson is applied below: for the placement arm, inter-residue contacts
+are **measured**, never inferred from the Jacobian structure.
+
+---
+
 ## 4. Novelty status (coordinator's instruction, recorded here)
 
 Gradient guidance as specified in my original brief is **already published**:
@@ -518,10 +580,13 @@ comparison against the unprojected structure is matched by construction.
 Frozen settings are the defaults (section 3). Cost 15 ms/protein, single
 thread. Two cautions for whoever runs it:
 
-* It is **not** a repacker. It translates whole residues rigidly and never
-  changes a rotamer, a chi angle or an identity, so it cannot fix the H-bond
-  and salt-bridge losses that the greedy chi1 repacker causes — and equally
-  cannot cause them. It should be read as a complement to FASPR, not a rival.
+* **CORRECTION — the clause struck here was wrong.** I originally wrote that
+  because the operator translates whole residues rigidly and never changes a
+  rotamer, it "cannot fix the H-bond and salt-bridge losses that the greedy
+  chi1 repacker causes — and equally cannot cause them." The second half does
+  not follow and is false. See section 3c: measured, the operator costs
+  **-21.6% of H-bonds** (Agent 5) against FASPR's -4.7%. It is not a repacker,
+  and it is also not harmless.
 * Gate **V6** (the peptide-bond test this agent's near-miss produced) must be
   applied to the repackers too, not only to this operator.
 
