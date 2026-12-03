@@ -135,8 +135,26 @@ It also **fixes the alanine padding as a side effect** (%ALA 14.32 → 9.87
 against crystal's 7.8, `hyd_frac` unchanged) — while **HYD9 does not move at
 all**, the fourth independent demonstration that HYD9 is the wrong statistic.
 
-**We are not claiming it.** Two reasons, both registered in advance by the
-agent that ran it. **scTM is unmeasured** — the refolds are queued, and
+**We are not claiming it — and on the best statistic we have, it loses.**
+Measured as exposed apolar area per residue against a natural anchor of 27.04
+Å²/res, selective repair **overshoots** (28.11, |dev| 1.08) and ranks **fourth,
+behind the combination and behind unprotected redesign**. The knob alone lands
+on the anchor (27.20, |dev| 0.16). Since the target is a *suppressed level*,
+overshooting is a failure, not an excess of success. The agent that built the
+arm measured this and recorded it against itself.
+
+So its three readings disagree: best under the natural *mean*, worst under the
+*median*, fourth under the invariant anchor. **Two of three put it behind doing
+nothing.** The measurements in the table stand; the interpretation
+"closest to natural" does not.
+
+**What is left for it is yield, not chemistry.** The knob alone has better
+chemistry but folds at 53%. Selective repair's only remaining case is that
+protecting the real hydrophobics lets a *redesigned* sequence hold near-natural
+chemistry **while folding** — which is exactly what the queued refolds measure,
+and nothing else can.
+
+Two further reasons for caution, both registered in advance. **scTM is unmeasured** — the refolds are queued, and
 chemistry on the intended backbone is not evidence it survives folding.
 And against the natural *mean* this is the closest arm to natural in the
 project (|dev| 0.150), but **under the natural *median* it is the worst**, by

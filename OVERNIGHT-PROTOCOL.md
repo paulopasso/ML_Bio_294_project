@@ -2172,3 +2172,93 @@ this scale-up is now the measurement that decides the project's main claim.**
 They plot the retracted framing. They are **kept as the record** — the night's
 reversals are part of the result — but now carry a visible banner pointing to
 `fig5_suppression.png`, so a morning reader cannot mistake them for current.
+
+---
+
+# AMENDMENT 40 (coordinator, 02:00) — THE INVARIANT ANCHOR PUTS THE KNOB ALONE FIRST AND SELECTIVE REPAIR FOURTH
+
+## 40a. Atom-level invariance is ROBUST — the sulfur test passes
+
+Four conventions (C, C+S, and each side-chain-only), four contrasts, n=30:
+
+| contrast | C | C+S | C_sc | C+S_sc | |
+|---|---|---|---|---|---|
+| combination − B4 | +159.2 **excl 0** | +164.5 **excl 0** | +82.9 incl 0 | +88.2 incl 0 | sign STABLE |
+| `rep_hyd6` − `rep_full` | +214.8 **excl 0** | +239.6 **excl 0** | +246.3 **excl 0** | +271.1 **excl 0** | STABLE |
+| parent − combination | +39.4 | +76.3 | +80.8 | +117.7 | STABLE |
+| high-noise − default | +497.3 **excl 0** | +535.6 **excl 0** | +419.3 **excl 0** | +457.6 **excl 0** | STABLE |
+
+Sulfur moves totals 0.5–1.6% (CYS is 0.39% of residues); backbone exclusion
+~12%. Neither flips anything. **Precision worth keeping: the SIGN is stable
+but SIGNIFICANCE is not universally** — combination-vs-B4 loses its CI
+exclusion under side-chain-only.
+
+## 40b. THE CLAIM SPLITS THREE WAYS — and the third is the one we kept getting wrong
+
+Agent 4's formulation, adopted verbatim, replacing the two-part version in
+amendment 37:
+
+> **Alphabet-invariance is achievable by descending below the residue level.
+> Monotonicity is not achievable at all. And freedom from the alanine artifact
+> is a THIRD, INDEPENDENT property that the atom level does NOT deliver —
+> element polarity is canonical, but canonical is not the same as correct.**
+
+**Lysine is the clean proof.** Elementally, its butyl carbons *are* apolar, so
+any element-polarity rule **must** count them — yet functionally the charged
+amine dominates. Measured: **LYS/LEU = 2.485**, and **ALA/PHE = 0.837** against
+Black & Mould's 0.232. Agent 5's correction confirmed independently.
+
+> **An invariant statistic and a correct statistic are different things, and we
+> cannot have both at this level.**
+
+## 40c. THE ANCHORED LADDER — a third independent route, and it demotes the method
+
+Natural anchor, exposed apolar area **per residue** (length-normalised so L=128
+compares to crystals at L=205): **27.037 Å²/res [25.441, 28.731]**, 60 crystals.
+
+| arm | Å²/res | **\|dev\|** | |
+|---|---|---|---|
+| **`ld1_high` — the knob alone, no redesign** | 27.200 | **0.164** | **ON NATURAL** |
+| `mpnn_high` — combination | 26.605 | 0.432 | below |
+| `rep_full` — unprotected redesign | 26.241 | 0.795 | below |
+| **`rep_hyd6` — selective repair** | 28.113 | **1.077** | **ABOVE — OVERSHOOTS** |
+| `mpnn_b0` — B4 | 25.320 | 1.717 | below |
+| `ld1_b0` — B0 default | 23.016 | 4.021 | far below |
+
+**Same ordering as Agent 7's `sap_atom_max` and Agent 5's `hpatch_sc_frac`, on
+a different statistic, now with the anchor attached.** That is the **fifth**
+independent route to "the knob alone reaches natural".
+
+**And per amendment 37, OVERSHOOTING IS A FAILURE.** On the invariant anchored
+statistic the **knob alone is the best arm in the project**, and **selective
+repair ranks behind both the combination and unprotected redesign.**
+
+## 40d. Agent 4 recorded this against its own arm, and the three readings disagree
+
+| statistic / anchor | best arm | `rep_hyd6` |
+|---|---|---|
+| HYD6 count, natural **mean** | `rep_hyd6` | **best** |
+| HYD6 count, natural **median** | `rep_full` | **worst** |
+| alphabet-free area, natural anchor | **`ld1_high`** | **overshoots, 4th** |
+
+**Two of three put selective repair behind doing nothing.**
+
+**Section 15's MEASUREMENTS stand** — +0.733 above the deduced floor, the clean
+`rep_rexp` null (−0.078, CI contains zero), improved clash, 3129/0 protected-
+position verification. **Its INTERPRETATION as "closest to natural" does not
+survive the invariant anchor**, and Agent 4 recorded that against itself rather
+than leaving section 15 as the last word. The SAP_max rise it already reported
+(+0.1748) is the same signal from another side: **protection adds genuine
+exposed apolar area, which real proteins suppress.**
+
+## 40e. What is left for selective repair is YIELD, not chemistry
+
+The knob alone has **better** chemistry on the invariant statistic — but folds
+at **scTM 0.778, 53% usable**. So the method's only remaining case is narrow
+and precise: **that protecting the real hydrophobics lets a REDESIGNED sequence
+hold near-natural chemistry WHILE FOLDING**, which the knob alone does not do.
+
+**That makes `rep_hyd6` vs `rep_full` the only measurement that can justify
+it**, and Agent 2's 10 refolds are correctly targeted. Agent 4's registered
+expectation stands on the record: **0.90–0.95, clearing in full above 0.95** —
+to be read with Agent 2's caution that n=10 cannot separate 0.952 from 0.95.
