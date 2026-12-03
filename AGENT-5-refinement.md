@@ -1279,6 +1279,77 @@ If it does, that arm wins on patches and loses on polar chemistry, and the
 honest report will be a frontier rather than a winner. **The H-bond number
 should be read before the patch number when that arm lands.**
 
+### 3.16 eta_z = 1.5 + MPNN: it washes out. The simpler arm wins. (PROVISIONAL, n=10, seed 0, not quotable per amendment 22c)
+
+`results/a5_eta15_mpnn.parquet`. The coordinator asked whether eta_z = 1.5's
+extra parent diversity survives redesign, flagging a specific reason it might
+not: MPNN's disagreement with LD1 rises with parent noise (43.7% at eta_z 0.1,
+61.3% at 1.0, **65.7% at 1.5**), so there is more room to erase what the noise
+created. **That is what happens.** n-matched to seed 0, ten parents each.
+
+| arm | patch_FREE | surf_r_FREE | SAP_max | H-bond | salt br. | unsat/buried |
+|---|---|---|---|---|---|---|
+| eta_z 1.5 parent + FASPR | 7.40 | **0.683** | 0.597 | 0.343 | 0.050 | 0.174 |
+| eta_z 1.5 + MPNN i0 | 7.10 | 0.595 | 0.400 | 0.304 | 0.103 | 0.135 |
+| eta_z 1.5 + MPNN i1 | 8.10 | 0.640 | 0.460 | 0.297 | 0.089 | 0.145 |
+| eta_z 1.0 parent + FASPR | 7.00 | 0.646 | 0.455 | 0.375 | 0.066 | 0.170 |
+| **eta_z 1.0 + MPNN i0** | **8.80** | **0.672** | 0.502 | 0.325 | 0.100 | 0.131 |
+| **eta_z 1.0 + MPNN i1** | **10.40** | **0.685** | 0.552 | 0.309 | 0.083 | 0.144 |
+| crystal | 11.10 | 0.695 | 0.667 | 0.416 | 0.072 | 0.197 |
+
+eta_z 1.5 + MPNN is **lower** than eta_z 1.0 + MPNN at both sequence draws —
+7.10 vs 8.80 and 8.10 vs 10.40 on identity-free patch. The cross-arm
+difference is −1.70 [−5.00, +2.10], not significant at n = 10, so that
+comparison alone would not settle it.
+
+#### The statistic that does settle it: what MPNN ADDS, paired on one backbone
+
+Because parent and redesign share a backbone, the parent -> MPNN delta is
+**paired**, which is far stronger at this n than the unpaired cross-arm
+contrast. **MPNN's contribution flips sign with parent noise.**
+
+| metric | eta_z 1.0 parent -> MPNN | eta_z 1.5 parent -> MPNN |
+|---|---|---|
+| `surf_ratio_free` | **+0.026**, **+0.038** | **−0.088 [−0.155, −0.013] SIG**, −0.043 |
+| `sap_max` | +0.047, +0.097 | **−0.196 [−0.333, −0.043] SIG**, **−0.136 [−0.258, −0.011] SIG** |
+| `largest_patch_free` | +1.80, +3.40 | −0.30, +0.70 |
+| `hb_per_res` | −0.050 SIG, −0.066 SIG | −0.039 SIG, −0.046 |
+
+**At eta_z = 1.0, MPNN adds surface-hydrophobic chemistry to the backbone it is
+given. At eta_z = 1.5, it removes it** — significantly, on two metrics, at both
+sequence draws for SAP. Every sign is consistent across i0 and i1. The
+mechanism is the one the coordinator identified: at 65.7% relabelling there is
+little of LD1's own placement left to preserve.
+
+The cruelest version of the result is in the distance-from-natural reading of
+section 3.14. The **eta_z 1.5 parent has the best `surf_ratio_free` of anything
+in this study** — 0.683, a distance of **0.067** from the natural 0.750, better
+than the combination arm's 0.093. MPNN then moves it to 0.595, a distance of
+**0.156, the worst of the four**. It takes the best chemistry available and
+makes it worse, while at eta_z 1.0 it takes worse chemistry and improves it.
+
+#### Verdict
+
+**Do not redirect generation to eta_z = 1.5. `mpnn_highnoise` at eta_z = 1.0
+remains the headline arm.** The knob's ceiling was indeed a designability cost
+a redesigner absorbs (amendment 22) — but absorbing it costs the chemistry that
+justified raising the knob, so the two gains do not stack. Provisional at
+n = 10 on one seed; the paired sign-flip is consistent enough that I would not
+expect scale to reverse it, but it should be confirmed before it is quoted.
+
+U4 and U5 jointly: eta_z 1.5 + MPNN **4/10** (i0) and **7/10** (i1), against
+eta_z 1.0 + MPNN's 7/10 on the same seed. Notably the **eta_z 1.5 parent scores
+8/10, the best of all** — it simply does not fold (scTM 0.597, U1 33%, U2 20%),
+which is section 3.14's point restated: U4 and U5 are only meaningful given
+folding.
+
+**A registered prediction that held.** In section 3.15, before this ran, I
+predicted from the eta_z 1.0 behaviour that MPNN would not restore H-bonds and
+that eta_z 1.5 + MPNN would land near **0.30 per residue**. It came in at
+**0.304 and 0.297**. H-bonds fall at both noise levels, significantly in three
+of four contrasts, so **MPNN never repairs the polar bill** — it is a cost of
+the redesign step itself, not of the noise.
+
 ## 4. The verdict asked for
 
 **Q1 — does an established repacker keep the recovered diversity?** **Yes, for
