@@ -743,6 +743,45 @@ whether high-noise generation contributes anything unobtainable by constrained
 redesign of low-noise backbones — with: **it contributes chemistry that redesign
 cannot, and cannot keep it while being designable.**
 
+## 7a. The cost side against a natural anchor
+
+The scaled comparison turns on B1's designability, so it needs a reference, and
+I hold the only refolds of natural sequences in the project — the 12 crystal
+structures from the Part I gate, each refolded from its **own** deposited
+sequence.
+
+| | scTM | pLDDT >= 70 | usable (U1&U2) |
+|---|---|---|---|
+| natural, own sequence (n=12) | **0.9341** (median 0.9679) | 83.3% | — |
+| B0_default (n=30) | 0.933 | — | 86.7%, CP [69.3, 96.2] |
+| highnoise_global_1.0 = B1 (n=30) | **0.791** | — | **53.3%, CP [34.3, 71.7]** |
+
+Two readings, one of which is the cost side of the headline:
+
+1. **La-Proteina at shipped settings is already at the natural level on this
+   axis.** B0's 0.933 against naturals' 0.9341 is as close as the measurement
+   can resolve. There is no designability headroom for the default arm to win.
+2. **The knob pushes designability below the natural reference.** B1 at 0.791
+   and 53.3% usable sits clearly under both. So the chemistry gain in section 7
+   is purchased by moving off a baseline that was already at parity with
+   deposited structures — which is why the cost is load-bearing rather than a
+   footnote.
+
+**The Clopper-Pearson intervals are why the scale-up matters**: 53.3%
+[34.3, 71.7] against 86.7% [69.3, 96.2] barely fail to overlap at n=30. The
+yield difference is the quantity the scaled n resolves.
+
+**Caveats, and the third one is the serious one.** The natural set is n=12,
+selected for zero chain gaps and < 40% pairwise identity, so it is not a random
+draw from the PDB. One member (1D02, MunI endonuclease bound to DNA) is the
+0.627 outlier and drags the mean below the 0.9679 median. And most importantly,
+**ESMFold was trained on the PDB, so a deposited sequence is partly
+in-distribution in a way a generated sequence is not.** That makes 0.9341 an
+optimistic ceiling rather than a neutral benchmark. The direction of that bias
+matters for how the table is read: it makes B0's parity with naturals *more*
+notable, and it leaves B1's deficit intact, since a bias favouring naturals
+cannot manufacture a 0.14 gap against a generated arm.
+
 ## 7b. A silent data-loss bug in my own code, and the pattern it belongs to
 
 `_save_preds` was called at the end of `run_arm` (own-sequence arms) but **was
