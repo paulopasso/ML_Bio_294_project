@@ -40,6 +40,9 @@ sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 warnings.filterwarnings("ignore")
 
+import torch  # noqa: E402
+
+from a4_projection import geom as covalent_geom  # noqa: E402
 from diag_hydrophobic_patches import EXPOSED, HYD, patches, rsa_of  # noqa: E402
 from exp_correction_noise import measure  # noqa: E402
 from laprot.constants import AA3, ATOM37_INDEX, MAX_ASA  # noqa: E402
@@ -142,9 +145,14 @@ def main():
                 am = rc.restype_atom37_mask[aa].astype(bool)
                 m = measure(X[b], AA[b]) or {}
                 tot, area, size = patch_areas(X[b], am, aa)
+                cg = covalent_geom(torch.tensor(np.asarray(X[b]),
+                                                dtype=torch.float32),
+                                   am, len(aa))
                 r = dict(arm=tag, seed=seed, sample=b,
                          s_per_sample=wall / len(AA), **m,
-                         exp_hyd_sasa=tot, largest_patch_area=area)
+                         exp_hyd_sasa=tot, largest_patch_area=area,
+                         cn_mean=cg["cn_mean"], cn_sd=cg["cn_sd"],
+                         cn_bad=cg["cn_bad"], near=cg["near"])
                 if args.chem:
                     r.update(chem_diversity(X[b], am, aa, f"{k}_{b}"))
                 rows.append(r)
@@ -159,7 +167,7 @@ def main():
     print(f"\nBonferroni-corrected alpha = 0.05/{narms} = {alpha:.4f} "
           f"(reference arm: {args.ref})")
     cols = ["surf_ratio", "largest_patch", "exp_hyd_sasa",
-            "largest_patch_area", "clash", "mean_rsa"]
+            "largest_patch_area", "clash", "near", "mean_rsa", "cn_sd"]
     if args.chem:
         cols += ["chi1_entropy", "n_hbond", "n_saltbridge", "n_unsat_buried"]
     for tag in tags:
@@ -173,11 +181,15 @@ def main():
         v3 = 1.95 <= g.rg.mean() <= 2.45
         v4 = 0.20 <= g.mean_rsa.mean() <= 0.45
         v5 = len(g) >= 24
-        bad = "".join(k for k, c in zip("12345", (v1, v2, v3, v4, v5)) if not c)
-        print(f"  gates V1-V5: {'PASS' if not bad else 'FAIL ' + bad} "
+        v6 = (1.30 <= g.cn_mean.mean() <= 1.36) and g.cn_bad.mean() <= 0.05
+        bad = "".join(k for k, c in zip("123456",
+                                        (v1, v2, v3, v4, v5, v6)) if not c)
+        print(f"  gates V1-V6: {'PASS' if not bad else 'FAIL ' + bad} "
               f"(ca {g.ca_mean.mean():.3f}+-{g.ca_sd.mean():.3f}, "
               f"clash {g.clash.mean():.3f}, rg {g.rg.mean():.2f}, "
-              f"rsa {g.mean_rsa.mean():.2f}, n {len(g)})")
+              f"rsa {g.mean_rsa.mean():.2f}, n {len(g)}, "
+              f"C-N {g.cn_mean.mean():.3f}+-{g.cn_sd.mean():.3f} "
+              f"bad {g.cn_bad.mean():.3f})")
         for c in cols:
             if c not in g:
                 continue
