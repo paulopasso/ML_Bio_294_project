@@ -251,3 +251,49 @@ licenses, which Agent 1 is checking for novelty: **an all-atom co-design
 model's own sequence is worse than redesigning its backbone with a
 fixed-backbone model.** That is a pointed claim about all-atom co-design as a
 paradigm and may be the most publishable thing here.
+
+
+## 21f. LABELLING HAZARD, found and fixed by Agent 2 — JOIN ON PHYSICS, NOT LABELS
+
+Amendment 20 reassigned **B1 := eta_z 1.0**. But Agent 2 had already scored
+Agent 3's `bb0.1_lat1.5_FINAL` under the arm name `B1_tuned_noise`, which the
+reassignment made **actively wrong**: anyone joining on that string would have
+scored eta_z = **1.5** while believing they had B1. The substance of our tables
+was right (the 0.635 / 20% figures were always labelled lat=1.5) but the stored
+label was a landmine.
+
+**Once a label has been reassigned it is not a safe join key.** Every row now
+carries the physics — `eta_z`, `eta_x`, `canonical`, `redesign_of`,
+`seq_source`, `arm_legacy` — and the misleading arm is renamed
+`etaz1.5_a3bank`. **Agents 5/6/7: join on `eta_z` + `redesign_of`, never on the
+arm string.** `scripts/coord_joint_yield.py` now asserts expected `eta_z` per
+arm and fails loudly rather than silently scoring the wrong population.
+
+## 21g. MPNN's DISAGREEMENT WITH LD1 RISES MONOTONICALLY WITH PARENT NOISE
+
+Measured, not assumed (`mut_frac`, `mut_frac_full_for_parent`,
+`mut_frac_of_full` in the parquet):
+
+| parent | eta_z | MPNN identity to LD1 | mutated by full redesign |
+|---|---|---|---|
+| B0 default | 0.1 | 0.566 | **43.7%** |
+| B1 | 1.0 | 0.384 | **61.3%** |
+| eta_z 1.5 | 1.5 | **0.343** | **65.7%** |
+
+So LD1's sequence quality degrades with latent noise and MPNN progressively
+replaces it. This resolves the budget-comparability correction concretely: **a
+20% absolute budget is 46% of full redesign on B0 but only 33% on B1.**
+
+It also sharpens the framing risk. At eta_z = 1.5 MPNN rewrites **two thirds**
+of the sequence, so La-Proteina's contribution is approaching *the backbone
+alone* — which is exactly what a backbone-only generator plus ProteinMPNN
+already is. **That is the novelty question Agent 1 must settle**, and it gets
+harder for us the higher the parent noise goes.
+
+## 21h. Confirmed final numbers for the combination arm (Agent 2, n=60)
+
+scTM **0.967** [0.951, 0.977], median 0.976; **scTM_indexed 0.9652**; scRMSD
+**0.91 A** [0.68, 1.32]; pLDDT 87.5 [86.3, 88.5]; **U1 98.3% (59/60)**, **U2
+98.3%**; register shift mean +0.002, max +0.047 (clean, confirmed not assumed).
+Throughput 24.1 s/protein, better than the 35.3 planning figure, so the ~600
+refold budget is conservative.

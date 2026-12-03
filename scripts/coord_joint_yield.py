@@ -21,10 +21,28 @@ A5 = {"comb_i0": ("mpnn_highnoise", 0), "comb_i1": ("mpnn_highnoise", 1),
       "b0": ("B0_default", None), "high": ("highnoise_global_1.0", None)}
 SAP_LO, SAP_HI, K = 0.143, 1.433, 6
 
+# Expected physics per arm. Agent 2 found the arm STRING `B1_tuned_noise` had
+# come to point at eta_z=1.5 after amendment 20 reassigned the letter B1 to
+# eta_z=1.0 -- a label is not a safe join key once it has been reassigned. This
+# script keys on strings for readability, so it asserts the physics instead:
+# if an arm is ever renamed or re-pointed, this fails loudly rather than
+# silently scoring the wrong population.
+EXPECT_ETA_Z = {"mpnn_highnoise": 1.0, "B4_mpnn": 0.1,
+                "B0_default": 0.1, "highnoise_global_1.0": 1.0}
+
 
 def main():
     a5 = pd.read_parquet("results/a5_b4.parquet")
     a2 = pd.read_parquet("results/a2_designability.parquet")
+    if "eta_z" in a2.columns:
+        for arm, want in EXPECT_ETA_Z.items():
+            got = sorted(a2[a2.arm == arm].eta_z.dropna().unique())
+            if got and not (len(got) == 1 and abs(got[0] - want) < 1e-9):
+                raise SystemExit(
+                    f"ARM/PHYSICS MISMATCH: '{arm}' expected eta_z={want}, "
+                    f"found {got}. An arm was renamed or re-pointed; fix the "
+                    f"mapping rather than trusting the label.")
+        print("arm/physics check: OK")
     rows = []
     for a5arm, (a2arm, mi) in A5.items():
         s = a5[a5.arm == a5arm]
