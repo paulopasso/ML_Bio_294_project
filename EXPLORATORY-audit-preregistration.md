@@ -111,3 +111,47 @@ If LD1's only problem is already solved by repacking, then `repacked` is
 indistinguishable from `experimental` on every metric except the marginals,
 and the honest report is that there is no unsolved problem. That conclusion is
 to be stated explicitly rather than hedged.
+
+---
+
+# Addendum: pre-registration of the adversarial implementation audit
+
+Written before the audit below was run. Two scoring errors already occurred in
+this project (a min-distance coordination score that rewarded separation, and a
+clash cutoff that flipped a conclusion), so the audit is treated as a test that
+the findings can FAIL, not as a formality.
+
+## What would invalidate each headline finding
+
+| finding | invalidated if |
+|---|---|
+| burial/hydrophobicity odds ratio 29.2 vs ~4.3 | an independently implemented SASA (Biopython Shrake-Rupley, not mdtraj) moves the generated odds ratio below ~10, or the gap vanishes once composition is matched |
+| exposed hydrophobic fraction 0.135 vs 0.337/0.455 | reproduced below 2x the natural value with independent SASA |
+| 57x fewer chi1 rotamer outliers | an independently computed chi1 (explicit vector algebra, not `laprot.features.dihedral`) disagrees with the stored chi1 by more than 0.1 deg on any residue |
+| repack destroys 42% of H-bonds | a donor/acceptor-aware H-bond definition (not the distance-only N/O-to-N/O count) shows a drop smaller than 15% |
+| hydrophobic contacts 3.17 vs 2.04 | explained by missing side-chain atoms in the crystal arm |
+
+## Primitives that must pass exact synthetic tests
+
+`dihedral` on constructed quadruples with known answers; the chi1 rotation
+operator (rotating by d degrees must change chi1 by exactly d and must move no
+backbone atom); `rotamer_state` at well centres and at bin boundaries; the
+saturating clash penalty at exactly the cutoff; RSA of a lone residue in
+vacuum, which must be ~1.
+
+A primitive failing any of these voids every result that depends on it, and the
+dependency is to be stated rather than patched over.
+
+## Why the earlier bugs escaped, and the strengthened check
+
+The min-distance score escaped unit-level checking because **no unit test can
+catch a mis-specified objective**: the score was computed correctly and meant
+the wrong thing. What caught it was gate G2, a *semantic* control requiring
+natural proteins to beat the null. The lesson is that every new statistic needs
+a positive control whose expected direction is known in advance from biology,
+not only a null whose expected value is known from construction. A null alone
+reads 0.5 whether or not the score means anything.
+
+Accordingly this audit adds, for each metric, a **known-sign biological
+control** -- a manipulation whose effect direction is not in doubt -- and a
+metric that fails it is reported as broken.
