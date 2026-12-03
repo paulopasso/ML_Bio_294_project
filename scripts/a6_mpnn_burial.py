@@ -67,7 +67,14 @@ def write_bb_pdb(path, st):
             if nm not in at:
                 continue
             x, y, z = at[nm]
-            lines.append(f"ATOM  {ser:5d}  {nm:<3s}GLY A{i+1:4d}    "
+            # PDB fixed columns: 1-6 record, 7-11 serial, 13-16 atom name
+            # (short names left-padded one space), 17 altloc, 18-20 resName,
+            # 22 chain, 23-26 resSeq, 31-54 xyz, 77-78 element. My first
+            # version put resName in 17-19 and the chain in 21, which shifted
+            # every field by one and made ProteinMPNN's parser see an empty
+            # chain A -- it failed on all 30 inputs. Keep this layout.
+            an = f" {nm:<3s}"
+            lines.append(f"ATOM  {ser:5d} {an} GLY A{i + 1:4d}    "
                          f"{x:8.3f}{y:8.3f}{z:8.3f}  1.00  0.00"
                          f"          {nm[0]:>2s}")
             ser += 1
@@ -157,6 +164,8 @@ def main() -> None:
             print(f"  {k + 1}/{len(items)}", flush=True)
 
     df = pd.DataFrame(rows)
+    if not len(df):
+        raise SystemExit("no proteins measured: MPNN produced nothing")
     df.to_parquet(RES / "a6_mpnn_burial.parquet", index=False)
     print(f"\nwrote results/a6_mpnn_burial.parquet: {len(df)} proteins\n")
 

@@ -128,3 +128,741 @@ the *claim's own* units.
 - A claim that reproduces gets one line and no further commentary.
 
 ---
+
+## 1. Controls: all seven pass, and one caught a bug in MY code
+
+`scripts/a6_controls.py`, `results/a6_controls.parquet`. Run before any
+verdict was formed; the script exits non-zero on any failure.
+
+| control | result |
+|---|---|
+| C0a MAX_ASA vs hand-typed Tien 2013 | **20/20 identical** |
+| C0b aatype ordering vs openfold | **FAILED on the first run — my bug** |
+| C0c `laprot.AA3` vs openfold ordering | identical |
+| C4 patch clustering, 7 synthetic cases incl. the 8.0 A boundary | 7/7 |
+| C7 my Biopython SASA vs their mdtraj SASA | **1.00% mean relative deviation** over 12 structures |
+| C5 buried more hydrophobic than exposed | 0.5991 vs 0.2760 |
+| C1 inflate 1.5x raises exposed-hydrophobic fraction | 0.369 -> **1.000** |
+| C2 sequence shuffle collapses burial OR | 3.241 -> **0.918** |
+| C3 real largest patch beats count-matched shuffle | **+0.716 [+0.032, +1.412]** |
+| C6 random 9-of-20 "hydrophobic" relabel collapses surf_ratio | generated 0.159 -> **0.913**; crystal 0.596 -> 0.986 |
+
+**C0b is worth recording because it failed against me.** I had assumed the
+openfold/AlphaFold `aatype` ordering is alphabetical by one-letter code
+(`ACDEFGHIK...`). It is alphabetical by **three-letter** code
+(`ALA ARG ASN ASP CYS...`, i.e. one-letter `ARNDCQEGHILKMFPSTWYV`). With my
+wrong table every generated residue identity was scrambled, and the scrambled
+run gave generated `surf_ratio` = 0.383 — a plausible-looking number, roughly
+twice the truth, that I would have reported as a partial failure to reproduce.
+A table diff caught it in seconds; no amount of staring at the output would
+have. Fixed in `scripts/a6_lib.py`; the corrected run gives 0.159.
+
+---
+
+## 2. Reproduction verdicts
+
+| claim | claimed | my independent value | verdict |
+|---|---|---|---|
+| **R1** P(largest exposed hyd patch >= 6), LD1 bank | 0.025 | **0.0250** [0.000, 0.0625] | **reproduces exactly** |
+| **R2** same, crystal / AFDB | 0.378 / 0.656 | **0.3778** / **0.6556** | **reproduces exactly** |
+| **R3** `surf_ratio` LD1 / crystal / AFDB | 0.19 / 0.59 / 0.65 | **0.1906** / **0.5920** / **0.6496** | **reproduces exactly** |
+| **R4** MPNN split ~43% assignment / ~57% backbone | 43.4 / 56.6 | arithmetic reproduces; the **directional** claim does not — see F2 | **partly fails** |
+| **R5** functional-site OR 2.385 [1.918, 2.925] | 2.385 | their estimator **2.410**; the defensible estimator **1.600 [1.363, 1.872]** | **direction holds, magnitude inflated ~50%** — see F3 |
+| **R6** noise effect 6/30 vs 0/30, Fisher p = 0.0237 | 0.0237 | **6/30 vs 0/30, p = 0.0237** | **reproduces exactly** |
+
+R1, R2, R3 and R6 came out of a completely separate code path — my own PDB
+parser, Biopython Shrake-Rupley instead of mdtraj, a hand-typed Tien table,
+scipy connected components instead of their BFS — and landed on the same
+numbers to three or four decimal places. Those four claims are solid as
+computed, and I spent no further effort on them beyond the attacks below.
+
+Secondary checks that also passed and need no discussion:
+- **A3 length matching.** Arm lengths are well matched already (crystal 166.3,
+  AFDB 154.9, generated 162.8). Restricting to common windows leaves the
+  deficit intact: L in [100,200] gives 0.325 / 0.558 / 0.021.
+- **A4 mean-of-ratios for `surf_ratio`.** Pooled vs mean-of-ratios differ by
+  at most 0.020 in any arm under any burial definition. Not a problem here.
+  (It *is* a problem for the odds ratio — F3.)
+- **A9 bootstrap unit** is protein-level everywhere except
+  `exp_fixed_backbone.py` — see F2.
+- **E checks.** No non-finite and no exactly-zero coordinates at any
+  mask-included atom, in either the 80-protein bank (109,104 atoms) or any of
+  the ten cached correction arms. `aatype` never reaches the UNK index 20, so
+  no `restype_atom37_mask` mis-indexing. Protocol gate V1 recomputed in full
+  (mean **and** sd, see F6): all three power arms pass.
+
+---
+
+## 3. The k-sweep the coordinator asked for, first because it is urgent
+
+`scripts/a6_ksweep.py`, `results/a6_ksweep.parquet`. Agent 5 found an arm that
+passes the pre-registered test at k=6 and nowhere else. The question is
+whether the two numbers already built on `P(largest patch >= k)` have the same
+fragility. **They do not.** Both are robust across k=3..10, and both are in
+fact *stronger* away from k=6.
+
+### H1, the population claim — robust (my own patch implementation, n=90/90/80)
+
+| k | crystal | AFDB | generated | crystal/gen | Fisher gen vs crystal |
+|---|---|---|---|---|---|
+| 3 | 0.856 | 0.944 | 0.250 (20/80) | 3.4x | 3.9e-16 |
+| 4 | 0.600 | 0.856 | 0.125 (10/80) | 4.8x | 8.2e-11 |
+| 5 | 0.489 | 0.744 | 0.075 (6/80) | 6.5x | 1.2e-09 |
+| **6** | **0.378** | **0.656** | **0.025 (2/80)** | **15.1x** | 2.8e-09 |
+| 7 | 0.256 | 0.556 | 0.025 | 10.2x | 1.5e-05 |
+| 8 | 0.156 | 0.467 | 0.025 | 6.2x | 3.5e-03 |
+| 9 | 0.111 | 0.356 | 0.025 | 4.4x | 3.6e-02 |
+| 10 | 0.100 | 0.311 | 0.013 | 8.0x | 2.0e-02 |
+
+Significant at **every** k, and the threshold-free versions agree: mean largest
+patch **5.300 [4.644, 5.967]** / **8.678 [7.522, 9.933]** / **2.275 [1.762,
+3.000]**, patches>=3 2.033 / 3.089 / 0.388, all CIs disjoint.
+
+**One correction to the way it is stated.** The "15-26x deficit" is the ratio
+at *exactly* the k where it peaks, because generated plateaus at 2/80 from k=6
+through k=9 while the naturals keep falling. Across the sweep the ratio runs
+3.4x–15.1x, and on the threshold-free mean it is 2.3x (crystal) / 3.8x (AFDB).
+Quote the sweep or the mean, not the maximum of a ratio.
+
+### H2, the correction claim — robust, and k=6 is its WEAKEST point
+
+| k | baseline | noise 1.0 | Fisher p | vs alpha=0.025 | vs alpha=0.0125 |
+|---|---|---|---|---|---|
+| 3 | 5/30 | 23/30 | 3e-05 | PASS | **PASS** |
+| 4 | 2/30 | 18/30 | 4e-05 | PASS | **PASS** |
+| 5 | 0/30 | 13/30 | 2e-04 | PASS | **PASS** |
+| **6** | **0/30** | **6/30** | **0.0237** | PASS | **fail** |
+| 7 | 0/30 | 6/30 | 0.0237 | PASS | fail |
+| 8 | 0/30 | 4/30 | 0.1124 | fail | fail |
+| 9 | 0/30 | 2/30 | 0.4915 | fail | fail |
+
+Threshold-free: **delta mean largest patch +2.800 [+1.933, +3.667]**. Held-out
+seeds 1+2 only (seed 0 chose the arm): k=5 gives 10/20 vs 0/20, p = 0.0004.
+
+So the effect is overwhelming at k=3-5 and marginal at k=6 — the pre-registered
+primary metric picked the least favourable threshold in the whole range. See F5
+on why this matters for the Bonferroni alpha.
+
+### Agent 5's artifact diagnosis: CONFIRMED, and the reason is a comparator error
+
+Verified independently from `results/a5_proteins.parquet`. The right comparison
+for B2 is against its own control (high noise, unrefined), not against B0:
+
+| high/rosetta vs high/none | k=3 | k=4 | k=5 | **k=6** | k=7 | k=8 | k=9 |
+|---|---|---|---|---|---|---|---|
+| counts | 23v23 | 19v18 | 13v13 | **9v6** | 6v6 | 4v4 | 3v2 |
+| Fisher p | 1.000 | 1.000 | 1.000 | **0.552** | 1.000 | 1.000 | 1.000 |
+
+Rosetta's own increment is **not significant at any k**, including 6. Mean
+largest patch moves **+0.200**. The mechanism is confirmed: +0.0091 mean RSA on
+the generated arm, and the crystal control moves **further** (+0.0138 RSA,
++102.1 A^2 exposed hydrophobic SASA) — so it is the tool inflating RSA, not the
+arm gaining patches. Agent 5 is right.
+
+**What produced the 9/30 vs 0/30, p = 0.0019 figure is a comparator error, not
+a threshold error.** It compares B2 against **B0** (the shipped default), and
+essentially all of it is the noise that B1 already delivers. Protocol section 6
+forbids exactly this: "an arm wins only if it Pareto-dominates the best
+baseline, not over default La-Proteina." Against B1 the arm does nothing.
+Contrast the discriminator: noise_global_1.0 moves the continuous metric
++2.800 [+1.933, +3.667], the Rosetta increment +0.200 [-0.133, +0.600] — a 14x
+difference with one CI excluding zero and the other including it. The
+continuous metric separates a real effect from a threshold flip; the k-sweep
+confirms it. **Recommend: make the continuous metric (mean largest patch,
+protein-level bootstrap) the primary and keep P(>=k) as the sweep.**
+
+### The coordinator's V3 recalibration: correct, with one caveat
+
+Independently recomputed with my own parser (n=90 per arm, `a6_lib.read_pdb`):
+
+| arm | Rg/L^0.38 | frac > 2.45 | frac > 3.00 |
+|---|---|---|---|
+| crystal | **2.3174** [2.2446, 2.4086] | 0.156 | 0.067 |
+| AFDB (pLDDT >= 80) | **2.7241** [2.6153, 2.8494] | 0.622 | 0.233 |
+| LD1 bank | 2.1297 [2.1127, 2.1471] | 0.000 | 0.000 |
+
+(a) **2.734 is right** — I get 2.7241 on 90 structures with an independent
+parser against Agent 5's 2.734 on 30. (b) The old window [1.95, 2.45] did
+reject real AFDB: 62% of individual AFDB structures and the arm mean both sit
+outside it. The diagnosis is correct. (c) The new window [1.90, 3.00] admits
+AFDB at the arm-mean level (2.724) and still rejects incoherent 25-step output
+(3.288), so it does its job. (d) **What was silently affected:** the AFDB
+reference arm itself, which carries `gates = False` in `a5_summary.parquet` and
+fails **only** V3 — ca_mean 3.8399, ca_sd 0.0410, clash 0.0012, mean RSA 0.3474
+all pass. No *generated* arm was affected: every LD1-derived arm sits at
+2.08–2.41, inside the old window too. So the miscalibration cost nothing except
+marking the correct reference population invalid.
+
+**Caveat, so nobody over-reads a V3 PASS:** the new window is 1.10 wide and
+spans everything from LD1's compact output through crystal to beyond AFDB. V3
+is now a backstop against gross incoherence, and V1 already catches that
+(25-step output has CA-CA sd 6.29). "V3 PASS" is no longer evidence that an
+arm is protein-like in compactness. Fine as a gate; not a finding.
+
+---
+
+## 4. Ranked findings
+
+Ranked by whether they change a conclusion. Each is labelled
+**(i)** invalidates a conclusion, **(ii)** a bug with measured-small impact, or
+**(iii)** a design concern that is not a bug.
+
+### F1 **(i)** — 60% of the "surface hydrophobic deficit" is side-chain placement, not identity assignment
+
+`scripts/a6_circularity.py`, `results/a6_residues.parquet` (41,928 residues).
+
+RSA is computed from a residue's own side-chain atoms, so it cannot tell
+"a polar residue was assigned to an exposed position" from "a hydrophobic
+residue was assigned to an exposed position and then folded its side chain
+back against the protein". Every project claim is phrased as the first. I split
+them with two conditional probabilities on the same residues, using the
+backbone-exposed tercile (backbone-only SASA, identity-free) as the
+conditioning set:
+
+| | crystal | AFDB | generated | natural/gen |
+|---|---|---|---|---|
+| **circular metric** P(hyd \| RSA>0.5)/own hyd frac | 0.5936 | 0.6697 | 0.1845 | **3.63x** |
+| **step 1, assignment** P(hyd \| bb-exposed)/own hyd frac | 0.7793 | 0.8330 | 0.5018 | 1.66x |
+| step 1', same with CB-neighbour tercile | 0.5945 | 0.6761 | 0.2698 | 2.51x |
+| **step 2a** P(RSA>0.5 \| **hyd** AND bb-exposed) | 0.3863 | 0.5400 | **0.1930** | 2.80x |
+| **step 2b** P(RSA>0.5 \| **polar** AND bb-exposed) | 0.5236 | 0.6964 | **0.5417** | 1.29x |
+| **step 2, placement** = 2a/2b | 0.7379 | 0.7754 | **0.3563** | 2.18x |
+
+Log-scale decomposition of the RSA deficit:
+
+| reference | total | assignment | placement | residual |
+|---|---|---|---|---|
+| AFDB | +1.2890 | +0.5067 (**39%**) | +0.7778 (**60%**) | +0.0045 (0%) |
+| crystal | +1.1683 | +0.4401 (38%) | +0.7281 (62%) | +0.0000 (0%) |
+
+Row 2b is the control that makes this readable: LD1's **polar** residues at
+backbone-exposed positions reach RSA > 0.5 at **0.5417**, slightly *above*
+crystal's 0.5236. So this is not an arm that is globally tighter. It is
+specifically LD1's hydrophobic side chains, at backbone positions that are
+exposed, that report themselves buried — at 0.193 against crystal's 0.386.
+
+**Not an attenuation artifact.** The obvious objection is that identity-free
+burial measures are blunter and shrink every effect. The CB-neighbour measure
+has essentially the *same* dynamic range as RSA on natural proteins (distance
+from the shuffle null: crystal 0.405 vs 0.406, AFDB 0.324 vs 0.330) and still
+gives 2.51x rather than 3.63x. The backbone-SASA measure *is* blunter (0.221 /
+0.167) and gives 1.66x, which is why I report the CB-neighbour number as the
+honest identity-free estimate.
+
+**Not a rotamer error either, and this is Agent 5's contribution not mine.**
+FASPR repacks side chains physically with chi1 accuracy 0.837 on deposited
+crystals; on LD1 structures it moves 12.7% of chi1 angles and changes
+`surf_ratio` by **+0.002** (0.1607 -> 0.1628). So LD1's inward-folded
+conformations are the physically preferred ones given its backbone. The
+placement term is real structure, not a bad rotamer choice.
+
+**What has to change:**
+1. EXPLORATORY-overidealisation section 6, confirmed item 6 — "The deficit is a
+   **count** deficit, not a placement deficit" — is **contradicted**. 60% of it
+   is placement.
+2. The same section's item 3, "It is an **assignment** phenomenon", was already
+   softened to 43/57; my independent estimate (39% assignment under RSA, or
+   equivalently 2.51x of 3.63x surviving identity-free burial) agrees, which is
+   reassuring for R4's *magnitude*.
+3. The residual that section 2 of the retraction called "a property of their
+   local surface geometry, not their overall compactness, and **not yet
+   identified**" **is now identified**: it is hydrophobic side-chain burial
+   forced by the backbone at positions whose backbone is exposed.
+4. It explains, mechanistically, why no sequence-level intervention can close
+   the gap, which the project had established empirically but not explained.
+
+### F2 **(i)** — "the backbone is the larger cause" is not supported; and every MPNN CI is 1.6-1.8x too narrow
+
+`scripts/a6_split_audit.py`, `results/a6_split_audit.parquet`. No model re-run:
+all of this is visible in the committed `results/fixed_backbone.parquet`.
+
+**(a) Bootstrap unit.** ProteinMPNN was asked for 4 sequences per temperature
+per backbone, so each MPNN cell holds **160 rows from 40 proteins**, and
+`exp_fixed_backbone.py::ci` resamples the rows. Four sequences off one backbone
+are not four independent observations. That violates the script's own gate G3
+("protein-level bootstrap CIs throughout") and protocol section 3.
+
+| cell | rows | proteins | row bootstrap (upstream) | protein bootstrap | CI width |
+|---|---|---|---|---|---|
+| crystal/mpnn T=0.1 | 160 | 40 | 0.6122 [0.5898, 0.6342] | 0.6122 [0.5759, 0.6481] | **1.63x** |
+| afdb/mpnn T=0.1 | 160 | 40 | 0.7665 [0.7363, 0.7951] | 0.7665 [0.7135, 0.8197] | **1.81x** |
+| generated/mpnn T=0.1 | 160 | 40 | 0.3908 [0.3574, 0.4239] | 0.3908 [0.3358, 0.4509] | **1.73x** |
+
+Point estimates are unaffected. The counter-hypothesis control still survives
+the corrected bootstrap: crystal native 0.6051 [0.5622, 0.6477] vs MPNN T=0.1
+0.6122 [0.5759, 0.6481], so **ProteinMPNN is still not biased low on natural
+backbones** and that control holds.
+
+**(b) The split depends on two unregistered choices.**
+
+| reference | T | total gap | assignment | backbone |
+|---|---|---|---|---|
+| MPNN on crystal bb | 0.1 | 0.3916 | **43.4%** | 56.6% |
+| MPNN on crystal bb | 0.3 | 0.3722 | **54.5%** | 45.5% |
+| MPNN on AFDB bb | 0.1 | 0.5458 | **31.2%** | 68.8% |
+| MPNN on AFDB bb | 0.3 | 0.5334 | **38.0%** | 62.0% |
+
+31.2% to 54.5% across four equally defensible cells, and the reported one
+(crystal, T=0.1) is the choice that maximises the backbone share. The project
+argues elsewhere that AFDB is the correct reference because it is LD1's
+training distribution; using it moves the answer. With the protein-level
+bootstrap, the split is **43.5% [32.3%, 57.1%]** — the CI **includes 50%**.
+
+**Verdict:** the arithmetic reproduces and "both causes are real and
+comparable in size" stands. The directional claim in commit 78d8a92,
+"the backbone is the larger cause", does not. It should read: *the two causes
+are of comparable size, 43% [32%, 57%] assignment, and the data do not
+establish which is larger.*
+
+**(c) (iii)** The decomposition is sequential and order-dependent: swap the
+designer first, then the backbone. The other ordering needs LD1's designer on
+a crystal backbone, which cannot be run, so only one of the two orderings is
+computable and the number is not a Shapley value. Worth one sentence in the
+write-up.
+
+### F3 **(i for the number, not the direction)** — the functional-site OR is inflated ~50% by an arithmetic-mean-of-ratios estimator
+
+`scripts/a6_functional.py`, `results/a6_functional_or.parquet`. 123 usable raw
+entries, my own parser and SASA. The known-sign gate passes on this population
+(P(hyd\|buried) 0.5915 vs P(hyd\|exposed) 0.2691).
+
+| estimator | n | OR |
+|---|---|---|
+| arithmetic mean of per-protein ORs, zero-cell proteins dropped — **upstream** | 70 | **2.410** [1.918, 2.996] |
+| geometric mean of ORs, same subset | 70 | 1.751 [1.456, 2.097] |
+| geometric mean, Haldane-Anscombe, ALL proteins | 123 | 2.111 [1.870, 2.379] |
+| **Mantel-Haenszel pooled, ALL proteins** | 123 | **1.600 [1.363, 1.872]** |
+| Mantel-Haenszel pooled, upstream's own subset | 70 | 1.627 [1.386, 1.889] |
+
+My replication of their estimator gives 2.410 against their reported 2.385, so
+the estimator is identified correctly. The arithmetic mean of a ratio is not
+the ratio of means and is driven upward by proteins with small denominators.
+
+**The selection is NOT the problem, which is worth being precise about.**
+`if min(a,b,c,dd) > 0` drops 53 of 123 proteins, 52 of them because a == 0
+(no exposed functional hydrophobic at all) — the evidence against enrichment.
+But MH on their subset (1.627) and on all 123 (1.600) barely differ, so the
+dropping costs almost nothing. **The inflation is entirely the estimator.**
+
+**H1 survives**: every estimator's CI excludes 1.0. The claim should be stated
+as **OR ~1.6 [1.36, 1.87]**, i.e. a ~1.6-fold enrichment, not "2.4-2.6x". The
+per-class figures (ligand 2.605, interface 2.461) carry the same inflation and
+should be recomputed the same way.
+
+**My own hypothesis here was wrong and I report it as refuted.** I pre-stated
+(A6) that ligand pockets are concave, so "functional exposed" residues might
+simply be less exposed, making the enrichment a burial gradient. Measured:
+mean RSA 0.4541 (functional) vs 0.4660 (non-functional), paired difference
+only -0.0143 [-0.0261, -0.0025]; and the RSA-stratified Mantel-Haenszel OR is
+**1.798** against a crude 1.784, ratio **1.007 [0.994, 1.021]**. The burial
+confound explains **none** of the enrichment. The functional signal is real.
+
+### F4 **(iii)** — "functional patches are bigger" is 87% induced by its own definition
+
+`scripts/a6_functional.py --patches`,
+`results/a6_patch_function_{obs,null}.parquet`. This is the same failure mode
+as the retracted rho = 0.821: a statistic produced by its own construction.
+
+A patch is called functional if **any** of its residues touches an annotation,
+so a larger patch has more chances to be called functional. Control: keep every
+protein's annotation **rate** and every patch, randomise *which* exposed
+residues are annotated.
+
+| | share called functional | mean size, functional | mean size, non-functional | difference |
+|---|---|---|---|---|
+| observed | 30.2% (77/255) | 6.08 | 3.98 | **+2.09** |
+| null (30 draws) | 35.9% | 5.78 | 3.97 | **+1.81 [+1.60, +2.02]** |
+
+**87% of the size difference is induced.** The observed functional share is
+also *below* the null's, so once size is accounted for, annotations are if
+anything slightly anti-associated with hydrophobic patches.
+
+**Why it matters, and why it is only (iii).** "Functional patches average 5.88
+residues" is what justifies **k = 6** as the functional patch size, and k = 6
+is the protocol's primary metric. The threshold rests on a near-entirely
+induced statistic. But the k-sweep in section 3 shows the deficit is present
+and significant at every k, so **no measured conclusion flips**. What must go
+is the sentence "it lands precisely on the size class that carries function" —
+size does not demonstrably discriminate function here. The OR result (F3) is
+the surviving evidence that the suppressed population is functionally
+enriched, and it does not depend on size.
+
+### F5 **(i)** — the noise result does not clear the protocol's own Bonferroni alpha, and k = 6 is the worst threshold to have chosen
+
+Three separate problems with the same headline, all quantified in section 3:
+
+1. **Alpha.** `exp_correction_power.py` pre-registered alpha = 0.025
+   (Bonferroni over 2 comparisons) and got p = 0.0237 — clearing by 0.0013.
+   Protocol section 3 says "Bonferroni over the number of arms compared against
+   the baseline". The benchmark has five arms with B0 as baseline, so four
+   comparisons and **alpha = 0.0125**. At k = 6, p = 0.0237 **fails**.
+2. **Tuning-seed leakage.** Seed 0 selected noise = 1.0 among {0.3, 0.6, 1.0}
+   and is then pooled into the final 30. On the two held-out seeds alone:
+   5/20 vs 0/20, p = 0.0471 at k = 6 — fails both alphas. (Protocol section 6
+   does sanction pooling all three seeds, so this is leakage the protocol
+   permits, not a violation.)
+3. **But the effect itself is robust and k = 6 is simply the wrong place to
+   test it.** At k = 5: 13/30 vs 0/30, p = 2e-04 — clears alpha = 0.0125 by a
+   factor of 60, and on the held-out seeds alone 10/20 vs 0/20, p = 0.0004.
+   The threshold-free metric moves +2.800 [+1.933, +3.667].
+
+**Verdict:** the correction effect is real and large; the *reported statistical
+claim* is the weakest available version of it. Recommend re-reporting on the
+continuous metric with the k-sweep alongside, at alpha = 0.0125, rather than
+defending p = 0.0237.
+
+### F6 **(ii)** — four implementation defects, measured
+
+**(a) `scripts/exp_correction_noise.py::measure`, the `seq=` path.** The SASA
+numerator comes from LD1's side chains (`am` and the written PDB are built from
+`aa`) while the MAX_ASA denominator and the hydrophobic label come from
+ProteinMPNN's `seq`. RSA is a ratio of two different sequences. Affects only
+the `mpnn_redesign` arm, which is the project's existing-method comparator, so
+a bias there flatters the proposed arm. Measurement in section 5.
+
+**(b) `scripts/exp_correction_noise.py::validity` implements half of V1.** It
+tests `ca_sd <= 0.10` but never `mean in [3.75, 3.85]`. Recomputed in full:
+baseline 3.8157, noise 1.0 3.8235, mpnn 3.8157 — **all pass anyway**, so no
+reported verdict changes. Agent 5's `a5_report.py::gates` implements V1
+correctly, so the defect is confined to the older scripts.
+
+**(c) `scripts/exp_functional_sites.py::Keep.accept_atom`** reads
+`a.element != "H" and not a.is_disordered() or True`. By Python precedence this
+is `(... ) or True`, i.e. **always True** — the atom filter is a no-op.
+Measured: 13 of 140 raw entries carry hydrogens (up to 757 H atoms reach the
+written chain file) and 48 of 140 carry altlocs. Effect on mean residue SASA:
+**+1.0% to +1.2% on the 13 hydrogen-bearing entries and 0.00% on every other
+entry.** Negligible; the OR finding does not turn on it.
+
+**(d) `scripts/exp_correction_power.py` uses an unpaired test on paired arms.**
+`mpnn_redesign` is built from the *same* 30 baseline backbones, so the two arms
+are matched, yet Fisher's exact (unpaired) is used. McNemar / exact binomial on
+discordant pairs is the right test. Direction of the error is not obvious a
+priori; measurement in section 5. At 3/30 vs 0/30 it cannot change the "not
+significant" verdict either way.
+
+### F7 **(iii)** — `rot_tvd` is composition-induced, and real crystals score as badly as LD1 on it
+
+Agent 3's `a3_metrics.py::chi1_diversity` and Agent 5's `rot_tvd_afdb` pool
+chi1 rotamer states across residue types and compare against a pooled AFDB
+reference. Per-type chi1 preferences are not remotely similar — VAL is 80% t,
+SER 54% p, ILE 84% m, against a pooled 0.575/0.141/0.285 — so changing the
+composition alone moves the TVD.
+
+Measured: hold every residue type's AFDB rotamer distribution **fixed** and
+change only the composition. The shipped LD1 default's composition induces
+TVD = **0.0730**; the noise-1.0 composition induces **0.0154** (and the AFDB
+composition, as a sanity check, induces exactly 0.0000). Against measured TVDs
+of 0.0956 (low) and 0.0682 (high), that is ~76% and ~23% of the respective
+values, and the *difference between the arms* runs in the direction that
+composition alone predicts — noise 1.0 would look like it had better rotamer
+fidelity purely because its composition is closer to AFDB.
+
+Corroborating internal check: **deposited crystal structures score
+rot_tvd = 0.0723** against AFDB — as "bad" as LD1's 0.0956. A diversity metric
+on which experimental structures are indistinguishable from the model cannot
+discriminate arms.
+
+Fix: compute the TVD **per residue type** and average, or composition-match the
+comparison. Not a bug in either script; the metric definition is the problem.
+Note the protocol's Pareto criterion uses chi1 **entropy**, not TVD, so no
+success verdict currently depends on this.
+
+### F8 **(iii)** — FASPR and Rosetta arms pass covalent-geometry metrics by construction
+
+In `results/a5_summary.parquet`, `worst_bond` after FASPR is 0.0325 / 0.0323 /
+0.0310 / 0.0316 for crystal / AFDB / low / high, with CIs about 0.0002 wide,
+against 0.0846 / 0.0203 / 0.1189 / 0.1735 unrefined. Repackers rebuild side
+chains from an ideal-geometry library, so bond and angle deviation become
+constant by construction and cannot discriminate a refined arm. V1 and V2
+(backbone CA-CA, heavy-atom clashes) are unaffected and remain informative.
+State this so "FASPR improves covalent geometry" is never read as a quality
+win — it is a tautology of how the tool builds atoms.
+
+### F9 **(iii)** — count and area metrics are not length-normalised
+
+Agent 5's arms sit at crystal L = 169.3, AFDB L = 159.8, and low/high at
+exactly L = 128. `n_exposed_hyd` and `exposed_hyd_sasa` scale with chain
+length, so:
+
+| | crystal | AFDB | high | low |
+|---|---|---|---|---|
+| exposed hyd SASA, raw | 1718 | 2691 | 1356 | 429 |
+| **per residue** | **11.77** | **18.63** | **10.59** | **3.35** |
+
+The crystal/low ratio falls from 4.01x to 3.51x, and crystal/high from 1.27x to
+**1.11x** — i.e. the high-noise arm is much closer to crystal per residue than
+the raw number suggests. `P(largest >= k)` is *not* materially
+length-confounded (checked directly: L in [100,200] gives 0.325 / 0.558 /
+0.021, essentially the unrestricted values). Report per-residue, or restrict
+to L in [120, 140].
+
+### F10 **(iii)** — protocol amendment 2 gives the secondary metric only to post-hoc-selected arms
+
+Answering the coordinator's item 3 directly. Amendment 2 assigns the secondary
+metric to "B0 default, **the strongest baseline**, and **the best proposed
+arm**" — and both of those are identified *after* the primary results are in.
+The consequence is a selection asymmetry: the only arm that receives a second,
+independent quality measurement is the one that already looked best on the
+first, and the only baseline it is measured against is the one that already
+looked strongest on the first. An arm that is mediocre on the primary but would
+dominate on standard self-consistency can never demonstrate it, and a baseline
+that is weak on the primary but strong on the secondary never gets to beat the
+winner.
+
+**Budget-neutral alternatives**, both inside the approved 288 refolds:
+- **2 sequences x 24 proteins x 5 arms = 240 refolds (~2.3 h)**, which removes
+  the post-hoc selection entirely and leaves 48 refolds of slack; or
+- **3 x 24 x 4 arms = 288 refolds**, dropping only the weak greedy reference
+  arm, which is named in advance in the protocol rather than chosen from
+  results.
+
+If neither fits, the honest alternative is amendment 2's own fallback — drop
+the secondary metric and report that — rather than report it for a winner
+chosen by the primary.
+
+### F11 **(ii/iii)** — Agent 2's designability gate reproduces; one of my three suspicions was right and it was the small one
+
+`scripts/a6_designability_audit.py`,
+`results/a6_designability_audit.parquet`. Per amendment 1 I did **not** run
+ESMFold; everything is recomputed from `results/a2_validation.parquet` and from
+the PDB files.
+
+| check | claimed | mine | verdict |
+|---|---|---|---|
+| D1 mean scTM, bootstrap CI | 0.934 [0.873, 0.975] | **0.9341 [0.8732, 0.9739]** | reproduces exactly; 11/12 >= 0.8; L<=130 subset n=6 mean 0.9739 min 0.9478 |
+| D2 max pairwise sequence identity | 0.297 | **0.3101** (1PDO vs 1D02) | non-redundancy confirmed, 0/66 pairs above 0.40; the 0.013 gap is alignment parameters |
+| D3 r(pLDDT, scTM) | 0.949 | **0.9487** | reproduces; **my leverage concern is refuted** |
+| D4 1D02 attributed to a DNA-clamped dimer | — | **supported** | see below |
+| D5 n = 12 inclusion | — | post-hoc rule, conservative direction | see below |
+
+**D3 — I was wrong and say so.** I pre-stated that an r computed on 12 points
+with 2 low outliers is leverage-fragile. It is not: partial r controlling for
+chain length is **0.929**; leave-one-out never drops below 0.9472; and among
+the **10 passing structures alone**, whose scTM range is only 0.948–0.991,
+r = **0.857** (partial 0.910). The screen is not an artifact of its own
+failures. It is usable as amendment 3 describes.
+
+**D4 — the attribution is supported, not convenient.** `data/crystal_raw/1D02.pdb`
+holds protein chains A (197 residues) and B (200), **plus two 10-nucleotide
+nucleic-acid chains C and D**. Of chain A, 65 residues (**33%**) lie within
+5 A of another chain, and **43% of its exposed residues** do. Refolding chain A
+as an isolated monomer should fail, and 0.627 is what that looks like.
+
+**New, and worth adding to Agent 2's write-up:** the *other* low point, 1JM1
+(scTM 0.872, pLDDT 68.2), is genuinely monomeric with **zero** interface
+residues — but it carries **4 FES (iron-sulfur) clusters and 1 MG**. Its fold
+depends on metal cofactors ESMFold does not model. So both low points have an
+independent structural explanation and neither indicates a pipeline defect.
+
+**D5 and the limitation that actually bounds everything.** The identity < 0.40
+rule was written after a first candidate set was found 98-99% redundant, so it
+is post-hoc — but it makes the gate strictly *harder*, so the direction is
+conservative and I do not count it against the result. The real bound is one
+the protocol owns, not Agent 2: **every gate structure is a pre-2010 PDB entry,
+i.e. inside ESMFold's training distribution.** The gate therefore establishes
+that the *pipeline* is correct — parsing, chain selection, TM normalisation,
+residue correspondence, pLDDT scaling — and cannot establish ESMFold's accuracy
+on *generated* sequences, which is the quantity every designability claim in
+this benchmark actually needs. Amendment 3 states this; I am confirming it is
+the right caveat and that it is load-bearing.
+
+**Code review of `scripts/a2_refold.py`, answering the coordinator's three
+specific questions.** I found nothing wrong.
+- *One-residue offset?* Impossible by construction: `compare()` hands both CA
+  traces to `tmtools.tm_align`, which computes its own correspondence; there is
+  no index-paired assumption to shift. And `tm_score_indexed` is carried
+  alongside as a register-shift cross-check, which is the right instinct.
+- *Right reference coordinates?* `read_pdb` reads `data/crystal`, keeps the
+  first altloc per atom name, drops residues lacking CA, and when several
+  chains are present keeps the largest — and the same `order` list builds both
+  `seq` and `ca`, so the sequence handed to ESMFold and the coordinates
+  compared against always refer to the same residues.
+- *Missing atoms / chain breaks in the denominator?* `compare` uses CA only, so
+  absent side-chain atoms cannot change anything; `tm` is normalised by the
+  reference length, which is the designability convention. Residues without CA
+  leave both arrays together, never one.
+- The `refold()` tokenizer-id assertion deserves specific credit: it guards the
+  single failure mode that would fold a scrambled sequence and still return
+  plausible coordinates.
+- **One genuine gap, not currently biting.** `read_pdb` returns the
+  **observed** sequence, so an entry with unobserved internal residues would be
+  folded as a fused contiguous chain and compared against a broken reference.
+  All 12 gate entries have `n_gaps = 0` and `max_gap <= 3.92 A`, so the gate
+  set is clean — but that is observed, not enforced. Recommend asserting
+  `n_gaps == 0` (or excluding on it) before the pipeline is pointed at new
+  references.
+
+### F12 **(iii)** — Agent 4's guidance is only meaningful after t ~ 0.15, and its own data says so
+
+From `results/a4_gate2_cleanpred.parquet`: the decoded **clean prediction** has
+CA-CA mean 0.41 A and 491 clashes per residue at t = 0.0023, and 2.18 A with
+3.5 clashes at t = 0.039. It first becomes protein-like at t = 0.158 (CA-CA
+3.73, clash 0.14) and is clean from t = 0.357 (3.78, 0.055). The protocol
+already warns that a mid-trajectory `x_t` is not a sample; this measures the
+same thing for the *clean prediction*, which is what Agent 4 guides on. A
+gradient taken on a structure with 491 clashes per residue is not a physical
+gradient. Recommend gating the guidance window at t >= 0.15 on this measured
+threshold rather than guiding from step 0, and reporting the window used.
+
+### F13 **(iii)** — Agent 3's realised sweep already departs from its pre-registration
+
+`results/a3_arm_config.json` and `results/a3_samples.npz` currently hold six
+cells of the pre-registered 3x3 backbone x latent grid at L = 128 seed 0
+(`bb0.1_lat0.1`, `bb0.1_lat0.5`, `bb0.1_lat1`, `bb0.5_lat0.1`, `bb0.5_lat0.5`,
+`bb0.5_lat1`) plus one cell that is **not in the grid at all**:
+`bb0.5_lat1_bbscore1` at **L = 64, n = 2**. Section 1 of `AGENT-3-sampling.md`
+pre-registers a 3x3 grid over two knobs at L = 128, n = 8; `bbscore` is a third
+knob and L = 64 is not a protocol length (section 3: 128 primary, 200
+secondary). Agent 5 has already pulled that cell into `a5_proteins.parquet` as
+an arm. Most likely a probe rather than a sweep cell — but it needs to be
+labelled as a probe and excluded from the sweep, or the pre-registration needs
+amending in writing, before any selection is made on it. The `bb0.5_lat0.5`
+cell is also missing from the metrics table, so the 3x3 screen is incomplete as
+of this writing and the sweep is still in flight.
+
+---
+
+## 5. The MPNN burial mismatch, measured (F6a and F6d)
+
+`scripts/a6_mpnn_burial.py`, `results/a6_mpnn_burial.parquet`. ProteinMPNN
+re-run on the same 30 cached baseline backbones, written out by me as
+**backbone-only, GLY-labelled** PDBs so no identity information reaches the
+designer at all. MPNN changed the identity at **47.4%** of positions.
+
+**The clean proof that the defect is real.** In
+`results/correction_power.parquet`, `baseline` and `mpnn_redesign` are the same
+30 structures — `ca_sd`, `ca_mean`, `clash` and `rg` agree to **exactly 0.0e+00**
+in every protein. The SASA is computed from LD1's atoms in both arms, so the
+SASA numerator is identical too. Yet `mean_rsa` differs by **+0.0305**
+(per-protein range +0.0007 to +0.0966). That entire difference is the MAX_ASA
+denominator being taken from a different sequence. My independent
+reconstruction gives **+0.0323**, the same thing.
+
+| burial definition | arm | surf_ratio | P(>=6) | k/n | patches>=3 |
+|---|---|---|---|---|---|
+| **upstream, mismatched num/denom** | MPNN | 0.5474 [0.4596, 0.6334] | 0.167 | 5/30 | 1.267 |
+| self-consistent LD1 RSA | LD1 | 0.1602 [0.1159, 0.2049] | 0.000 | 0/30 | 0.167 |
+| backbone-only SASA, identity-free | MPNN | 0.6129 [0.5601, 0.6674] | 0.467 | 14/30 | 1.933 |
+| backbone-only SASA, identity-free | LD1 | 0.4409 [0.3963, 0.4861] | 0.233 | 7/30 | 1.200 |
+| CB-neighbour tercile, identity-free | MPNN | 0.4275 [0.3634, 0.4948] | 0.067 | 2/30 | 0.700 |
+| CB-neighbour tercile, identity-free | LD1 | 0.1968 [0.1596, 0.2367] | 0.000 | 0/30 | 0.000 |
+
+**I pre-stated the direction of this bias and I got it backwards.** I expected
+the mismatch to *depress* the MPNN arm (large hydrophobics have large MAX_ASA,
+so placing one on a small LD1 side chain deflates its RSA) and therefore to
+flatter the proposed noise arm. Measured, MPNN's mean denominator is *smaller*
+than LD1's (197.9 vs 206.9, ratio 0.957), so the net effect **inflates** the
+MPNN arm's RSA by +0.032, classifying more positions as exposed.
+
+**Consequence, stated plainly: the bug flatters the comparator, not the
+proposed method.** The reported `mpnn_redesign` surf_ratio of 0.5277 — quoted
+as *higher* than noise 1.0's 0.4871 — is inflated by this; and the MPNN arm was
+nevertheless not significant (3/30, p = 0.2373). Correcting the bug makes the
+baseline weaker, so **the project's conclusion that MPNN redesign does not
+reach significance is safe, and if anything understated.** What must be
+withdrawn is the comparison of the two arms' `surf_ratio` point estimates,
+because one of them is measured on a different denominator from the other.
+
+**F6d, the paired test.** With the matched test the picture changes in the
+opposite direction: discordant pairs 5 MPNN-only vs 0 LD1-only gives an exact
+binomial **p = 0.0625**, against upstream's unpaired Fisher **p = 0.2373** on
+comparable counts. Using an unpaired test on paired arms **cost power** and
+understated the MPNN arm. So F6a and F6d push in opposite directions and
+partly cancel; neither flips the "not significant at alpha = 0.025" verdict.
+
+**Recommended fix for the benchmark**, since B4 (MPNN redesign) is a required
+literature baseline: either repack the MPNN sequence onto the backbone with
+FASPR — Agent 5's pipeline already does exactly this and is validated at chi1
+recovery 0.837 — and then measure RSA self-consistently, or measure every arm
+on the identity-free CB-neighbour burial. Do not mix numerator and denominator.
+
+---
+
+## 6. What I tested and did not find
+
+Reported so the audit is not only a list of hits. These were pre-stated
+attacks (section 0.4) that **failed**, which is information.
+
+- **A6, the burial confound in the functional claim — refuted.** RSA-adjusted
+  OR 1.798 vs crude 1.784, ratio 1.007 [0.994, 1.021]. Functional exposed
+  residues are only 0.0143 RSA less exposed than non-functional ones. This was
+  my best hypothesis going in and it is wrong.
+- **A3, length matching — no problem.** Arm lengths are already well matched
+  (166.3 / 154.9 / 162.8) and restricting to common windows leaves P(>=6)
+  essentially unchanged. Only Agent 5's *count* metrics need normalising (F9).
+- **A4 for `surf_ratio` — no problem.** Pooled vs mean-of-ratios differ by at
+  most 0.020 in any arm under any of three burial definitions. The
+  mean-of-ratios bias is real only for the odds ratio (F3).
+- **A5, zero-cell selection — real but almost costless.** 53 of 123 proteins
+  are dropped, 52 for a == 0, but Mantel-Haenszel on the kept subset (1.627)
+  and on all 123 (1.600) barely differ. The estimator, not the selection, is
+  what inflates the OR.
+- **D3, leverage in r(pLDDT, scTM) — refuted.** Partial r | length = 0.929;
+  r = 0.857 among the 10 passing structures alone.
+- **E, implementation traps — none found in the sampled data.** No non-finite
+  and no exactly-zero coordinates at any mask-included atom across 109,104
+  bank atoms and all ten cached correction arms; `aatype` never reaches the UNK
+  index; V1 recomputed in full passes for every power arm.
+- **A7, tune-on-seed-0 — honoured.** `exp_correction_noise.py` sweeps six arms
+  at `SEED = 0` only and `exp_correction_power.py` adds seeds 1 and 2 to the
+  two arms chosen from that screen. Agent 3's `AGENT-3-sampling.md` pre-states
+  its selection rule and its freeze step before any sweep number. The only
+  leakage is that seed 0 is pooled into the final estimate, which protocol
+  section 6 explicitly permits (F5 quantifies it: on held-out seeds alone the
+  k = 6 result is p = 0.0471, and the k = 5 result p = 0.0004).
+- **The crystal-control pattern the coordinator asked about.** Agent 5 applies
+  it (FASPR costs -12.2% of H-bonds on deposited structures, so the loss is
+  intrinsic to rotamer-library repacking). Checking the others: Agent 3 has a
+  natural reference in `a3_reference.csv`; Agent 2's whole gate *is* a crystal
+  control; Agent 4's gates are self-referential (clean prediction vs noisy
+  `x_t`) and would benefit from one — a crystal structure pushed through the
+  same objective and gradient step, to show the step does not degrade a
+  structure that is already correct. **That control is missing and I recommend
+  it.** The place it is most clearly missing historically is
+  `exp_correction_noise.py`'s MPNN arm, which had no crystal control and whose
+  denominator bug a crystal control would have exposed immediately: run the
+  same mismatched measurement on a crystal structure with a permuted sequence
+  and the mean RSA shifts for no physical reason.
+
+---
+
+## 7. Verdict summary
+
+**Survive independent reproduction, unchanged:**
+- P(largest exposed hydrophobic patch >= 6) = 0.025 / 0.378 / 0.656 — exact,
+  and robust across k = 3..10 and on the threshold-free mean.
+- `surf_ratio` 0.19 / 0.59 / 0.65 — exact, under three burial definitions,
+  three hydrophobic sets, and a random-relabel control.
+- The noise effect, 6/30 vs 0/30, Fisher p = 0.0237 — exact counts and p.
+- ProteinMPNN is not biased low on natural backbones (the control that could
+  have sunk the project) — survives with the corrected protein-level bootstrap.
+- Agent 2's designability gate: mean scTM 0.9341 [0.8732, 0.9739], the
+  non-redundancy claim, the pLDDT screen, and the 1D02 attribution.
+- Agent 5's diagnosis of its own PyRosetta arm as an artifact.
+- The coordinator's V3 recalibration (AFDB really is at 2.724).
+
+**Do not survive as stated:**
+- "The deficit is a count deficit, not a placement deficit" — **60% of it is
+  placement** (F1).
+- "The backbone is the larger cause" — the split is 43.5% **[32.3%, 57.1%]**,
+  which includes 50%, and moves to 31-55% across unregistered choices of
+  reference population and MPNN temperature (F2).
+- Functional-site OR "2.385 [1.918, 2.925]" — the defensible pooled estimate is
+  **1.600 [1.363, 1.872]** (F3).
+- "LD1's suppression lands precisely on the size class that carries function" —
+  87% of the functional-vs-non-functional size gap is induced by the
+  annotation rule (F4).
+- "p = 0.0237 clears the corrected bar" — at the benchmark's own alpha of
+  0.0125 it does not; but the same effect clears it by a factor of 60 at k = 5
+  (F5).
+- The `mpnn_redesign` vs `noise_global_1.0` surf_ratio comparison, because the
+  two arms are measured on different denominators (F6a, section 5).
+- "The residual backbone term is not yet identified" — it is (F1).
+
+**My own errors, for the record:** my aatype ordering was wrong and control C0b
+caught it; my backbone-only PDB writer had a one-column field shift that made
+ProteinMPNN fail on all 30 inputs; and two of my three pre-stated attacks (the
+burial confound A6, and the direction of the MPNN denominator bias A2) were
+wrong. The controls and the pre-registration are what made each of those
+visible as my error rather than as a finding.
