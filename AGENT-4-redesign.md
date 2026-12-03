@@ -1381,3 +1381,122 @@ mutually indistinguishable, so **I cannot show that constrained redesign of
 low-noise backbones recovers what high-noise generation provides, and I cannot
 show that it fails to.** What I can show is that **both clearly beat B0 default
 and B4**, which is the ordering that survives.
+
+## 18. PRE-REGISTRATION — expanding the natural anchor to n=270 and length-matching it
+
+Written at 02:2x, before any area is computed on the 210 unused crystals.
+**One of these predictions favours my own arm and I am registering it first and
+loudest for that reason.**
+
+### 18.1 Selection criteria of the 60 — the premise of the question is wrong, in my favour and against me
+
+I was asked to report the selection criteria of the 60 "since the 60 were
+already a filtered set". **They were not.** `scripts/a4_crystal_area.py`
+contains:
+
+```python
+for p in sorted(Path("data/crystal").glob("*.pdb")):
+    if len(rows) >= 60: break
+```
+
+The only substantive filters are `len(seq) < 50` and `"X" in seq` (non-canonical
+residues). The "selection" is **alphabetical truncation at 60** — my own
+arbitrary cap, not a quality criterion. So:
+
+- **Good news:** there is no quality filter to reconcile. The 270 are not a
+  looser version of a stricter 60.
+- **Bad news, and it is mine:** alphabetical order over PDB IDs is **not**
+  random. All 270 are `1xxx` IDs, and the used 60 span **`10EI` to `1EU5`** —
+  only the `10`-`1E` range, i.e. the chronologically earliest third of the set.
+  Deposition era correlates with resolution and refinement practice. **My
+  n=60 anchor was a biased subsample and I did not notice.** Expanding to 270
+  does not merely add n; it **removes a selection bias I introduced.**
+
+What I can and cannot verify about the two subsets:
+
+| attribute | used (60) | unused (210) | test |
+|---|---|---|---|
+| chain length L | mean 205.5, median 164 | mean 200.9, median 170 | Mann-Whitney **p = 0.859** |
+| resolution | **unavailable** | **unavailable** | no `REMARK 2` in these files |
+| experiment type | **unavailable** | **unavailable** | no `EXPDTA` in these files |
+| L <= 140 count | 21 | 76 | — |
+
+**I therefore cannot certify the two subsets match on resolution or fold
+class** — these are stripped coordinate files with no header records. On the
+one attribute measurable, length, they are indistinguishable. I will report the
+expansion as "pooled on matched length, unverified on resolution", not as
+"equivalent".
+
+**On the three/four "natural" reference sets.** We already have n=12 (quality),
+n=30 (chemistry), n=60 (area). This makes a fourth. It is **not** an
+independent fourth: n=270 is a strict superset of my n=60, drawn from the same
+`data/crystal/` directory, differing only by my own `break`. I will state it
+as **a correction of the n=60 set, superseding it**, not as a new reference.
+If the n=270 mean falls outside the n=60 CI [25.451, 28.762] I will treat that
+as evidence my truncation was biased and say so explicitly.
+
+### 18.2 Registered predictions
+
+**P1 — the full n=270 anchor.** Mean within **[26.0, 28.0]**, most likely near
+27.0; sd near 6.6; **SE ~0.402**, CI half-width **~0.787**. Rationale: L
+distributions match (p=0.859), so the main change should be precision, not
+location. *If the mean moves outside the old CI, my alphabetical truncation was
+biased and P1 is refuted.*
+
+**P2 — per-residue apolar area depends on length.** I predict a **negative**
+Spearman correlation between `per_res_C+S` and L, rho in **[-0.5, -0.2]**,
+p < 0.01. Mechanism is surface-to-volume: with Rg ~ L^0.38, surface ~ L^0.76,
+so area per residue ~ **L^-0.24**. I am testing this on my own statistic rather
+than inheriting either the AFDB r = -0.694 or the crystal r = -0.357.
+
+**P3 — the length-matched anchor is HIGHER, and this favours my arm.**
+Extrapolating L^-0.24 from mean L 205.5 to our L 128 gives a factor **1.120**,
+i.e. a length-matched anchor near **30.3 A^2/res**. I predict the L <= 140
+subset (n~97) lands in **[29.0, 31.5]**.
+
+**This prediction is self-serving and I want that on the record before the
+number exists.** If the anchor is ~30.3, then **every** arm sits below it, the
+|dev| ordering becomes identical to the area ordering, and **`rep_hyd6`
+(28.113) becomes the closest arm to natural** — the exact conclusion I was
+forced to retract in 16c-i. I am registering the mechanism, the exponent and
+the numeric band in advance so that outcome cannot be reached by choosing the
+anchor after seeing the arms. **The rule from 16c-i applies unchanged: the
+interval goes on every arm or on none.**
+
+### 18.3 What separation would make the brief's question answerable — and why winning this way would be suspect
+
+The anchor's imprecision only bites **when arms straddle it.** If the anchor
+sits clearly above every arm, then "closest to natural" reduces to "highest
+area", which is a **paired** comparison between arms on the same backbones and
+is already well powered (`rep_hyd6` [27.389, 28.839] vs `rep_full` [25.760,
+26.755] do not overlap). So:
+
+**P4 — answerability criterion, registered.** The brief's question becomes
+answerable iff the length-matched anchor's **lower** CI bound exceeds the
+**upper** CI bound of the highest arm (`rep_hyd6`, 28.839). Then all arms are
+unambiguously below natural, |dev| ordering = area ordering, and the ranking
+inherits the paired power rather than the anchor's error.
+
+**P5 — I predict n=270 alone will NOT separate the top cluster.** At SE 0.402
+the CI half-width is 0.787, while the `rep_hyd6`-`ld1_high` gap is **0.913**
+and the `rep_hyd6`-`mpnn_high` gap is 1.508. Marginal at best. I expect B4
+(gap ~1.7) and B0 (~4.0) to separate cleanly and the top four to remain
+mutually indistinguishable **unless** P3 lifts the anchor clear of them.
+
+**The trap in P4, stated before I can benefit from it.** If the anchor rises
+above all arms, the statistic becomes **monotone** — "more exposed apolar area
+is always better". Amendment 37a already established that monotonicity is
+false: the permuted null beats the real parent under area too, and permuted
+crystals beat real crystals on `wexp_mass` (28.69 vs 18.93). **A statistic that
+only ranks arms because nothing reaches the reference is a statistic that a
+random sequence can win.** So if P3 and P4 both come true, the correct
+conclusion is **not** "selective repair is closest to natural". It is:
+
+> The length-matched anchor sits above every arm, which makes the |dev|
+> ranking well powered and simultaneously makes it monotone — and we have
+> independent evidence that the monotone version of this statistic is
+> gameable by a null. Answerability and validity move in opposite
+> directions here.
+
+I am committing this before computing so that a result favouring `rep_hyd6`
+arrives with its own caveat already attached.
