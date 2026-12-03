@@ -8,39 +8,54 @@ Full decision log: `OVERNIGHT-PROTOCOL.md`, amendments 21–51.
 
 ## 1. The result
 
-> **THE CHEMISTRY CLAIMS IN THIS SECTION ARE MEASURED ON GENERATED BACKBONES
-> AT n=30 AND AWAIT THE DECIDING MEASUREMENT.** The question that settles them
-> — *does the chemistry gain survive among proteins that actually fold?* — is
-> being recomputed on **folded, usable-only structures at n=300/270**. **[open]**
-> **The YIELD claim below is final; the chemistry claims are not.**
+> # THE RESULT
 >
-> **Raising La-Proteina's latent-noise knob — a parameter the published work
-> never varies — moves surface chemistry from far below natural to
-> statistically indistinguishable from deposited crystals, using the model's
-> own sequence and no redesign at all.**
+> **Raising La-Proteina's latent-noise knob — `sc_scale_noise.local_latents`,
+> a parameter the published work never varies — moves surface chemistry to
+> statistically indistinguishable from natural proteins, using the model's own
+> sequence and no redesign at all. It costs 39 points of usable yield.**
 >
-> **And against a length-matched natural anchor, redesign of a low-noise
-> backbone is demonstrably BELOW natural (−2.69 [−3.58, −1.80]) while the knob
-> alone reaches it (−0.81, interval contains zero).** That is our answer to the
-> question we were asked to settle: **high-noise generation does contribute
-> something constrained redesign of low-noise backbones does not** — stated as
-> a bound, not a ranking (§2c).
+> **Both halves are measured on FOLDED structures at full n, and both are
+> final.**
 >
-> **The cost is yield, and it is now definitive.** At **matched n=100 per arm,
-> seeds 0–9**: default **92.0%** usable [84.8, 96.5] against the knob's
-> **53.0%** [42.8, 63.1] — **a 39.0-point deficit, 95% CI [+28.0, +50.0]**,
-> Fisher exact **p = 4.5 × 10⁻¹⁰**, intervals separated by **21.8 points**.
-> **The knob is lower in all ten seeds** (B0/B1: 9/6, 10/5, 7/5, 9/3, 10/6,
-> 9/6, 9/2, 10/7, 10/7, 9/6). The earlier n=40 estimate was +40.0 [+22.5,
-> +57.5] — **the scale-up tightened it without moving it.**
-> ProteinMPNN redesign recovers it but, applied to a high-noise parent,
-> *subtracts* more chemistry than it adds: the two are sub-additive.
+> ### The gain — among proteins that actually fold
 >
-> **The deficit does not depend on which seeds were drawn** — the knob is
-> lower in **every one of the ten**, ranging 2/10 to 7/10 against the default's
-> 7/10 to 10/10. That clause is only sayable because the banks carry per-seed
-> provenance, and it rules out the draw artifact that invalidated four other
-> claims tonight (§7).
+> | arm | n | apolar Å²/res | vs length-matched natural |
+> |---|---|---|---|
+> | default La-Proteina | 83 | 23.880 | **−4.127 [−5.026, −3.271] BELOW** |
+> | **knob, η_z=1.0** | 53 | 27.319 | **−0.680 [−1.611, +0.219] INDISTINGUISHABLE** |
+>
+> Anchor 28.013 Å²/res from 269 crystals at L=128, **arm and anchor
+> bootstrapped jointly**. Direct contrast, where the anchor cancels exactly:
+> **+3.431 [+2.624, +4.221]**, significant, and **positive in 9 of 9 seeds**.
+>
+> **It survives every level of conditioning we could impose.** Raw +6.68 →
+> usable-only +3.43 → each arm's top 53% +4.08 → **quality-matched pairs
+> (scTM 0.968/0.966, pLDDT 83.7/83.4) +2.899 [+1.593, +4.200]**, stable across
+> calipers 0.1–2.0 sd. **Conditioning halves the raw gap — half of what we
+> first saw was a foldability artifact — and the other half does not go away.**
+>
+> **It is the first positive claim in this project to pass our own null test.**
+> Against crystals it closes **50–83%** of the default-to-natural gap on five
+> metrics and lands on natural on the sixth; **nothing overshoots toward the
+> permuted null.** Significant with 9/9 positive seeds on four independent
+> definitions, 8/9 on a fifth.
+>
+> ### The price — and it is steep
+>
+> **92.0% usable [84.8, 96.5] against 53.0% [42.8, 63.1] — a 39.0-point
+> deficit, 95% CI [+28.0, +50.0], Fisher exact p = 4.5 × 10⁻¹⁰**, at matched
+> n=100 per arm. **The knob is lower in all ten seeds.** The earlier n=40
+> estimate (+40.0) tightened without moving.
+>
+> ### What this is, stated conservatively
+>
+> **A quality–diversity trade-off made explicit and quantified, not a free
+> improvement.** The knob buys natural-like surface chemistry and pays 39
+> points of yield for it. **Whether that trade is worth taking depends on the
+> application, and we do not claim it dominates the baseline.** ProteinMPNN
+> redesign recovers the yield but, applied to a high-noise parent, *subtracts*
+> more chemistry than it adds — the two are **sub-additive**.
 
 **Four area-family statistics agree on the ordering** B0 < B4 < combination <
 B1, and each was computed on a different definition:
