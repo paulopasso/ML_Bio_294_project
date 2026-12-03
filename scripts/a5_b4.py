@@ -238,6 +238,8 @@ def build(nbr_cut, out_path):
     sapref = SAP.load_ref()
     bank = dict(np.load(RES / "correction_samples.npz", allow_pickle=True))
     mp = pd.read_parquet(RES / "a2_mpnn_seqs.parquet")
+    if "arm" not in mp.columns:
+        mp["arm"] = "B4_mpnn"
 
     SEEDS = {0: "", 1: "_s1", 2: "_s2"}
     rows = []
@@ -265,7 +267,8 @@ def build(nbr_cut, out_path):
                     rows.append(r)
 
             # B4: MPNN identity on the SAME backbone, FASPR-placed side chains
-            sub = mp[(mp.seed == seed) & (mp["index"] == i)]
+            sub = mp[(mp.arm == "B4_mpnn") & (mp.seed == seed)
+                     & (mp["index"] == i)]
             for _, s in sub[sub.mpnn_i.isin((0, 1))].iterrows():
                 seq = s.seq
                 aa_m = np.array([AA_INDEX[{v: k for k, v in
@@ -283,10 +286,36 @@ def build(nbr_cut, out_path):
                     r["identity_to_ld1"] = float(s.identity_to_ld1)
                     rows.append(r)
 
-            # high noise, for the frontier comparison
+            # THE COMBINATION ARM. MPNN redesign on the HIGH-noise parent.
+            # This is the live tension test: MPNN's identity to LD1 is only
+            # 0.384 here against 0.566 on default backbones, so MPNN disagrees
+            # with LD1 most precisely where the diversity lives. If a
+            # sequence-recovery objective has no reason to favour surface
+            # hydrophobics, it should destroy exactly the placements that made
+            # these backbones interesting.
             ph = f"high_s{seed}_{i}"
             aa_h = aah[i]
             am_h = rc.restype_atom37_mask[aa_h].astype(bool)
+            subh = mp[(mp.arm == "mpnn_highnoise") & (mp.seed == seed)
+                      & (mp["index"] == i)]
+            for _, sq in subh[subh.mpnn_i.isin((0, 1))].iterrows():
+                seq = sq.seq
+                aa_m = np.array([AA_INDEX[{v: k for k, v in
+                                           THREE_TO_ONE.items()}[c]]
+                                 for c in seq])
+                am_m = rc.restype_atom37_mask[aa_m].astype(bool)
+                Z, amz, aaz = SAP.faspr_with_seq(
+                    Xh[i], am_m, aa_m, seq, f"cmb_{ph}_{int(sq.mpnn_i)}")
+                if Z is None:
+                    print(f"  FASPR failed on {ph} i{int(sq.mpnn_i)}")
+                    continue
+                r = row_for(Z, amz, aaz, f"comb_i{int(sq.mpnn_i)}", ph,
+                            "faspr", nbr_cut, geom, sapref)
+                if r:
+                    r["identity_to_ld1"] = float(sq.identity_to_ld1)
+                    rows.append(r)
+
+            # high noise, for the frontier comparison
             r = row_for(Xh[i], am_h, aa_h, "high", ph, "none",
                         nbr_cut, geom, sapref)
             if r:
@@ -409,7 +438,8 @@ def report(df, nbr_cut, target):
 
     # ---- 1. the table ----------------------------------------------------
     order = ["b0/none", "b0/faspr", "b4_i0/faspr", "b4_i1/faspr",
-             "high/none", "high/faspr", "crystal/none", "afdb/none"]
+             "high/none", "high/faspr", "comb_i0/faspr", "comb_i1/faspr",
+             "crystal/none", "afdb/none"]
     print("\n" + "-" * 78)
     print("1. SASA-BASED metrics (valid ONLY because the side chains were")
     print("   repacked to match the assigned identity)")
@@ -494,7 +524,11 @@ def report(df, nbr_cut, target):
     for a, b, label in (("b4_i0/faspr", "b0/faspr", "IDENTITY EFFECT"),
                         ("b4_i0/faspr", "b0/none", "identity + repacking"),
                         ("b0/faspr", "b0/none", "repacking alone"),
-                        ("high/none", "b0/none", "noise knob")):
+                        ("high/none", "b0/none", "noise knob"),
+                        ("comb_i0/faspr", "high/faspr",
+                         "COMBINATION: MPNN on the high-noise parent"),
+                        ("comb_i0/faspr", "b4_i0/faspr",
+                         "combination vs MPNN on the default parent")):
         A = df[df.armn == a].set_index("protein")
         B = df[df.armn == b].set_index("protein")
         if A.empty or B.empty:
