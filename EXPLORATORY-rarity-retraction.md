@@ -219,3 +219,94 @@ surface hydrophobics -- but it does not account for the residual. Whatever
 makes LD1's backbones inhospitable to surface hydrophobics is a property of
 their local surface geometry, not their overall compactness, and is **not yet
 identified**.
+
+---
+
+# Section 4: are the suppressed configurations functional?
+
+`scripts/exp_functional_sites.py`. 123 raw PDB entries re-fetched for the
+**same** crystal population used throughout, now with ligands and all chains
+retained (`data/crystal_raw/`). 38 have a second chain, 58 a biologically
+relevant ligand.
+
+Functional site = heavy atom within 4.5 A of a HETATM group that is not water,
+not on an explicit crystallisation-additive blacklist, and has >= 6 heavy
+atoms (BioLiP-style relevance filter); or within 5.0 A of a different protein
+chain. Burial is monomer RSA on the analysed chain, as everywhere else.
+
+**Gate G1 passes**: buried P(hyd) = 0.5920 [0.5800, 0.6041] against exposed
+0.25-0.37, the correct known sign.
+
+## H1 is supported: exposed hydrophobics are enriched at functional sites
+
+| set | P(hydrophobic) |
+|---|---|
+| buried | 0.5920 |
+| **exposed, functional** | **0.3700** |
+| exposed, non-functional | 0.2594 |
+
+Paired within protein: **+0.1106 [+0.0724, +0.1488]**, odds ratio
+**2.385 [1.918, 2.925]** over 70 proteins. Both annotation classes drive it
+independently, which rules out either one being an artifact:
+
+| functional class | odds ratio | n |
+|---|---|---|
+| ligand pocket | **2.605 [1.894, 3.440]** | 49 |
+| inter-chain interface | **2.461 [1.834, 3.233]** | 36 |
+
+So exposed hydrophobics are **not** merely surface imperfections. The
+counter-hypothesis (that suppressing them is good design) is refuted as a
+blanket claim.
+
+## But most individual patches are unannotated -- the honest complication
+
+| patches of >= 3 exposed hydrophobics | count | share |
+|---|---|---|
+| touching a functional annotation | 77 | **30.2%** |
+| touching none | 178 | **69.8%** |
+
+mean size: functional **5.88** residues vs non-functional **3.99**.
+
+70% of natural exposed hydrophobic patches carry no functional annotation, so
+the population LD1 suppresses is a **mixture**, not a purely functional one.
+That bound is loose in the generous direction: these deposits contain only the
+ligands and chains that happened to be crystallised, 85 of 123 entries are
+monomeric as deposited, and 65 carry no relevant ligand, so an unannotated
+patch may well bind a partner absent from the entry. "Touching none" is an
+**upper** bound on undesirable patches, not an estimate of them.
+
+## The sharp result: LD1 cannot make functional-SIZED patches
+
+Functional patches average 5.88 residues, so size is the discriminator.
+Fraction of proteins whose largest exposed hydrophobic patch reaches a size:
+
+| arm | >= 3 | >= 5 | **>= 6** | >= 8 |
+|---|---|---|---|---|
+| experimental | 0.867 | 0.478 | **0.378 [0.278, 0.478]** | 0.144 |
+| afdb | 0.944 | 0.744 | **0.656 [0.556, 0.756]** | 0.467 |
+| generated | 0.263 | 0.075 | **0.025 [0.000, 0.062]** | 0.025 |
+
+**2.5% of LD1 proteins -- 2 of 80 -- reach functional patch size, against
+37.8% of crystals and 65.6% of AFDB.** A 15-26x deficit, and it lands
+precisely on the size class that carries function. LD1's suppression is
+indiscriminate, so it removes the functional minority along with the rest.
+
+## What this does and does not establish
+
+**Does**: the configurations LD1 suppresses are enriched ~2.4-2.6x for
+annotated function, at both ligand pockets and protein interfaces; and LD1
+essentially never produces a patch of the size at which function is observed.
+That is a capacity deficit measured on recognised structural annotations.
+
+**Does not**: show reduced biological function. No binding, catalysis or
+affinity was measured, and per the brief a structural proxy cannot carry that
+claim.
+
+**SCOPE LIMIT, which materially bounds the whole finding**: the only
+La-Proteina checkpoint available here is **unconditional**
+(`LD1_ucond_notri_512`). The vendored repo does contain four motif-scaffolding
+inference configs, but they require motif-conditioned checkpoints we do not
+have, so **conditional functional design was not evaluated**. A deficit in
+unconditional samples does not by itself show inability to produce functional
+sites when properly conditioned -- which is how the model would actually be
+used for design. This is the single largest gap in the argument.
