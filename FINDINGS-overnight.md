@@ -60,6 +60,22 @@ B1, and each was computed on a different definition:
 > Recomputation on matched seeds is pending. **This is the same seed-selection
 > error that killed our Pareto claim, running the other way** (§7).
 >
+> **And that seed is specifically the pathological one.** Independently, on
+> geometry: **seed noise is 3–5× the between-arm effect** (seed spread sd
+> 0.029–0.030 against a between-arm difference of 0.011–0.024), and **seed 3
+> is an expanded draw in BOTH arms** — most expanded of ten at η_z=0.1,
+> second-most at η_z=1.0, ~+1 sd in each. **An expanded backbone is a harder
+> folding target**, which explains its 3/10 usable and pLDDT 62.5 from a third
+> direction. **Three agents reached that seed independently — through yield,
+> confidence, and geometry.**
+>
+> **So a live alternative explanation is now on the table and we cannot yet
+> exclude it:** if patch inflation tracks *compactness* rather than the knob,
+> the mechanism is **"expanded backbones fold worse"** — a different and more
+> interesting finding that would partially exonerate the knob by relocating the
+> cause. **The recomputation spans all nine seeds precisely to separate these.**
+> **[open]**
+>
 > **So the fidelity ordering INVERTS the chemistry ordering.** The redesigned
 > arms have *less* exposed hydrophobic chemistry **and what they have is real
 > in the folded structure**; the knob has *more*, and **part of it is an
