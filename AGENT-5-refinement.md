@@ -1350,6 +1350,95 @@ that eta_z 1.5 + MPNN would land near **0.30 per residue**. It came in at
 of four contrasts, so **MPNN never repairs the polar bill** — it is a cost of
 the redesign step itself, not of the noise.
 
+### 3.17 Agent 4's projection arms, with H-bonds as the required companion (amendment 17a), and one arm that deserves attention
+
+`results/a5_a4chem.parquet`. All seven arms in `a4_samples.npz`, FASPR-packed
+through the identical path, both metric families plus the polar bill.
+
+**Comparators are per protocol 9f: the same pipeline with refinement OFF, which
+for these is `hinoise`, not B0.** Against B0 every arm looks like a winner; it
+is the wrong comparison and the one I was corrected for making.
+
+| arm | d patch_free vs hinoise | d H-bond vs hinoise |
+|---|---|---|
+| grad_rep | +0.71 [−1.29, +2.42] ns | −0.0075 ns |
+| proj_ca | +0.58 [−1.58, +2.38] ns | −0.0065 ns |
+| ph_proj_c | +0.79 [−1.08, +2.92] ns | −0.0228 ns |
+| **ph_proj** | **+3.33 [+0.54, +6.54] SIG** | −0.0397 ns |
+| proj_at_late | +33.83 [+27.92, +39.67] SIG | **−0.1501 SIG** |
+| proj_at | +6.96 [+3.96, +9.92] SIG | **−0.3063 SIG** |
+
+**Of the six projection variants, exactly one adds patch without a significant
+polar bill: `ph_proj`.** Three add nothing at all once the comparator is right.
+Two add a great deal and are artifacts.
+
+#### My null supplies the decisive diagnostic for the artifacts
+
+Section 3.14 established that `surf_ratio_free` goes to **1.001 under random
+placement** — the no-information point, meaning no burial discrimination
+whatever. Applied here:
+
+| | `surf_ratio_free` |
+|---|---|
+| random-placement null | 1.001 |
+| **proj_at** | **1.000** |
+| proj_at_late | 0.950 |
+| crystal | 0.695 |
+| **ph_proj** | **0.690** |
+
+**`proj_at` is at 1.000 — statistically indistinguishable from a randomly
+permuted sequence.** Its "patches" are not patches; they are the trivial
+consequence of a structure with no core to bury anything in. `proj_at_late`'s
+`patch_free` of **40.4** — 3.6x crystal's 11.1 — says the same thing more
+loudly. A metric reading 3.6x natural is diagnosing nonsense, not quality.
+
+#### The gates do catch them, and it is U5 and the polar terms that do it
+
+| arm | SAP_max | U5 | unsat/buried | cn_bad | Rg |
+|---|---|---|---|---|---|
+| hinoise | 0.636 | 95.8% | 0.208 | 0.001 | 2.109 |
+| **ph_proj** | 0.663 | 95.8% | 0.215 | 0.001 | 2.138 |
+| proj_at_late | 1.297 | 75.0% | 0.255 | **0.045** | 2.345 |
+| proj_at | **1.570** | **37.5%** | **0.889** | **0.087** | 2.895 |
+| *crystal* | *0.667* | *93.3%* | *0.197* | *0.000* | *2.337* |
+
+`proj_at` fails U5 at 37.5% — its SAP of 1.570 is **outside the natural range
+[0.143, 1.433]** — carries 4.5x crystal's buried unsatisfied polars, and breaks
+8.7% of its backbone bonds under V6 with the 2.0 A cut. So the concern that
+`proj_at_late` "passes every current gate" is no longer true once U5, V6's
+`cn_bad` and buried-unsat are all applied: it fails or degrades on three of
+them. **The thing that would have missed it is the patch count alone**, which is
+exactly section 3.14's warning.
+
+#### `ph_proj` deserves the coordinator's attention
+
+Set aside the artifacts and one arm stands out as the most natural-like
+chemistry in the entire study:
+
+| | `surf_r_free` | SAP_max | patch_free | unsat/bur | cn_bad | Rg |
+|---|---|---|---|---|---|---|
+| **ph_proj** | **0.690** | **0.663** | 9.88 | 0.215 | 0.001 | 2.138 |
+| *crystal* | *0.695* | *0.667* | *11.10* | *0.197* | *0.000* | *2.337* |
+| combination (eta_z 1.0 + MPNN) | 0.658 | 0.465 | 10.37 | 0.131 | — | 2.111 |
+
+`ph_proj` matches crystal's `surf_ratio_free` to **0.005** and crystal's SAP to
+**0.004**. Its H-bond cost is **not significant** under the correct comparator.
+And decisively for the framing: **it does not resequence anything**, so it
+carries none of the combination arm's "62% of residues relabelled / LD1
+backbones resequenced" caveat. It is LD1's own sequence on a refined LD1
+backbone.
+
+**What it lacks is designability, which I cannot measure.** Its Rg of 2.138 and
+clean `cn_bad` suggest it is not unfolded, unlike the `proj_at` family. If it
+refolds at all respectably it is a materially more interesting result than the
+combination arm, because it needs no external design network. **Recommend Agent
+2 refold `ph_proj` (n = 24, three seeds) ahead of any further eta_z 1.5 work.**
+If it folds, the project has a result that is LD1's own.
+
+One caution on n: these arms are 8 per seed, 24 at most, against 30 for the
+main arms, so every CI here is wide. `ph_proj`'s patch gain barely clears zero
+at +0.54.
+
 ## 4. The verdict asked for
 
 **Q1 — does an established repacker keep the recovered diversity?** **Yes, for
