@@ -12,6 +12,24 @@ Data: `results/a5_proteins.parquet` (616 protein-arm rows),
 
 ## 0. Headline
 
+**TONIGHT'S HEADLINE (section 3.13): the objectives compose.** MPNN redesign
+on **high-noise** backbones was predicted to destroy the exposed hydrophobic
+placements that made those backbones interesting — MPNN's identity to LD1 is
+only 0.384 there, so it disagrees most precisely where the diversity lives.
+**It does the opposite.** On the artifact-immune identity-free metric the
+combination closes **66.1%** of the patch gap to natural and **75.0%** of the
+`surf_ratio` gap, against a previous best anywhere of 38.2% — reaching **93.4%
+of the crystal** largest-patch value. It passes **U4 on 22/30**, above the 30
+deposited crystals' 19/30, and U4+U5 jointly on **21/30** against crystal's
+17/30. And the chemistry improves rather than degrading: salt bridges
+**+0.0380 [+0.0172, +0.0573]** significant, buried unsatisfied polars *better
+than crystal*, **SAP down to 0.465 from the parent's 0.590 while patches rise**
+— more exposed hydrophobic clustering at *lower* aggregation propensity — and
+MPNN's −0.0984 H-bond cost on default parents shrinks to a non-significant
+−0.0352 here. **The one thing I cannot supply is designability**: U1 and U2 are
+unmeasured for this arm, so it is not yet a usable design, and that refold is
+the highest-value item in the queue.
+
 **The deciding experiment is in section 3.12 and it splits.** Asked whether
 ProteinMPNN redesign really recovers exposed hydrophobic patches or whether its
 advantage was the RSA-denominator artifact: **both.** Repacking MPNN's
@@ -968,6 +986,114 @@ Two consequences:
 * **All arms PASS V1', V2' (SG-SG excluded), V3 and V6** with the 2.0 A break
   cut; `clash30` is reported beside V2' throughout. B4 has the *lowest* clash
   and clash30 of any generated arm.
+
+### 3.13 THE COMBINATION ARM: the objectives compose; the tension hypothesis is refuted
+
+MPNN redesign on **high-noise** parent backbones, FASPR-packed so side chains
+match the assigned identity. The hypothesis under test (amendment 18b) was that
+a sequence-recovery objective has no reason to favour surface hydrophobics, so
+MPNN should **destroy** the exposed placements that made high-noise backbones
+interesting — and MPNN's identity to LD1 is only **0.384** here against 0.566
+on default backbones, so it disagrees most precisely where the diversity lives.
+
+**The hypothesis is refuted. The two objectives compose, and the combination is
+the best generated arm in this study by a wide margin — on the artifact-immune
+metric.**
+
+#### Deficit closure (identity-free; previous best anywhere was 38.2%)
+
+| arm | largest patch FREE | % of gap closed | % of crystal |
+|---|---|---|---|
+| B0+FASPR | 3.97 | — | 35.8% |
+| B4 MPNN (default parent) | 6.83 | +29.6% | 61.6% |
+| B1 noise+FASPR | 7.67 | +38.2% | 69.1% |
+| **COMBINATION** | **10.37** | **+66.1%** | **93.4%** |
+| COMBINATION #2 | 8.93 | +51.3% | 80.5% |
+| crystal / AFDB | 11.10 / 16.20 | — | — |
+
+`surf_ratio_free`: **0.658, +75.0% of the gap, 94.6% of crystal** (B1 0.652,
+B4 0.528). SASA-based largest patch **6.50, +89.2% of the gap and 117.5% of
+crystal** — above crystal, below AFDB.
+
+#### The frozen criteria I own
+
+| arm | U4 (free patch >= 6) | U5 (SAP in range) | **U4 and U5** |
+|---|---|---|---|
+| B0+FASPR | 7/30 | 13/30 | 4/30 |
+| B4 MPNN | 16/30 | 25/30 | 15/30 |
+| B1 noise+FASPR | 20/30 | 30/30 | 20/30 |
+| **COMBINATION** | **22/30** | 29/30 | **21/30** |
+| crystal | 19/30 | 28/30 | 17/30 |
+| AFDB | 29/30 | 28/30 | 27/30 |
+
+The combination passes U4 on **22/30**, above the 30 deposited crystals' 19/30,
+and U4+U5 jointly on **21/30** against crystal's 17/30. Identity-free k-sweep,
+k=3..10: 30, 30, 24, 22, 21, 20, 19, 15 — it separates from every other arm at
+*every* k, not at one.
+
+#### And the physics is better, not worse
+
+Paired against its own FASPR-packed parent (`high/faspr`), so only the sequence
+changes. Corrected alpha 0.0167.
+
+| metric | delta | corrected CI | |
+|---|---|---|---|
+| largest patch (SASA) | +2.267 | [+0.167, +4.667] | significant |
+| largest patch FREE | +2.700 | [−0.067, +5.933] | large, n.s. |
+| `surf_ratio` FREE | +0.006 | [−0.045, +0.054] | already at parent level |
+| **salt bridges** | **+0.0380** | **[+0.0172, +0.0573]** | **significant IMPROVEMENT** |
+| **H-bonds** | **−0.0352** | **[−0.0727, +0.0012]** | **not significant** |
+| SAP_max | −0.1247 | [−0.280, +0.027] | n.s., direction is *down* |
+| clash30 | −0.0422 | [−0.0857, +0.0097] | n.s., direction is down |
+| buried unsat | −0.0247 | [−0.0527, +0.0056] | n.s., direction is down |
+| clashes | +0.0003 | [−0.0065, +0.0112] | unchanged |
+
+Absolute values beside the references:
+
+| arm | H-bond | salt br | buried unsat | clash30 | SAP_max |
+|---|---|---|---|---|---|
+| B4 MPNN (default) | 0.3203 | 0.1187 | 0.1856 | 0.753 | 0.301 |
+| B1 noise+FASPR | 0.3573 | 0.0693 | 0.1692 | 0.799 | 0.590 |
+| **COMBINATION** | **0.3221** | **0.1073** | **0.1445** | **0.757** | **0.465** |
+| crystal | 0.4159 | 0.0723 | 0.1971 | 0.611 | 0.667 |
+| AFDB | 0.3580 | 0.0841 | 0.1688 | 0.572 | 0.928 |
+
+Three things worth naming:
+
+* **It does not pay MPNN's H-bond cost.** MPNN on *default* parents costs
+  −0.0984 [−0.1424, −0.0583], significant. On high-noise parents the cost is
+  −0.0352 and does not clear the corrected alpha, landing at 0.3221 against
+  AFDB's 0.3580. Whatever MPNN destroys on a well-packed backbone, it does not
+  destroy here.
+* **SAP goes DOWN while patches go UP.** 0.465 against the parent's 0.590, with
+  nearly 40% more identity-free patch. More exposed hydrophobic clustering at
+  *lower* aggregation propensity, comfortably inside the natural range. That is
+  the single strongest refutation of the Ovo position anywhere in my results.
+* **Buried unsatisfied polars 0.1445 — better than crystal's 0.1971.**
+
+#### What this does not show, and it is the important caveat
+
+**I have no designability for this arm.** U1 (scTM) and U2 (pLDDT) are
+unmeasured, so **the combination cannot yet be called a usable design** — my
+numbers establish U3-adjacent physical quality, U4 and U5 only. The high-noise
+parents are the *worst* arm on designability (scTM 0.791, 53% pLDDT >= 70), and
+MPNN redesign lifted default parents from 0.933 to 0.964. If it lifts these the
+same way, the combination answers the whole question; if high-noise backbones
+are simply not designable whatever sequence is placed on them, the arm is a
+chemistry result with no yield behind it.
+
+**This is the single highest-value refold in the queue and it is not mine to
+run.** The sequences are already in `results/a2_mpnn_seqs.parquet`
+(`arm == "mpnn_highnoise"`, 120 of them, `mpnn_i` 0-3). Scoring `mpnn_i` 0 and
+1 at n=30 across seeds 0/1/2 would settle it.
+
+Two further caveats. MPNN relabels **62%** of residues here (identity 0.384),
+so this is a heavy redesign and the "La-Proteina plus a knob" framing does not
+survive it — the honest description is *LD1 backbones at high latent noise,
+resequenced*. And `surf_ratio_free` is already at parent level (+0.006): the
+combination's gain is concentrated in **patch size and contiguity**, not in the
+overall exposed-hydrophobic enrichment, which the noise knob had already
+delivered.
 
 ## 4. The verdict asked for
 
