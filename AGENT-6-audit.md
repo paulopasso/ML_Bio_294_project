@@ -1521,3 +1521,196 @@ creates the surface, MPNN reorganises it and pays the designability bill — is
 real, but the reorganisation makes the surface *milder than its parent's and
 milder than natural*, and it is the reorganisation that the headline is
 crediting.
+
+---
+
+## 12. The H-bond term, the Agent 5 contradiction, and the negative result
+
+Script: `scripts/a6_u3_hbond.py`. Data: `results/a6_u3_hbond_natural.parquet`,
+`results/a6_u3_hbond_arms.parquet`, `results/a6_set_sensitivity.parquet`.
+
+### 12.1 The H-bond term does NOT close the hole — do not adopt it
+
+I calibrated a **backbone-only** H-bond density (N(i)...O(j) <= 3.5 A,
+|i-j| >= 2, per residue), deliberately identity-free so no relabelling can
+move it. On 180 naturals: p0.5 **0.5464**, p50 **1.1714**, p99.5 **2.3055**
+(crystal 1.1999, AFDB 1.1560). The term alone rejects 1.11% of naturals.
+
+**It catches nothing.** `proj_at_late` scores **0.8564**, which is the
+**18.3rd percentile of the natural distribution** — **33 of 180 real
+proteins have fewer backbone H-bonds per residue than it does.** Its
+best-scoring member sits at the natural 1.7th percentile. Adding the term
+raises natural rejection from 5.00% to **6.11%** and leaves `proj_at_late`
+at 87.5% and every other arm unchanged. A term that costs 1.1 points of
+natural rejection and rejects nothing should not be adopted.
+
+I also tested **H-bonds per 3.0 A contact** — the ratio that should expose a
+structure whose contacts are not H-bonded. `proj_at_late` scores 2.4948, the
+**83.9th percentile**, *above* the natural median. That fails too.
+
+So Agent 4's **-62%** is not reproducible on an identity-free backbone
+definition; on this definition the deficit is -28.6% and comfortably inside
+the natural range. The -62% figure must come from a side-chain-inclusive
+count, which is not usable as a per-protein gate because its natural spread
+swallows the signal.
+
+**What does close it, and at what price.** Running F15's conjunction problem
+in reverse: instead of more hard bounds, count how many terms sit outside an
+inner 5-95 band and reject on the count. `proj_at_late` fails nothing
+decisively but is marginal on **2.88 terms on average**, against a natural
+median of 0 and p95 of 2.
+
+| rule | natural rejection | `proj_at_late` | `proj_at` |
+|---|---|---|---|
+| hard bounds only (7 terms) | 6.11% | 87.5% | 100% |
+| hard OR **>= 2** terms outside 5-95 | **17.78%** | **100%** | 100% |
+| hard OR >= 3 terms outside 5-95 | 7.22% | 87.5% | 100% |
+
+**The hole can be closed, at a price of rejecting one real protein in six.**
+That is a judgement call about how much natural yield to spend, and it is
+yours, not mine. My recommendation: do **not** buy it. Leave U3 at six terms
+and 5.00%, record that `proj_at_late` passes 1/8, and let Agent 7's joint
+score carry the marginality signal — accumulating marginal evidence across
+correlated terms is exactly what a continuous score does well and a
+conjunction of hard bounds does badly.
+
+### 12.2 U3's intended natural pass rate — the protocol text
+
+Adopt this wording, so the term count can change without silently changing
+strictness:
+
+> **U3 is calibrated to pass 95% of natural structures.** Its per-metric
+> bounds are quantiles of the per-protein crystal+AFDB distribution, chosen
+> jointly so that the *conjunction* rejects 5% of that population. Any
+> change to the set of terms requires re-deriving the per-metric quantile to
+> hold the 95% joint pass rate. Bounds may not be calibrated on generated
+> output, and no bound derived from an arm-mean gate may be reused here.
+
+Two facts that make the wording necessary. Adding a seventh term at the same
+per-metric quantile moves natural rejection 5.00% -> 6.11% — **a term can
+tighten the gate by 22% without anyone choosing to tighten it.** And the
+5.00% is a **floor, not a knob**: widening the quantile from 0.005 to 0.001
+leaves it at exactly 5.00% (and the 7-term version at 6.11%), because the
+residual nine proteins are real structures with a genuinely extreme value on
+one term — the chain-break and disorder cases from G1. Below 5% is not
+reachable by widening, and anyone who tries will conclude the gate is broken.
+
+### 12.3 F19 — Agent 5 and I do not conflict, and neither result supports the combination
+
+Both numbers are right. They measure different things, and **both show the
+same thing once the parent is in the table.**
+
+`surf_ratio_free` is a **first-order enrichment rate**: the fraction of
+backbone-exposed positions that are hydrophobic, divided by the arm's own
+hydrophobic fraction. My placement residual is a **second-order clustering**
+statistic: observed patch size minus a composition- and backbone-matched
+permutation null. A sequence can put hydrophobics at exposed positions at a
+natural rate while failing to organise them into natural clusters, and that
+is exactly what happens.
+
+Agent 5's number reproduces exactly — comb_i0 is **0.0928** from the
+crystal+AFDB mean of 0.7503. But:
+
+| arm | surf_ratio_free | distance from natural |
+|---|---|---|
+| b0 | 0.3789 | 0.3714 |
+| B4 | 0.5280 | 0.2223 |
+| **high (the parent alone)** | 0.6518 | **0.0984** |
+| **comb** | 0.6575 | **0.0928** |
+| crystal | 0.6954 | 0.0549 |
+
+**The high-noise parent is already 0.0984 from natural. Redesign adds
++0.0057.** So "best of everything on distance from natural" is a property of
+the backbone, not of the combination. The same holds on every other axis
+measured across the redesign step, on identical backbones:
+
+| statistic | parent | comb | change |
+|---|---|---|---|
+| surf_ratio_free distance from natural | 0.0984 | 0.0928 | **-0.006** |
+| total Kyte-Doolittle hydrophobicity in largest patch | 22.740 | 22.898 | +0.158 |
+| strong hydrophobics (VLIMFW) in largest patch | 5.47 | **4.27** | **-1.20** |
+| HYD6 patch size | 4.97 | **3.87** | **-1.10** |
+| placement residual vs natural trend | -3.55 | **-5.07** | **-1.52** |
+| KD per patch residue (crystal 2.612, AFDB 2.815) | 2.966 | **2.373** | **-0.59** |
+
+**No contradiction: enrichment is preserved across the redesign step, while
+identity and spatial organisation degrade.** Total hydrophobicity in the
+largest patch is flat (+0.158) while the residue count rises by 2 — which is
+amendment 23's extent-versus-intensity, now in hydrophobicity units, and
+showing the total did **not** rise. And comb's per-residue patch intensity
+(2.373) is **below both naturals** (2.612, 2.815), while its parent's (2.966)
+is above them.
+
+**For the write-up:** report `surf_ratio_free` as a composition-normalised
+enrichment rate and state that the high-noise *backbone* reaches 0.098 of
+natural on it. It is not evidence for the combination. The discriminating
+statistics are the HYD6 patch, the placement residual and per-residue
+intensity, and all three put the combination behind its own parent.
+
+### 12.4 Auditing the negative result
+
+**Did I pick the set that reverses the sign?** No — and the test is not an
+argument for a set but a sweep over nine definitions, including two
+independent published scales:
+
+| definition | ALA in? | comb-B4 |
+|---|---|---|
+| HYD9 (Agent 5) | yes | **+3.100** |
+| HYD9 minus CYS | yes | +3.117 |
+| Eisenberg > 0.5 | yes | +1.800 |
+| HYD9 minus PRO | yes | +1.783 |
+| Kyte-Doolittle > 1.5 | yes | +1.700 |
+| HYD9 minus ALA | no | **+0.133** |
+| Kyte-Doolittle > 2.0 | no | -0.033 |
+| HYD6 (strict) | no | -0.167 |
+| HYD7 (no ALA, no PRO) | no | -0.183 |
+
+**The sign is decided by one residue's membership and nothing else.** Every
+ALA-including definition gives +1.70 to +3.12; every ALA-excluding definition
+gives -0.18 to +0.13. The two published scales fall on whichever side their
+own threshold puts alanine (KD 1.8, Eisenberg 0.62). That is a documented
+one-residue sensitivity, not set-shopping — I could not have chosen a set
+that reversed the sign while keeping ALA, and HYD6 is not special.
+
+**Tightening my own claim.** "The sign flips" overstates it. Dropping ALA
+alone takes +3.100 to **+0.133** — the right statement is that **96% of the
+gain is alanine and the remainder is indistinguishable from zero.** The
+reversal to -0.17 needs PRO dropped as well, and I should not lean on it.
+
+**One result that goes against me, reported.** The hydrophobicity-weighted
+totals are positive: KD-weighted +4.570, Eisenberg-weighted +1.564. But these
+are computed over the largest **HYD9** patch, so they inherit its size
+advantage and are **not independent evidence** — my construction was
+confounded and I am flagging it rather than quoting it. Normalised per patch
+residue the direction reverses: comb 2.373 against B4 2.798 and crystal 2.612.
+
+**What would it take for the advantage to be real but undetectable?**
+
+- **HYD6 patch, per backbone, best-of-2.** Minimum difference detectable at
+  80% power with n=30/arm is **1.537 residues**. Observed **-0.033
+  [-1.101, +1.000]**. So an advantage **above ~1.0 HYD6 residues is excluded**;
+  anything smaller is consistent with the data. The point estimate is the
+  wrong sign, so this is not merely "underpowered to see a win".
+- **At k=6 on the HYD6 patch** (7/30 vs 7/30), power against B4's 0.233 base
+  rate is 0.108 at a true rate of 0.35, 0.316 at 0.45, 0.620 at 0.55. A
+  moderate advantage would have been missed.
+- **U3-conditional yield, 9/30 vs 9/30: difference 0.000
+  [-0.233, +0.233].** Power to detect a true 0.50 against 0.30 is **0.252**.
+
+**So the negative result is NOT evidence of equivalence, and must not be
+written as one.** It is evidence against the *claimed* effect only. The
+defensible sentences are:
+
+- The claimed 66.1% gap closure is refuted: 96% of it is alanine, and the
+  strict-set figure is 28.1% against B4's 36.8%.
+- The claimed yield advantage (20/30 vs 14/30) does not survive U3 (9/30 vs
+  9/30) and does not survive a clustered test (p = 0.170).
+- **A real advantage of up to ~1.0 HYD6 patch residues, or up to ~23 points
+  of U3-conditional yield, would be invisible at this n.** Settling that
+  needs n ~ 90/arm, not more metrics.
+
+The two legitimate threats to the null, named: U3 rejects 50-60% of every
+generated arm, so the yield comparison is made on a 40-53% subsample and is
+correspondingly noisy; and the HYD6 patch is a small-count statistic (comb
+4.27 +- 1.89) where a one-residue effect is at the edge of resolution. Both
+argue for more backbones, not for a different metric.
