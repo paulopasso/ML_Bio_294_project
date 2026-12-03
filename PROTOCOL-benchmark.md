@@ -248,9 +248,43 @@ headline metric does not count, however good it looks:**
 
 - V1 CA-CA consecutive distance: mean in [3.75, 3.85], sd <= 0.10 A
 - V2 clashes <= 0.10 per residue
-- V3 Rg/L^0.38 in [1.95, 2.45]
+- V3 Rg/L^0.38 in **[1.90, 3.00]** (WIDENED — see amendment 5)
 - V4 mean RSA in [0.20, 0.45]
 - V5 n >= 24 proteins actually measured
+
+### AMENDMENT 5 (coordinator, after Agent 5) — THREE CORRECTIONS, TWO OF THEM MINE
+
+**5a. Gate V3 was miscalibrated and is now [1.90, 3.00].** Agent 5 found my
+original window `Rg/L^0.38 <= 2.45` **rejects real AFDB structures**: 30 AFDB
+models at pLDDT >= 80 sit at **2.734**. The old gate tested "as compact as LD1
+output", not "protein-like", and would have failed an arm that legitimately
+decompacted — which is precisely the direction a diversity-recovering
+intervention moves. Calibration: generated 2.08-2.13, crystal 2.332, AFDB
+2.734, and incoherent 25-step noise 3.288. Garbage is still caught, by V1/V2
+(the 25-step case has CA-CA sd 6.29), so V3 does not need to do that job. No
+result so far is affected; the gate was simply unsafe for future arms.
+
+**5b. `P(largest patch >= 6)` is threshold-fragile and must now be reported
+with a k-sweep.** Every arm's distribution sits near 5, so a small shift in
+mean RSA flips proteins across the k=6 boundary. Agent 5 demonstrated this
+concretely: `high-noise + Rosetta` reaches **9/30 vs 0/30, Fisher p = 0.0019**,
+beats the corrected alpha, and passes every validity gate — i.e. **it passes
+our pre-registered primary test** — and it is nevertheless an **artifact**. It
+separates from unrefined high noise *only* at k=6 and is identical at k=4, 5,
+7, 8; mean largest patch moves +0.200 [-0.133, +0.600]; Rosetta inflates mean
+RSA by +0.009, and it does the same to *crystals* by more (+0.014 RSA, +102 A^2
+exposed hydrophobic SASA). **Any arm reporting P(largest >= k) MUST report
+k = 4,5,6,7,8 beside it.** An effect at a single k is an artifact until shown
+otherwise. This is the single most important methodological lesson of the round:
+passing a pre-registered gate is necessary, not sufficient.
+
+**5c. Arm B2 is DEGENERATE on the primary metric: B2 == B1 for designability.**
+Repacking cannot change designability as we measure it, because scTM/scRMSD are
+computed on **CA coordinates** and residue identity is fixed by construction.
+Measured max CA displacement: **5e-4 A** (PDB rounding) for FASPR and Rosetta,
+**0.0** for the greedy repacker. So Agent 2 must NOT spend refolds on B2 — the
+number is known in advance to equal B1's. Report it as structurally identical,
+never as an independent tie.
 
 **Agent 2's pipeline gate (blocks all designability claims):** the refolding
 pipeline must be validated on >= 10 known structures and reproduce

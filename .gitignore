@@ -23,3 +23,9 @@ NOTES-local.md
 # ProteinMPNN: vendored upstream clone, fetched by scripts/exp_fixed_backbone.py
 # (git clone --depth 1 https://github.com/dauparas/ProteinMPNN.git vendor/proteinmpnn/repo)
 vendor/proteinmpnn/
+
+# FASPR: vendored upstream download, built by scripts/a5_*.py
+vendor/faspr_dl/
+# PyRosetta wheel (1.53 GB, public download from graylab.jhu.edu)
+vendor/pyrosetta*/
+*.whl
