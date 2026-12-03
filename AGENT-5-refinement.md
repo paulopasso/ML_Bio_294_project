@@ -2600,3 +2600,173 @@ edit `.gitignore` because it is outside my namespace.
   `bank = a3_samples.npz:exploratory` in every row. The SAP and compactness
   conclusions that depend on them are flagged as underpowered where they
   appear.
+
+---
+
+## 3.25 Does the chemistry gain survive conditioning on folding? Yes.
+
+Section 3.24 exonerated the knob by showing that the design-to-refold
+*inflation* in exposed apolar area goes non-significant in both arms once only
+proteins that pass U1 and U2 are kept. That is a statement about an artifact
+vanishing. It says nothing about whether the knob's *advantage* in surface
+chemistry also vanishes under the same conditioning, and that advantage is the
+project's entire thesis. This section settles it on folded coordinates at full
+n: B0 90 structures across seeds 0-2 and 4-9, B1 100 across all ten, zero
+skipped. Script `scripts/a5_chemgain.py`.
+
+### The conditioning asymmetry, stated before any comparison
+
+| arm | refolded | usable (U1&U2) | rate |
+|---|---|---|---|
+| `B0_default` | 90 | 83 | 92.2% |
+| `highnoise_global_1.0` | 100 | 53 | 53.0% |
+
+The two arms are not filtered at the same intensity. Comparing usable to usable
+compares B1's best half against essentially all of B0, so if surviving
+selection improves surface chemistry at all, that comparison favours B1 for a
+reason having nothing to do with the knob. Everything below is reported in
+three populations for that reason, and in a fourth that matches on quality
+rather than on selection depth.
+
+### The anchored result
+
+Natural anchor 28.013 A^2/residue, log-log fit of per-residue exposed apolar
+(C+S) area on L over 269 crystals, evaluated at L=128, arm and anchor
+bootstrapped jointly. Usable-only:
+
+| arm | n | per-res apolar | deviation from natural | |
+|---|---|---|---|---|
+| `B0_default` | 83 | 23.880 | -4.127 [-5.026, -3.271] | BELOW natural |
+| `highnoise_global_1.0` | 53 | 27.319 | -0.680 [-1.611, +0.219] | indistinguishable |
+
+**Among proteins that actually fold, eta_z=1.0 produces surface apolar exposure
+indistinguishable from length-matched natural proteins, while default
+La-Proteina remains significantly below it.** The price is 39 points of yield.
+
+### B1 - B0 directly, where the anchor cancels
+
+The natural anchor enters both arms' deviations identically, so it cancels
+exactly in the difference. These intervals are free of the anchor's sampling
+error, which makes the arm-vs-arm contrast better determined than either arm's
+distance from natural.
+
+| population | nB0 | nB1 | per-protein | paired seed cluster |
+|---|---|---|---|---|
+| all refolded | 90 | 100 | +6.680 [+5.333,+8.094] SIG | +6.554 [+4.749,+8.647] SIG |
+| usable only (U1&U2) | 83 | 53 | +3.431 [+2.624,+4.221] SIG | +3.457 [+2.473,+4.481] SIG |
+| each arm's top 53% | 48 | 54 | +4.082 [+3.277,+4.863] SIG | +4.127 [+3.184,+5.140] SIG |
+
+Conditioning halves the raw gap, +6.68 to +3.43. That is section 3.24 showing
+up here as it should: roughly half the unconditioned difference was the
+foldability artifact. Half is artifact, half is real, and the real half is what
+the thesis needs.
+
+### Per seed, as standing format (amendment 59d)
+
+Usable-only, B1 minus B0 by seed: +3.237, +4.750, +5.350, (no B0 at seed 3),
++3.782, +2.838, +1.480, +3.206, +3.900, +2.383. **9/9 positive**, and 9/9
+positive in the other two populations as well (8/9 on `largest_patch_h6`).
+
+The sd of the per-seed difference is 1.179 against an effect of 3.436. Seed
+noise has been 2-3x the between-arm effect repeatedly in this project -- for the
+*inflation*. It is a third of this effect. Those are different quantities and
+the ratio does not transfer between them; I had been carrying it across without
+checking, which is its own small version of the error this amendment exists to
+prevent.
+
+### Conditioning handled a second way: matched on quality, not on depth
+
+Rank-matching equalises how hard each arm was filtered but not absolute
+quality, since B0's top half folds better than B1's. Nearest-neighbour matching
+on standardised (scTM, pLDDT), without replacement, caliper 0.5 sd, equalises
+absolute quality instead: 24 pairs balanced at scTM 0.968/0.966 and pLDDT
+83.7/83.4, paired difference **+2.899 [+1.593, +4.200] SIG**. Stable across
+calipers: +3.609 (0.1, n=6), +3.492 (0.25, n=16), +2.899 (0.5, n=24), +2.701
+(1.0, n=26), +2.747 (2.0, n=35).
+
+The gain shrinks monotonically as quality is equalised more strictly -- 6.68
+unconditioned, 4.08 rank-matched, 3.43 usable-only, 2.90 quality-matched -- so
+part of it is quality-linked, and within B0 better-folded proteins carry *less*
+exposed apolar area. It does not vanish at any point in that sequence.
+
+### It is not one metric
+
+Usable-only B1 minus B0, all SIG, per-seed signs in brackets:
+`hpatch_sc_frac` +0.071 [9/9], `wsurf_ratio` +0.202 [9/9], `wexp_per_res`
++0.037 [9/9], `largest_patch_h6` +1.250 [8/9], `sap_max` +0.374 [9/9].
+
+### It passes my own null test -- the first positive claim here that does
+
+Amendment 24 established that a randomly permuted sequence outscores a crystal
+on every exposed-hydrophobic metric, so "more" is not "better" and a metric
+that overshoots the natural value is moving toward a non-folding object. That
+rule killed the headline once; applying it only to results I dislike would make
+it not a rule. Reference is **crystal**, not AFDB -- AFDB sits between crystal
+and null on all of these, which is itself the inflation.
+
+| metric | B0 | B1 | natural | null | verdict |
+|---|---|---|---|---|---|
+| `apolar_pr` | 23.880 | 27.319 | 28.013 | - | toward natural, 83% of gap closed |
+| `hpatch_sc_frac` | 0.372 | 0.443 | 0.437 | 0.548 | lands ON natural (overshoot 5% of the natural-null gap) |
+| `wsurf_ratio` | 0.401 | 0.603 | 0.656 | 0.999 | toward natural, 79% closed |
+| `wexp_per_res` | 0.074 | 0.111 | 0.127 | 0.188 | toward natural, 70% closed |
+| `largest_patch_h6` | 3.386 | 4.642 | 5.900 | 7.217 | toward natural, 50% closed |
+| `sap_max` | 0.183 | 0.557 | 0.667 | 1.122 | toward natural, 77% closed |
+
+Nothing overshoots. **U5** (SAP_max in [0.143, 1.433]), usable-only: B1 53/53,
+B0 44/83.
+
+### Two bugs of my own, both the same shape
+
+Common support defined as the overlap of the two arms' min-max ranges collapsed
+to three proteins on a thin sample; min and max are the two least stable
+statistics available and I should not have reached for them. And the
+admissibility check *inferred* the null's direction from a value that is NaN
+for `apolar_pr`, so the comparison silently took the wrong branch and reported
+my strongest metric as inadmissible. The direction is now asserted rather than
+inferred. Both were caught by reading the output instead of the intent.
+
+### For continuity with the frozen numbers
+
+| arm | side | n | deviation from natural |
+|---|---|---|---|
+| `B0_default` | GENERATED | 90 | -4.286 [-5.187, -3.426] BELOW |
+| `B0_default` | FOLDED | 90 | -3.625 [-4.596, -2.640] BELOW |
+| `highnoise_global_1.0` | GENERATED | 100 | -0.517 [-1.413, +0.341] indistinguishable |
+| `highnoise_global_1.0` | FOLDED | 100 | +3.051 [+1.694, +4.444] ABOVE |
+
+B1's unconditioned folded value sits *above* natural; conditioned it returns to
+indistinguishable. That is the inflation and its removal, visible in one table.
+
+---
+
+## 3.26 `rep_hyd6` patch survival, re-checked on all three seeds: it holds
+
+My section 3.22 survival figures were seed 0, n=10. `a2_pred_rep_hyd6.npz` now
+holds 30. I checked this by anticipating a fifth instance of my own seed-0
+error rather than by being caught out, and did not find one.
+
+| | n=30, seeds 0-2 | seed 0 alone |
+|---|---|---|
+| fraction still exposed | 0.873 [0.840, 0.904] | 0.862 |
+| protected-pair distance correlation | 0.923 [0.858, 0.974] | 0.967 |
+| median abs delta of those distances | 0.59 A [0.41, 0.81] | 0.38 A |
+| fraction of near pairs still near | 0.906 [0.837, 0.962] | 0.944 |
+| cluster Jaccard | 0.883 [0.789, 0.960] | 0.900 |
+| pLDDT at protected positions | 80.8 [77.1, 84.0] | 84.3 |
+
+Seed-level spread is small: sd of the per-seed still-exposed means is 0.010,
+range 0.862 to 0.879.
+
+One honest qualification. Geometric fidelity does decline across the three
+seeds -- distance correlation 0.967, 0.913, 0.889 and median abs delta 0.38,
+0.58, 0.81 A -- tracking confidence at the protected positions (pLDDT 84.3,
+83.1, 75.0). Seed 0 was the most confident of the three, so the original
+figures were the optimistic end of a narrow range rather than its middle. Small,
+in the same direction as every other seed-0 result, and worth stating even
+though it changes nothing.
+
+Four of the five weakest proteins are flagged by their own pLDDT at the
+protected positions (68.8, 57.7, 57.4, 50.0 against an arm mean of 80.8). The
+fifth remains `s0_01_m0`, Jaccard 0.000 at pLDDT 82.4 -- the one failure not
+predictable from confidence, detectable only from its own distance correlation.
