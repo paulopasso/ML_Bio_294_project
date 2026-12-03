@@ -98,7 +98,13 @@ acquire() {  # usage: acquire <agent-id>; blocks until a slot is free
   while :; do
     for slot in a b; do
       if mkdir "$LOCKDIR/$slot" 2>/dev/null; then
-        echo "$1 $$ $(date +%s)" > "$LOCKDIR/$slot/owner"; echo "$slot"; return
+        # SELF-DESCRIBING, parsed by key. Positional fields caused a real
+        # near-miss: agents wrote "<id> <t>", "<id> <t> <pid>" and
+        # "<id> <pid> <t>", so a positional reader took a TIMESTAMP for a PID,
+        # found no such process, and would have broken two LIVE locks.
+        printf 'owner=%s pid=%s t=%s\n' "$1" "$$" "$(date +%s)" \
+          > "$LOCKDIR/$slot/owner"
+        echo "$slot"; return
       fi
       own="$LOCKDIR/$slot/owner"
       # ORPHAN: directory created but owner never written (crash between the
@@ -108,12 +114,18 @@ acquire() {  # usage: acquire <agent-id>; blocks until a slot is free
         sleep 2
         [ -f "$own" ] || { rm -rf "$LOCKDIR/$slot"; continue; }
       fi
-      pid=$(awk '{print $2}' "$own" 2>/dev/null)
-      t=$(awk '{print $3}' "$own" 2>/dev/null || echo 0)
+      # parse by KEY, never by position
+      pid=$(sed -n 's/.*[^a-z]pid=\([0-9]*\).*/\1/p;s/^pid=\([0-9]*\).*/\1/p' \
+            "$own" 2>/dev/null | head -1)
+      t=$(sed -n 's/.*[^a-z]t=\([0-9]*\).*/\1/p' "$own" 2>/dev/null | head -1)
       # PRIMARY test is LIVENESS, not age. A process killed by pkill, SIGKILL
       # or the OOM killer never runs its release, and waiting 60 min for a
       # corpse stalls everyone -- especially now that Agent 2 is the only
       # ESMFold executor, so one stuck slot blocks the critical path.
+      # FAIL SAFE: break on liveness ONLY when the pid was parsed cleanly.
+      # An owner file we cannot read is treated as LIVE and left to the age
+      # rule -- breaking a lock we do not understand is far worse than
+      # waiting, because it OOMs a live multi-hour run.
       if [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then
         rm -rf "$LOCKDIR/$slot"; continue
       fi
