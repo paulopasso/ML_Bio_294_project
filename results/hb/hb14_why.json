@@ -1,0 +1,22 @@
+{
+  "DLS": {
+    "phys_per_latent": 1.1609,
+    "cos_with_gradient": 0.0148,
+    "phys_rel_to_JT": 0.0044
+  },
+  "JT": {
+    "phys_per_latent": 264.524,
+    "cos_with_gradient": 1.0,
+    "phys_rel_to_JT": 1.0
+  },
+  "Jp": {
+    "phys_per_latent": 0.1044,
+    "cos_with_gradient": 0.0027,
+    "phys_rel_to_JT": 0.0004
+  },
+  "rand": {
+    "phys_per_latent": 113.2323,
+    "cos_with_gradient": -0.0344,
+    "phys_rel_to_JT": 0.4281
+  }
+}
