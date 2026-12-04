@@ -1,0 +1,109 @@
+{
+  "table": [
+    {
+      "arm": "orig",
+      "knob": NaN,
+      "kappa_med": 5.0278,
+      "gain_JT": 0.7879,
+      "gain_Jp": 0.5259,
+      "ratio": 1.4982,
+      "r2": 0.6598
+    },
+    {
+      "arm": "floor",
+      "knob": 0.02,
+      "kappa_med": 5.0278,
+      "gain_JT": 0.7879,
+      "gain_Jp": 0.5313,
+      "ratio": 1.4831,
+      "r2": 0.6598
+    },
+    {
+      "arm": "floor",
+      "knob": 0.05,
+      "kappa_med": 5.0278,
+      "gain_JT": 0.788,
+      "gain_Jp": 0.5474,
+      "ratio": 1.4395,
+      "r2": 0.6598
+    },
+    {
+      "arm": "floor",
+      "knob": 0.1,
+      "kappa_med": 5.0278,
+      "gain_JT": 0.7881,
+      "gain_Jp": 0.5767,
+      "ratio": 1.3666,
+      "r2": 0.6598
+    },
+    {
+      "arm": "floor",
+      "knob": 0.2,
+      "kappa_med": 5.0,
+      "gain_JT": 0.7887,
+      "gain_Jp": 0.6214,
+      "ratio": 1.2692,
+      "r2": 0.6591
+    },
+    {
+      "arm": "floor",
+      "knob": 0.5,
+      "kappa_med": 2.0,
+      "gain_JT": 0.8054,
+      "gain_Jp": 0.7307,
+      "ratio": 1.1022,
+      "r2": 0.6452
+    },
+    {
+      "arm": "refit",
+      "knob": 1.0,
+      "kappa_med": 5.0278,
+      "gain_JT": 0.7879,
+      "gain_Jp": 0.5259,
+      "ratio": 1.4982,
+      "r2": 0.6598
+    },
+    {
+      "arm": "refit",
+      "knob": 10.0,
+      "kappa_med": 5.0385,
+      "gain_JT": 0.7852,
+      "gain_Jp": 0.5238,
+      "ratio": 1.499,
+      "r2": 0.6597
+    },
+    {
+      "arm": "refit",
+      "knob": 100.0,
+      "kappa_med": 5.0118,
+      "gain_JT": 0.7589,
+      "gain_Jp": 0.5032,
+      "ratio": 1.5082,
+      "r2": 0.6588
+    },
+    {
+      "arm": "refit",
+      "knob": 1000.0,
+      "kappa_med": 5.6668,
+      "gain_JT": 0.5854,
+      "gain_Jp": 0.3715,
+      "ratio": 1.5756,
+      "r2": 0.6171
+    }
+  ],
+  "floor_kappa_range": [
+    2.0,
+    5.028
+  ],
+  "floor_ratio_range": [
+    1.102,
+    1.483
+  ],
+  "floor_r2_range": [
+    0.6452,
+    0.6598
+  ],
+  "orig_ratio": 1.4982,
+  "orig_r2": 0.6598,
+  "orig_kappa": 5.028
+}
