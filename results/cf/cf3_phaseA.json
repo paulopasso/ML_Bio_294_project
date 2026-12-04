@@ -1,0 +1,134 @@
+{
+  "A1_pct_change_jt30": {
+    "legacy_hb": {
+      "mean": -30.9677,
+      "lo": -37.8042,
+      "hi": -24.542
+    },
+    "hb_total": {
+      "mean": -4.7376,
+      "lo": -5.6064,
+      "hi": -3.8137
+    },
+    "hb_bb-bb": {
+      "mean": 0.3917,
+      "lo": -0.8939,
+      "hi": 1.4638
+    },
+    "hb_bb-sc": {
+      "mean": -14.2864,
+      "lo": -17.8058,
+      "hi": -10.8246
+    },
+    "hb_sc-sc": {
+      "mean": -46.4766,
+      "lo": -59.4494,
+      "hi": -33.0339
+    },
+    "hb_buried": {
+      "mean": -12.7503,
+      "lo": -16.8908,
+      "hi": -8.1245
+    },
+    "hb_exposed": {
+      "mean": 0.0747,
+      "lo": -2.7732,
+      "hi": 2.5456
+    },
+    "hb_targeted": {
+      "mean": -11.2232,
+      "lo": -14.2818,
+      "hi": -8.1977
+    },
+    "hb_untargeted": {
+      "mean": 0.2512,
+      "lo": -1.6893,
+      "hi": 1.7773
+    }
+  },
+  "A_H1_verdict": "A-H1 SUPPORTED",
+  "A1_localisation": {
+    "hb_buried": {
+      "mean": -12.7503,
+      "lo": -16.8908,
+      "hi": -8.1245
+    },
+    "hb_exposed": {
+      "mean": 0.0747,
+      "lo": -2.7732,
+      "hi": 2.5456
+    },
+    "hb_targeted": {
+      "mean": -11.2232,
+      "lo": -14.2818,
+      "hi": -8.1977
+    },
+    "hb_untargeted": {
+      "mean": 0.2512,
+      "lo": -1.6893,
+      "hi": 1.7773
+    }
+  },
+  "A1_n_targeted": 29.62,
+  "A1_lost_pct": {
+    "mean": 9.0363,
+    "lo": 7.3176,
+    "hi": 10.9781
+  },
+  "A1_formed_pct": {
+    "mean": 4.308,
+    "lo": 2.9183,
+    "hi": 5.8211
+  },
+  "A1_geometry": {
+    "p0_dist": 2.968,
+    "jt30_dist": 3.0,
+    "p0_angle": 152.96,
+    "jt30_angle": 152.57
+  },
+  "A2": {
+    "clash": {
+      "mean": -0.0301,
+      "lo": -0.0449,
+      "hi": -0.0166
+    },
+    "cn_bad": {
+      "mean": 0.0167,
+      "lo": 0.0098,
+      "hi": 0.0246
+    },
+    "unsat": {
+      "mean": 0.0057,
+      "lo": -0.0059,
+      "hi": 0.0176
+    },
+    "salt": {
+      "mean": -0.0155,
+      "lo": -0.0254,
+      "hi": -0.0039
+    }
+  },
+  "A_H2_verdict": "NOT SUPPORTED",
+  "A3_rmsd": {
+    "ca": 0.0,
+    "nco": 0.1183,
+    "sc": 0.8701
+  },
+  "A3_hybrid": {
+    "hb_total": {
+      "jt30": -0.043,
+      "hybrid": -0.0479,
+      "backbone_share_pct": -11.4
+    },
+    "hb_bb-bb": {
+      "jt30": 0.0029,
+      "hybrid": 0.0,
+      "backbone_share_pct": 100.0
+    },
+    "surf_ratio": {
+      "jt30": 0.0621,
+      "hybrid": 0.0523,
+      "backbone_share_pct": 15.7
+    }
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "units": {
+    "ca_nm": 0.3828,
+    "out_ang": 3.8285,
+    "ok": true
+  },
+  "autograd_vs_fd": {
+    "0.001": {
+      "rel_err": 0.1411,
+      "cos": 0.990002
+    },
+    "0.01": {
+      "rel_err": 0.13845,
+      "cos": 0.990374
+    },
+    "0.1": {
+      "rel_err": 0.14716,
+      "cos": 0.989177
+    }
+  },
+  "lambda_conventions": {
+    "lambda^2 (as implemented)": 0.00489,
+    "lambda (no square)": 0.05351,
+    "per-residue lambda=sigma_max": 0.06292,
+    "per-residue lambda=10 sigma_max": 0.07942,
+    "GLOBAL lambda = 1e3 (const)": 0.99997,
+    "GLOBAL lambda = 1e6 (const)": 1.0
+  },
+  "block_diag_err": 0.03404,
+  "predicted_vs_observed": {
+    "JT": {
+      "predicted": 0.72838,
+      "observed": 0.73535,
+      "ratio": 1.0096
+    },
+    "DLS": {
+      "predicted": 0.00356,
+      "observed": 0.00733,
+      "ratio": 2.0577
+    }
+  },
+  "singular_energy": {
+    "JT": [
+      0.5244,
+      0.3409,
+      0.0845,
+      0.0248,
+      0.0081,
+      0.0057,
+      0.0047,
+      0.007
+    ],
+    "DLS": [
+      0.0271,
+      0.0551,
+      0.0695,
+      0.2161,
+      0.2557,
+      0.1488,
+      0.1047,
+      0.1231
+    ],
+    "Jp": [
+      0.0001,
+      0.0002,
+      0.0005,
+      0.0026,
+      0.0136,
+      0.0608,
+      0.2507,
+      0.6714
+    ]
+  },
+  "A_H4_verdict": "A-H4 SUPPORTED: the DLS failure is correctly understood. No units, convention, Jacobian or dispatch error found."
+}
