@@ -29,3 +29,11 @@ vendor/faspr_dl/
 # PyRosetta wheel (1.53 GB, public download from graylab.jhu.edu)
 vendor/pyrosetta*/
 *.whl
+
+# research/hilbert-bundle-latent-geometry worktree: symlinks to the main
+# checkout's large read-only assets, never committed from here
+/checkpoints
+/vendor/la-proteina
+/vendor/proteinmpnn
+/vendor/faspr_dl
+/.venv
