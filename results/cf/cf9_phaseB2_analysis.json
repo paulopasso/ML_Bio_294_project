@@ -1,0 +1,423 @@
+{
+  "guards": {
+    "c0_clash_violations": 0,
+    "c0_hb_violations": 0
+  },
+  "headline": [
+    {
+      "arm": "P0",
+      "surf_ratio": 0.4963,
+      "gain": 0.0,
+      "over_nat": -0.1527,
+      "hb_pct": 0.0,
+      "clash": 0.0342,
+      "cn_bad": 0.0,
+      "unsat": 0.0967,
+      "rmsd_sc": 0.0,
+      "rmsd_bb": 0.0,
+      "exp_hyd": 1470.9541,
+      "patch": 4.625
+    },
+    {
+      "arm": "P1",
+      "surf_ratio": 0.5583,
+      "gain": 0.0621,
+      "over_nat": -0.0907,
+      "hb_pct": -4.7452,
+      "clash": 0.0039,
+      "cn_bad": 0.0167,
+      "unsat": 0.1025,
+      "rmsd_sc": 0.8701,
+      "rmsd_bb": 0.1024,
+      "exp_hyd": 1676.3799,
+      "patch": 5.375
+    },
+    {
+      "arm": "P2",
+      "surf_ratio": 0.4946,
+      "gain": -0.0016,
+      "over_nat": -0.1544,
+      "hb_pct": -1.1649,
+      "clash": 0.0029,
+      "cn_bad": 0.0,
+      "unsat": 0.0957,
+      "rmsd_sc": 0.5174,
+      "rmsd_bb": 0.0,
+      "exp_hyd": 1483.2984,
+      "patch": 4.75
+    },
+    {
+      "arm": "R",
+      "surf_ratio": 0.5325,
+      "gain": 0.0362,
+      "over_nat": -0.1165,
+      "hb_pct": 0.3227,
+      "clash": 0.0303,
+      "cn_bad": 0.0,
+      "unsat": 0.0908,
+      "rmsd_sc": 0.9162,
+      "rmsd_bb": 0.0,
+      "exp_hyd": 1470.6419,
+      "patch": 4.875
+    },
+    {
+      "arm": "T",
+      "surf_ratio": 0.6913,
+      "gain": 0.195,
+      "over_nat": 0.0423,
+      "hb_pct": 0.5307,
+      "clash": 0.0342,
+      "cn_bad": 0.0,
+      "unsat": 0.0957,
+      "rmsd_sc": 0.414,
+      "rmsd_bb": 0.0,
+      "exp_hyd": 1498.7015,
+      "patch": 4.625
+    },
+    {
+      "arm": "C0",
+      "surf_ratio": 1.1841,
+      "gain": 0.6879,
+      "over_nat": 0.5351,
+      "hb_pct": 1.403,
+      "clash": 0.0332,
+      "cn_bad": 0.0,
+      "unsat": 0.0811,
+      "rmsd_sc": 1.7924,
+      "rmsd_bb": 0.0,
+      "exp_hyd": 1659.0199,
+      "patch": 5.0
+    },
+    {
+      "arm": "C1",
+      "surf_ratio": 1.1841,
+      "gain": 0.6879,
+      "over_nat": 0.5351,
+      "hb_pct": -0.0329,
+      "clash": 0.04,
+      "cn_bad": 0.0,
+      "unsat": 0.0986,
+      "rmsd_sc": 1.7443,
+      "rmsd_bb": 0.0,
+      "exp_hyd": 1650.2827,
+      "patch": 4.75
+    },
+    {
+      "arm": "C2",
+      "surf_ratio": 1.1642,
+      "gain": 0.6679,
+      "over_nat": 0.5152,
+      "hb_pct": -2.7491,
+      "clash": 0.0566,
+      "cn_bad": 0.0,
+      "unsat": 0.1006,
+      "rmsd_sc": 2.0083,
+      "rmsd_bb": 0.0,
+      "exp_hyd": 1675.0053,
+      "patch": 5.375
+    },
+    {
+      "arm": "C3",
+      "surf_ratio": 1.3161,
+      "gain": 0.8198,
+      "over_nat": 0.6671,
+      "hb_pct": 0.9814,
+      "clash": 0.833,
+      "cn_bad": 0.0,
+      "unsat": 0.0742,
+      "rmsd_sc": 2.4463,
+      "rmsd_bb": 0.0,
+      "exp_hyd": 1675.0447,
+      "patch": 5.125
+    }
+  ],
+  "B_H2": {
+    "delta": -0.0016,
+    "lo": -0.0145,
+    "hi": 0.0144,
+    "p": 0.7565
+  },
+  "B_H2_verdict": "NOT delivered: the CI lower bound (-0.0145) does not clear the +0.045 minimum effect",
+  "B_H1": {
+    "T_vs_P0_gain": {
+      "delta": 0.1945,
+      "lo": 0.0853,
+      "hi": 0.326,
+      "p": 0.0,
+      "p_holm": 0.0
+    },
+    "T_vs_P1_gain": {
+      "delta": 0.133,
+      "lo": 0.071,
+      "hi": 0.1948,
+      "p": 0.0005,
+      "p_holm": 0.0005
+    },
+    "T_vs_P1_hb": {
+      "delta": 5.2699,
+      "lo": 4.0763,
+      "hi": 6.4054,
+      "p": 0.0,
+      "p_holm": 0.0
+    },
+    "T_vs_P1_clash": {
+      "delta": 0.0303,
+      "lo": 0.0176,
+      "hi": 0.0449,
+      "p": 0.0,
+      "p_holm": 0.0
+    },
+    "T_vs_P1_cnbad": {
+      "delta": -0.0168,
+      "lo": -0.0246,
+      "hi": -0.0089,
+      "p": 0.0,
+      "p_holm": 0.0
+    }
+  },
+  "pareto": [
+    {
+      "arm": "P1",
+      "gain": 0.0621,
+      "hb_pct": -4.75,
+      "dclash": -0.0303,
+      "over_natural": -0.0907
+    },
+    {
+      "arm": "P2",
+      "gain": -0.0016,
+      "hb_pct": -1.16,
+      "dclash": -0.0312,
+      "over_natural": -0.1544
+    },
+    {
+      "arm": "R",
+      "gain": 0.0362,
+      "hb_pct": 0.32,
+      "dclash": -0.0039,
+      "over_natural": -0.1165
+    },
+    {
+      "arm": "T",
+      "gain": 0.195,
+      "hb_pct": 0.53,
+      "dclash": 0.0,
+      "over_natural": 0.0423
+    },
+    {
+      "arm": "C0",
+      "gain": 0.6879,
+      "hb_pct": 1.4,
+      "dclash": -0.001,
+      "over_natural": 0.5351
+    },
+    {
+      "arm": "C1",
+      "gain": 0.6879,
+      "hb_pct": -0.03,
+      "dclash": 0.0059,
+      "over_natural": 0.5351
+    },
+    {
+      "arm": "C2",
+      "gain": 0.6679,
+      "hb_pct": -2.75,
+      "dclash": 0.0225,
+      "over_natural": 0.5152
+    },
+    {
+      "arm": "C3",
+      "gain": 0.8198,
+      "hb_pct": 0.98,
+      "dclash": 0.7988,
+      "over_natural": 0.6671
+    }
+  ],
+  "dominating_jt": [
+    "P1",
+    "T",
+    "C0",
+    "C1",
+    "C2",
+    "C3"
+  ],
+  "adequacy": {
+    "T": {
+      "surf_ratio": 0.6913,
+      "x_natural": 1.065,
+      "n_clean": 8,
+      "exp_hyd": 1498.7
+    },
+    "C0": {
+      "surf_ratio": 1.1841,
+      "x_natural": 1.825,
+      "n_clean": 8,
+      "exp_hyd": 1659.0
+    },
+    "C1": {
+      "surf_ratio": 1.1841,
+      "x_natural": 1.825,
+      "n_clean": 1,
+      "exp_hyd": 1650.3
+    },
+    "C2": {
+      "surf_ratio": 1.1642,
+      "x_natural": 1.794,
+      "n_clean": 0,
+      "exp_hyd": 1675.0
+    },
+    "C3": {
+      "surf_ratio": 1.3161,
+      "x_natural": 2.028,
+      "n_clean": 0,
+      "exp_hyd": 1675.0
+    }
+  },
+  "objective_gameable": true,
+  "activity": {
+    "P2": {
+      "rmsd_sc": 0.5174,
+      "rel": 0.595
+    },
+    "R": {
+      "rmsd_sc": 0.9162,
+      "rel": 1.053
+    },
+    "T": {
+      "rmsd_sc": 0.414,
+      "rel": 0.476
+    },
+    "C0": {
+      "rmsd_sc": 1.7924,
+      "rel": 2.06
+    },
+    "C3": {
+      "rmsd_sc": 2.4463,
+      "rel": 2.811
+    }
+  },
+  "per_protein": {
+    "T": {
+      "0": 0.1197,
+      "1": 0.1394,
+      "2": 0.5863,
+      "3": 0.1272,
+      "4": 0.0,
+      "5": 0.3028,
+      "6": 0.2603,
+      "7": 0.0241
+    },
+    "C0": {
+      "0": 0.419,
+      "1": 0.8764,
+      "2": 1.0213,
+      "3": 0.8266,
+      "4": 0.4348,
+      "5": 0.5887,
+      "6": 0.6037,
+      "7": 0.7324
+    }
+  },
+  "quality": {
+    "P0": {
+      "clash": 0.0342,
+      "cn_bad": 0.0,
+      "unsat": 0.0967,
+      "salt": 0.0957,
+      "hb_total": 0.9111,
+      "hb_bb-bb": 0.7324,
+      "hb_sc-sc": 0.0654,
+      "exp_hyd_sasa": 1470.9541,
+      "largest_patch": 4.625
+    },
+    "P1": {
+      "clash": 0.0039,
+      "cn_bad": 0.0167,
+      "unsat": 0.1025,
+      "salt": 0.0801,
+      "hb_total": 0.8682,
+      "hb_bb-bb": 0.7354,
+      "hb_sc-sc": 0.0352,
+      "exp_hyd_sasa": 1676.3799,
+      "largest_patch": 5.375
+    },
+    "P2": {
+      "clash": 0.0029,
+      "cn_bad": 0.0,
+      "unsat": 0.0957,
+      "salt": 0.084,
+      "hb_total": 0.9004,
+      "hb_bb-bb": 0.7324,
+      "hb_sc-sc": 0.0508,
+      "exp_hyd_sasa": 1483.2984,
+      "largest_patch": 4.75
+    },
+    "R": {
+      "clash": 0.0303,
+      "cn_bad": 0.0,
+      "unsat": 0.0908,
+      "salt": 0.0938,
+      "hb_total": 0.9141,
+      "hb_bb-bb": 0.7324,
+      "hb_sc-sc": 0.0674,
+      "exp_hyd_sasa": 1470.6419,
+      "largest_patch": 4.875
+    },
+    "T": {
+      "clash": 0.0342,
+      "cn_bad": 0.0,
+      "unsat": 0.0962,
+      "salt": 0.0898,
+      "hb_total": 0.918,
+      "hb_bb-bb": 0.7324,
+      "hb_sc-sc": 0.0767,
+      "exp_hyd_sasa": 1541.799,
+      "largest_patch": 4.6875
+    },
+    "C0": {
+      "clash": 0.0332,
+      "cn_bad": 0.0,
+      "unsat": 0.0879,
+      "salt": 0.0889,
+      "hb_total": 0.9199,
+      "hb_bb-bb": 0.7324,
+      "hb_sc-sc": 0.0752,
+      "exp_hyd_sasa": 1615.1045,
+      "largest_patch": 4.9375
+    },
+    "C1": {
+      "clash": 0.0405,
+      "cn_bad": 0.0,
+      "unsat": 0.0967,
+      "salt": 0.0879,
+      "hb_total": 0.9072,
+      "hb_bb-bb": 0.7324,
+      "hb_sc-sc": 0.0693,
+      "exp_hyd_sasa": 1610.9806,
+      "largest_patch": 4.9375
+    },
+    "C2": {
+      "clash": 0.0557,
+      "cn_bad": 0.0,
+      "unsat": 0.0967,
+      "salt": 0.085,
+      "hb_total": 0.8975,
+      "hb_bb-bb": 0.7324,
+      "hb_sc-sc": 0.064,
+      "exp_hyd_sasa": 1616.8023,
+      "largest_patch": 5.1875
+    },
+    "C3": {
+      "clash": 0.7031,
+      "cn_bad": 0.0,
+      "unsat": 0.085,
+      "salt": 0.085,
+      "hb_total": 0.917,
+      "hb_bb-bb": 0.7324,
+      "hb_sc-sc": 0.0654,
+      "exp_hyd_sasa": 1662.1606,
+      "largest_patch": 5.5625
+    }
+  },
+  "B_H1_verdict": "B-H1 SUPPORTED: natural-level chemistry is reachable in physical space under strict validity"
+}

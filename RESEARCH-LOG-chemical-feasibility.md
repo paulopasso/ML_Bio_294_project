@@ -208,3 +208,40 @@ three latent dimensions of real encoded structures are a third narrower than
 what the flow model emits. Not yet a conditional comparison, so not yet
 evidence of a wrong learned distribution (§6 of the brief warns against
 exactly that inference); recorded as a lead for Phase D3.
+
+---
+
+## Correction to my own "gameable" reading of Phase B
+
+I first reported that `surf_ratio` can be driven to 1.8× natural "at no cost to
+any validity metric" and called the metric gameable. That is true as stated but
+**incomplete, and the incompleteness matters**. Checking the second chemistry
+metric against natural values changes the interpretation:
+
+| arm | surf_ratio | × natural | exposed hyd. SASA | × natural |
+|---|---:|---:|---:|---:|
+| `P0` unmodified | 0.496 | 0.72 | 1471 | 0.88 |
+| `P2` repacking | 0.495 | 0.72 | 1483 | 0.89 |
+| `P1` **Jᵀ latent** | 0.558 | 0.81 | 1676 | **1.01** |
+| `T` natural-target | 0.691 | **1.00** | 1499 | 0.90 |
+| `C0` strict-validity max | 1.184 | 1.72 | 1659 | **1.00** |
+| `C3` unconstrained | 1.316 | 1.91 | 1675 | 1.01 |
+
+The `C0` structures that sit at 1.72× natural on `surf_ratio` have **essentially
+exactly natural absolute exposed hydrophobic SASA** (0.997×). They are not
+absurd on that axis at all. And the two metrics **rank the arms oppositely**:
+by exposed hydrophobic SASA, `Jᵀ` is already *at* natural (1.007) and `T` is
+10% below it; by `surf_ratio`, `T` is at natural and `Jᵀ` is 19% below.
+Spearman rank correlation across arms is only **0.617**.
+
+So the defensible finding is not "the metric is gameable" but something more
+useful: **the project's two surface-chemistry metrics are not measuring the
+same thing and disagree about which method is best.** `surf_ratio` is a
+composition-normalised ratio over a narrow, highly exposed shell (RSA > 0.5);
+exposed hydrophobic SASA integrates over all residues. Any claim of the form
+"we closed the surface-chemistry gap" is metric-dependent, and the choice of
+`surf_ratio` as *the* target was never a safe one.
+
+This is still Outcome E evidence — the objective is an inadequate proxy — but
+for a sharper reason than metric gaming, and it is recorded as a correction to
+what I said an hour earlier rather than as a fresh discovery.

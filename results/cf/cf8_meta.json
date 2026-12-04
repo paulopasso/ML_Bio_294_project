@@ -1,8 +1,8 @@
 {
-  "n_proteins": 1,
-  "evals": 12790,
-  "rejected": 60,
-  "seconds": 514.0,
+  "n_proteins": 8,
+  "evals": 96860,
+  "rejected": 488,
+  "seconds": 3766.2,
   "levels": {
     "C0": [
       0.0,
