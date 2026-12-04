@@ -1,0 +1,23 @@
+{
+  "c1_audit": {
+    "encoder_deterministic": true,
+    "ca_alignment_max_diff": 1.192e-07,
+    "z0_sd": 0.9707,
+    "ez_sd": 0.8593,
+    "sd_ratio": 0.8852
+  },
+  "noise_floor": {
+    "cycle_surf_shift": 0.0197,
+    "jt_gain": 0.0621,
+    "ratio": 0.318,
+    "cycle_rmsd_sc": 0.0661,
+    "cycle_rmsd_bb": 0.0417,
+    "cycle_ident_changed": 0.0,
+    "cycle_hb_pct": -0.44
+  },
+  "jt_retention": {
+    "numerator": 0.0409,
+    "denominator": 0.0621,
+    "R_F": 0.66
+  }
+}

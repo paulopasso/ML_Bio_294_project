@@ -407,3 +407,79 @@ conflict, with near-zero `‖g_H‖` handled by skipping the projection.
   conclusion is drawn from them.
 - No iterative constrained optimizer will be built unless these diagnostics
   show meaningful local feasibility.
+
+---
+
+# Amendment 2 — Phase B re-run after an invalid first attempt
+
+## A2.0 What went wrong
+
+The first Phase B run (`cf5_phaseB.py`, `results/cf/cf5_phaseB.parquet`) is
+**invalid and is retained only as a documented failure**. Its validity penalty
+evaluated `clash_score` on a **strided subset of residues (every 4th)**, which
+I had labelled "a cheap proxy". That left **74%** of the structure unpenalised,
+and the greedy rotamer search exploited it:
+
+| | P0 | P3 | P5 (unconstrained) | natural |
+|---|---:|---:|---:|---:|
+| surf_ratio | 0.496 | 1.33 | **1.41** (max 1.70) | 0.59–0.69 |
+| clash (reported metric) | 0.034 | 0.52 | **0.70** (max 2.02) | 0.002 |
+
+A surf_ratio of 1.4 against a natural 0.6, bought with a 20× clash increase,
+is metric gaming, not feasibility. The `P4` "sterically screened random" arm
+used the same strided screen and is invalid for the same reason (clash 0.19).
+
+**The generalisable lesson, recorded because it nearly produced a false
+positive:** a search objective must be evaluated on exactly the quantity the
+report will show, over the whole structure. A subsampled penalty is an
+invitation, and a greedy search will accept it.
+
+`cf_clash.py` now computes clash and near-contact counts over every atom pair,
+**validated to match `a4_projection.geom` exactly** (0.015625 vs 0.015625;
+0.937500 vs 0.937500), at 21.7 ms.
+
+## A2.1 Corrected design, frozen before the re-run
+
+Validity becomes a **hard rejection constraint**, not a soft penalty, so no
+weight can be traded against structural validity:
+
+a move is admissible iff `clash ≤ clash_cap` **and** `hb_total ≥ hb_floor`,
+both evaluated on the whole structure.
+
+| level | clash_cap | hb_floor | meaning |
+|---|---|---|---|
+| `C0` | `clash₀` | `hb₀` | no worse than the start on either |
+| `C1` | `clash₀ + 0.01` | `0.98·hb₀` | marginal slack |
+| `C2` | `clash₀ + 0.03` | `0.95·hb₀` | moderate slack |
+| `C3` | ∞ | 0 | unconstrained diagnostic upper bound |
+
+`C3` is **not** a candidate method. It exists to bound what rotamer choice can
+reach when validity is ignored, and its first run already showed that bound is
+reached by wrecking the structure.
+
+## A2.2 A second objective arm, from the brief's own warning
+
+The brief says: *"Do not treat increased hydrophobic exposure as inherently
+beneficial."* The first run demonstrated why — `surf_ratio` is **unbounded
+above** and maximising it walks past natural values to 1.4. Agent 4's
+intervention never revealed this because it was too small to reach the regime.
+
+So a second arm, `T`, maximises `min(surf_ratio, 0.649)` — the AFDB natural
+value — i.e. it treats natural chemistry as a **target to match, not a
+quantity to maximise**. Both arms are reported. This is a deviation from
+"optimise the same objective as Agent 4" and is declared as such: the
+unmodified objective is still run (`C0`–`C3`), and `T` is reported beside it.
+
+**Pre-declared interpretation.** If the constrained arms cannot reach `Jᵀ`'s
++0.062 while the unconstrained arm overshoots natural by wrecking validity,
+the honest reading is **Outcome E — the objective is an inadequate proxy** —
+and not "physical space cannot do it".
+
+## A2.3 Analysis bugs found in `cf6`, fixed before re-reading
+
+1. **`B-H2` verdict logic was inverted.** It declared repacking "DELIVERED" the
+   objective from a gain of **+0.0277 with CI [−0.0343, +0.1121], p = 0.518** —
+   an estimate indistinguishable from zero. The test now requires the CI lower
+   bound to exceed the minimum effect, not the upper bound to fall below it.
+2. **Index misalignment** produced `NaN` gains for three of the five weights
+   (`sel` was re-indexed by `idxmax` while `base_sr` was not).

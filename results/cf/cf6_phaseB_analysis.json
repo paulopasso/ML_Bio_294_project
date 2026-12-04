@@ -1,0 +1,298 @@
+{
+  "headline": [
+    {
+      "arm": "P0",
+      "surf_ratio": 0.4963,
+      "gain": 0.0,
+      "hb_pct": 0.0,
+      "hb_bb": 0.7324,
+      "hb_scsc": 0.0654,
+      "legacy_pct": -56.4071,
+      "clash": 0.0342,
+      "cn_bad": 0.0,
+      "unsat": 0.0967,
+      "rmsd_sc": 0.0,
+      "rmsd_bb": 0.0,
+      "exp_hyd": 1470.9541
+    },
+    {
+      "arm": "P1",
+      "surf_ratio": 0.5583,
+      "gain": 0.0621,
+      "hb_pct": -4.7452,
+      "hb_bb": 0.7354,
+      "hb_scsc": 0.0352,
+      "legacy_pct": -69.507,
+      "clash": 0.0039,
+      "cn_bad": 0.0167,
+      "unsat": 0.1025,
+      "rmsd_sc": 0.8701,
+      "rmsd_bb": 0.1024,
+      "exp_hyd": 1676.3799
+    },
+    {
+      "arm": "P2",
+      "surf_ratio": 0.5238,
+      "gain": 0.0276,
+      "hb_pct": -9.1583,
+      "hb_bb": 0.7324,
+      "hb_scsc": 0.0361,
+      "legacy_pct": -72.0733,
+      "clash": 0.002,
+      "cn_bad": 0.0,
+      "unsat": 0.126,
+      "rmsd_sc": 1.0977,
+      "rmsd_bb": 0.0,
+      "exp_hyd": 1541.131
+    },
+    {
+      "arm": "P4",
+      "surf_ratio": 0.5337,
+      "gain": 0.0374,
+      "hb_pct": 0.4402,
+      "hb_bb": 0.7324,
+      "hb_scsc": 0.0605,
+      "legacy_pct": -53.541,
+      "clash": 0.1924,
+      "cn_bad": 0.0,
+      "unsat": 0.0928,
+      "rmsd_sc": 0.8086,
+      "rmsd_bb": 0.0,
+      "exp_hyd": 1506.4246
+    },
+    {
+      "arm": "P3(w=0.25)",
+      "surf_ratio": 1.3399,
+      "gain": 0.4804,
+      "hb_pct": 3.6364,
+      "hb_bb": 0.7324,
+      "hb_scsc": 0.0674,
+      "legacy_pct": -57.2727,
+      "clash": 0.5566,
+      "cn_bad": 0.0,
+      "unsat": 0.0957,
+      "rmsd_sc": 2.2422,
+      "rmsd_bb": 0.0,
+      "exp_hyd": 1665.8302
+    },
+    {
+      "arm": "P3(w=0.5)",
+      "surf_ratio": 1.3399,
+      "gain": NaN,
+      "hb_pct": NaN,
+      "hb_bb": 0.7324,
+      "hb_scsc": 0.0674,
+      "legacy_pct": NaN,
+      "clash": 0.5469,
+      "cn_bad": 0.0,
+      "unsat": 0.0918,
+      "rmsd_sc": 2.2379,
+      "rmsd_bb": 0.0,
+      "exp_hyd": 1665.9698
+    },
+    {
+      "arm": "P3(w=1)",
+      "surf_ratio": 1.3328,
+      "gain": NaN,
+      "hb_pct": NaN,
+      "hb_bb": 0.7324,
+      "hb_scsc": 0.0693,
+      "legacy_pct": NaN,
+      "clash": 0.5479,
+      "cn_bad": 0.0,
+      "unsat": 0.0947,
+      "rmsd_sc": 2.2367,
+      "rmsd_bb": 0.0,
+      "exp_hyd": 1662.3431
+    },
+    {
+      "arm": "P3(w=2)",
+      "surf_ratio": 1.2644,
+      "gain": NaN,
+      "hb_pct": NaN,
+      "hb_bb": 0.7324,
+      "hb_scsc": 0.0693,
+      "legacy_pct": NaN,
+      "clash": 0.6592,
+      "cn_bad": 0.0,
+      "unsat": 0.0859,
+      "rmsd_sc": 2.468,
+      "rmsd_bb": 0.0,
+      "exp_hyd": 1720.6942
+    },
+    {
+      "arm": "P5(w=0)",
+      "surf_ratio": 1.4116,
+      "gain": 0.3433,
+      "hb_pct": -5.0,
+      "hb_bb": 0.7324,
+      "hb_scsc": 0.0625,
+      "legacy_pct": -55.8333,
+      "clash": 0.9941,
+      "cn_bad": 0.0,
+      "unsat": 0.0693,
+      "rmsd_sc": 2.688,
+      "rmsd_bb": 0.0,
+      "exp_hyd": 1739.9662
+    }
+  ],
+  "B_H2": {
+    "delta": 0.0277,
+    "lo": -0.0343,
+    "hi": 0.1121,
+    "p": 0.518
+  },
+  "B_H2_verdict": "DELIVERED by plain repacking -- the latent programme was solving an already-solved problem",
+  "B_H1": {
+    "gain_vs_P0": {
+      "delta": 0.916,
+      "lo": 0.7332,
+      "hi": 1.129,
+      "p": 0.0,
+      "p_holm": 0.0
+    },
+    "gain_vs_P1": {
+      "delta": 0.8524,
+      "lo": 0.7173,
+      "hi": 0.9795,
+      "p": 0.0,
+      "p_holm": 0.0
+    },
+    "hb_vs_P1": {
+      "delta": 3.7413,
+      "lo": 1.8044,
+      "hi": 5.8854,
+      "p": 0.0005,
+      "p_holm": 0.0005
+    }
+  },
+  "pareto": [
+    {
+      "arm": "P3(w=2)",
+      "gain": 0.7681,
+      "hbond_pct": 1.61
+    },
+    {
+      "arm": "P3(w=1)",
+      "gain": 0.8365,
+      "hbond_pct": 0.98
+    },
+    {
+      "arm": "P3(w=0.25)",
+      "gain": 0.8436,
+      "hbond_pct": 0.98
+    },
+    {
+      "arm": "P3(w=0.5)",
+      "gain": 0.8436,
+      "hbond_pct": 0.98
+    },
+    {
+      "arm": "P5(w=0)",
+      "gain": 0.9153,
+      "hbond_pct": -1.01
+    }
+  ],
+  "matched_gain": {
+    "arm": "P3(w=2)",
+    "gain": 0.7681,
+    "hbond_pct": 1.61,
+    "jt_hbond_pct": -4.75,
+    "halved": true
+  },
+  "activity": {
+    "P2": {
+      "rmsd_sc": 1.0977,
+      "rel": 1.262,
+      "inactive": false
+    },
+    "P3": {
+      "rmsd_sc": 2.1035,
+      "rel": 2.417,
+      "inactive": false
+    },
+    "P4": {
+      "rmsd_sc": 0.8086,
+      "rel": 0.929,
+      "inactive": false
+    },
+    "P5": {
+      "rmsd_sc": 2.2297,
+      "rel": 2.562,
+      "inactive": false
+    }
+  },
+  "quality": {
+    "P0": {
+      "clash": 0.0342,
+      "cn_bad": 0.0,
+      "unsat": 0.0967,
+      "salt": 0.0957,
+      "exp_hyd_sasa": 1470.9541,
+      "largest_patch": 4.625,
+      "hb_bb-bb": 0.7324,
+      "hb_sc-sc": 0.0654
+    },
+    "P1": {
+      "clash": 0.0039,
+      "cn_bad": 0.0167,
+      "unsat": 0.1025,
+      "salt": 0.0801,
+      "exp_hyd_sasa": 1676.3799,
+      "largest_patch": 5.375,
+      "hb_bb-bb": 0.7354,
+      "hb_sc-sc": 0.0352
+    },
+    "P2": {
+      "clash": 0.002,
+      "cn_bad": 0.0,
+      "unsat": 0.126,
+      "salt": 0.0566,
+      "exp_hyd_sasa": 1541.131,
+      "largest_patch": 5.25,
+      "hb_bb-bb": 0.7324,
+      "hb_sc-sc": 0.0361
+    },
+    "P3": {
+      "clash": 0.5238,
+      "cn_bad": 0.0,
+      "unsat": 0.0896,
+      "salt": 0.0767,
+      "exp_hyd_sasa": 1695.7614,
+      "largest_patch": 5.3594,
+      "hb_bb-bb": 0.7324,
+      "hb_sc-sc": 0.0709
+    },
+    "P4": {
+      "clash": 0.1924,
+      "cn_bad": 0.0,
+      "unsat": 0.0928,
+      "salt": 0.0938,
+      "exp_hyd_sasa": 1506.4246,
+      "largest_patch": 4.5,
+      "hb_bb-bb": 0.7324,
+      "hb_sc-sc": 0.0605
+    },
+    "P5": {
+      "clash": 0.7046,
+      "cn_bad": 0.0,
+      "unsat": 0.0762,
+      "salt": 0.0801,
+      "exp_hyd_sasa": 1682.0742,
+      "largest_patch": 5.4375,
+      "hb_bb-bb": 0.7324,
+      "hb_sc-sc": 0.0635
+    }
+  },
+  "per_protein": {
+    "0": 0.5056,
+    "1": 1.0557,
+    "2": 1.5319,
+    "3": 0.8634,
+    "4": 0.6043,
+    "5": 0.903,
+    "6": 0.922,
+    "7": 0.9366
+  },
+  "B_H1_verdict": "B-H1 SUPPORTED"
+}

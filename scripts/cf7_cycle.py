@@ -185,14 +185,25 @@ def main():
         if (aa >= 20).any():
             continue
         Xn, Mn = np.nan_to_num(st["coords"]), st["mask"]
+        # Require COMPLETE side chains. Missing crystal atoms are parked at the
+        # origin by nan_to_num, which puts coincident atoms into the SASA/DSSP
+        # code, and it also makes the natural arm's atom set differ from the
+        # decoder's. 26 of 34 crystals in this length range qualify.
+        ideal = rc.restype_atom37_mask[np.clip(aa, 0, 19)].astype(bool)
+        if int((ideal & ~Mn).sum()) > 0:
+            continue
         can = (Xn[:, iCA] - Xn[:, iCA].mean(0)) / 10.0
+        # The decoder emits a CA-centred frame, so RMSD must be taken against
+        # the CENTRED crystal. Comparing to the raw crystal frame measures the
+        # translation, not the reconstruction error.
+        Xc = Xn - Xn[:, iCA].mean(0)
         zn = ae.encode(Xn, Mn, aa, st["resseq"])["mean"]
         dn = ae.decode(zn, can)
         rows.append(dict(arm="nat", prot=1000 + used,
-                         **met(Xn, aa, Xn, f"cy_nat_{used}", mask=Mn)))
+                         **met(Xc, aa, Xc, f"cy_nat_{used}", mask=Mn)))
         rows.append(dict(arm="nat_cycle", prot=1000 + used,
                          ident_changed=int((dn["aatype"] != aa).sum()),
-                         **met(dn["coords_ang"], dn["aatype"], Xn,
+                         **met(dn["coords_ang"], dn["aatype"], Xc,
                                f"cy_natc_{used}", rmsd_mask=Mn)))
         used += 1
     print(f"  {used} natural proteins")
