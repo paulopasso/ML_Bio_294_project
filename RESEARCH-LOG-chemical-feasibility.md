@@ -245,3 +245,27 @@ exposed hydrophobic SASA integrates over all residues. Any claim of the form
 This is still Outcome E evidence — the objective is an inadequate proxy — but
 for a sharper reason than metric gaming, and it is recorded as a correction to
 what I said an hour earlier rather than as a fresh discovery.
+
+---
+
+## Experiment 8 — Phase E (`cf12_phaseE.py`)
+
+Three reruns, all from the same root cause in different disguises: the SASA
+library calls `exit()` when two atoms are coincident, which kills the process
+so `try/except` cannot help. The latent descent genuinely produces such
+structures at 30 iterations (3 of 80 decodes).
+
+My first guard checked the wrong mask. `FastRSA` caches the atom mask built
+from the **original** aatype, so when the decoder changes a residue identity an
+absent atom can sit at the origin that a new-aatype mask hides. The guard now
+checks the array `FastRSA` itself will index, plus the current mask.
+
+That is the fourth time in this round that `nan_to_num`-at-the-origin or a
+mask mismatch has caused a crash. The generalisable note: **in this codebase an
+atom mask and a coordinate array are only meaningful together**, and any
+function that caches one while receiving the other is a latent bug.
+
+Phase E's own result is a clean negative and is reported as such in
+`FINDINGS` §4b: projection buys exactly nothing, with the mechanism
+(near-orthogonal gradients + a threshold-based objective) explaining the exact
+zeros.
