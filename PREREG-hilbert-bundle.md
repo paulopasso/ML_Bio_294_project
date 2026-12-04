@@ -268,3 +268,65 @@ original monotonicity claim, which the gain table above already implies.
 - Stage 2 is reduced to the one open empirical question: does the decoder's χ1
   outcome follow *gain* or *alignment*, and does it interact with κ. Decodes
   will be **stratified by κ**, which Stage 1 did not anticipate.
+
+---
+
+## Amendment 2 (2026-12-03) — the literature names our mechanism, and predicts a better arm
+
+Written **before** inspecting any Stage 2 decode output. The Stage 2 run was
+launched before this amendment and its results have not been read.
+
+The targeted literature review (§9) returns a result that reframes the whole
+investigation, and it is not from geometric deep learning. **The Jᵀ-versus-J⁺
+choice is textbook inverse kinematics**, surveyed by Buss (*Introduction to
+Inverse Kinematics with Jacobian Transpose, Pseudoinverse and Damped Least
+Squares Methods*, 2009):
+
+- the pseudoinverse gives the least-squares-optimal step for `J Δθ = e`, but
+  **near a singularity it must be clamped or it produces very large steps**;
+- the Jacobian transpose is the cheap, robust substitute that does not blow up;
+- and the principled fix is neither, but **damped least squares**, minimising
+  `‖J Δθ − e‖² + λ²‖Δθ‖²`, i.e. `Δθ = (JᵀJ + λ²I)^{-1} Jᵀ e`.
+
+Our Stage 1 measurement is precisely the classical diagnosis: the α=1 arm
+collapses exactly where κ(J) is large (gain 0.77 → 0.13 across κ quintiles)
+while α=0 is flat. The repo's `EXPLORATORY-knob.md` §1 intuition — "the
+pseudo-inverse amplifies exactly the small singular values where the fitted map
+is least trustworthy" — is correct, and is a 20-year-old result in robotics.
+
+**This settles the novelty question (§9) negatively, and we state it plainly.**
+The `frameJT` result is not evidence of parallel transport, bundle structure, or
+anything HilbNet-shaped. It is an instance of pseudoinverse instability near
+Jacobian singularities, in a setting where the "Jacobian" is a fitted
+canonicalisation map. Renaming the latents as fibres adds nothing. The pullback
+metric `G = JᵀJ` and steepest-ascent-via-top-singular-vector are both standard
+in the latent-geometry literature; we found no precedent for the specific
+Jᵀ/J⁺ *budget* comparison in that literature, but the robotics precedent is
+direct and decisive and we defer to it.
+
+**New pre-registered arm and prediction (P8).** Damped least squares,
+
+```
+v_λ(d_can, R)  ∝  (G(R) + λ² I)^{-1} Jᵀ d_can ,
+```
+
+interpolates α=0 (λ → ∞) and α=1 (λ → 0) but, unlike the `G^{-α}` family,
+damps *per singular direction* in the way the classical analysis prescribes.
+
+**P8: DLS with λ selected on validation beats BOTH α=0 and α=1 on test
+cases**, under the matched-raw-norm budget, on `hit_strict`. Falsified if the
+best validation λ does not beat α=0 on test by a case-bootstrap CI excluding
+zero, i.e. if the robust endpoint is already optimal and damping buys nothing.
+
+**P9: the DLS advantage over α=0 is concentrated in high-κ frames**, since that
+is where α=1's information is being thrown away by α=0's crude robustness.
+
+λ grid: `{0.01, 0.03, 0.1, 0.3, 1, 3}` times the median singular value of
+`J(R)`, so λ is scale-free. **λ is selected on a validation half of the decoded
+cases, split by sample `tag`, and evaluated on the held-out half** — the split
+is by sample, so no sample contributes to both selection and evaluation. The
+test half is not inspected until λ is fixed.
+
+This is the one place this investigation can still produce a *practical*
+improvement (H4), and it comes from the robotics literature rather than from the
+bundle framing — which is the honest attribution.

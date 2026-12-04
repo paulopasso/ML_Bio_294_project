@@ -1,0 +1,20 @@
+{
+  "burial_auc_pooled": 0.9997,
+  "burial_auc_ctx": 1.0,
+  "burial_delta": 0.0003,
+  "burial_delta_ci": [
+    0.0,
+    0.0009
+  ],
+  "burial_cos_median": 0.9928,
+  "burial_n_cells": 49,
+  "ss3_auc_pooled": 0.9997,
+  "ss3_auc_ctx": 0.9999,
+  "ss3_delta": 0.0001,
+  "ss3_delta_ci": [
+    0.0,
+    0.0005
+  ],
+  "ss3_cos_median": 0.986,
+  "ss3_n_cells": 50
+}

@@ -1,0 +1,23 @@
+{
+  "n_cases": 6,
+  "n_decodes": 612,
+  "n_failures": 0,
+  "alphas": [
+    0.0,
+    0.25,
+    0.5,
+    0.75,
+    1.0
+  ],
+  "doses": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    6.0
+  ],
+  "n_directions": 24,
+  "train_proteins": 225,
+  "seconds": 11.5
+}
