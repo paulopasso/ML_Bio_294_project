@@ -1,6 +1,6 @@
 {
-  "n_cases": 6,
-  "n_decodes": 612,
+  "n_cases": 800,
+  "n_decodes": 81600,
   "n_failures": 0,
   "alphas": [
     0.0,
@@ -19,5 +19,5 @@
   ],
   "n_directions": 24,
   "train_proteins": 225,
-  "seconds": 11.5
+  "seconds": 6975.4
 }
