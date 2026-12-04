@@ -1,6 +1,6 @@
 {
-  "n_cases": 800,
-  "n_decodes": 48000,
+  "n_cases": 1400,
+  "n_decodes": 84000,
   "n_failures": 0,
   "lambdas": [
     0.01,
