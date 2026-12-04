@@ -159,3 +159,52 @@ experimental value, not past it.
 the same as the repacking baseline. It is a floor for the physical-space
 family, not a ceiling; a continuous-torsion or full-energy packer could do
 better. P5 (w = 0) bounds what rotamer choice alone can reach.
+
+---
+
+## Pre-existing evidence that bears directly on the bottleneck question
+
+Verified in `EXPLORATORY-coordination.md` §1–2 against
+`results/diag_coordination*`. This was already in the repository and it
+adjudicates part of the brief's §1 before any new experiment:
+
+| arm | χ1 marginal TVD vs experimental | pairwise coordination `C_clash` | % of natural |
+|---|---:|---:|---:|
+| `experimental` (crystal) | — | 0.5700 [0.5656, 0.5741] | 100% |
+| **`ae_recon`** | **0.0056** | **0.5694** [0.5650, 0.5735] | **99.2%** |
+| `exp_independent` (sampling floor) | 0.0172 | — | — |
+| **`generated`** (LD1) | **0.1256** | 0.5355 [0.5321, 0.5390] | **49.6%** |
+| `repacked` | 0.1343 | ~natural at a 3.2 Å cutoff | — |
+
+Two readings follow, and they point in opposite directions for two of the
+brief's four candidate mechanisms:
+
+1. **The autoencoder is not the limitation for side-chain chemistry.**
+   `ae_recon` reproduces natural χ1 marginals at 0.0056 TVD against a 0.0172
+   sampling floor — i.e. *below the noise of the comparison* — and its pairwise
+   coordination is statistically indistinguishable from crystal structures.
+   Whatever the decoder cannot represent, it is not ordinary natural
+   side-chain geometry.
+2. **The flow model is badly off.** LD1-generated proteins sit at 0.1256 TVD,
+   about 7× the sampling floor, and retain only 49.6% of natural coordination.
+
+That pattern — reconstruction near-perfect, sampling poor — is the classic
+signature of an aggregate-posterior / prior-hole mismatch, which is exactly
+the literature in §11 of the brief. It is *prima facie* evidence for
+**Outcome D** rather than Outcome C, and it was obtainable at zero
+computational cost.
+
+It also sharpens a detail the brief states loosely. Ordinary repacking repairs
+**coordination** (indistinguishable from natural at a 3.2 Å cutoff) but does
+**not** repair the **marginals** (0.1343, mildly *worse* than generated's
+0.1256), because a clash-only packer has no rotamer-preference term. So
+"repacking repairs a substantial part of the coordination deficit" is right,
+and must not be read as "repacking makes side chains natural".
+
+My own new measurement from `cf7_cycle.py` is consistent: encoder-produced
+latents have standard deviation 0.885× the generated latents', and
+per-dimension **[0.74, 0.66, 0.65, 1.00, 0.94, 0.91, 0.99, 0.99]** — the first
+three latent dimensions of real encoded structures are a third narrower than
+what the flow model emits. Not yet a conditional comparison, so not yet
+evidence of a wrong learned distribution (§6 of the brief warns against
+exactly that inference); recorded as a lead for Phase D3.
