@@ -303,3 +303,107 @@ Multiple outcomes may coexist; relative contributions quantified where the
 evidence permits. **No positive outcome will be forced.** If the honest answer
 is that the objective itself is a poor proxy, that is Outcome E and it will be
 reported as the result.
+
+---
+
+# Amendment 1 — Phases C, D and E
+
+Written before any S\*-based encode–decode measurement. Phase B's outcome was
+**not** yet read when this was written; the Phase C design below is therefore
+stated conditionally, with its gate fixed in advance.
+
+## A1.0 Disclosure: what was already measured
+
+`cf7_cycle.py` ran **before** this amendment. It measured two things, and they
+must be accounted for differently:
+
+1. **The cycle's noise floor** — how much `D(X, E(S))` differs from `S` for
+   structures that already existed (`p0`, one cycle, two cycles, natural
+   crystals). This is a property of the frozen autoencoder, not an outcome of
+   any hypothesis here, and it was run because **if the cycle's own effect
+   exceeds the improvement we want to detect, Phase C has no resolution** and
+   should not be run at all. Treating this as exploratory and prior.
+2. **`R_F` for the `jt30` structure through one cycle.** This *is* a Phase
+   C2-style measurement, on the only "improved" structure that existed before
+   Phase B. It is declared **exploratory**, it is reported as such, and it does
+   **not** count as the confirmatory test of C-H1 below.
+
+The C-H1/C-H2 hypotheses are stated against **Phase B's** `S*` structures,
+which did not exist when `cf7` ran.
+
+## A1.1 Phase C gate
+
+Run Phase C only if Phase B yields `S*` with **(a)** a surf_ratio gain whose
+protein-level CI excludes zero and whose point estimate is ≥ +0.02, and
+**(b)** no degradation in clashes or buried unsatisfied polars versus `P0`.
+If the gate fails, the classification is **Outcome E** and Phases C–E are not
+run. Recorded here so the gate cannot move.
+
+**C-H1.** The improvement survives the frozen encoder and decoder:
+`R_F ≥ 0.5` under the paired cycle-controlled form, with the protein-level CI
+on the **absolute** numerator excluding zero.
+
+- **Supports:** `R_F ≥ 0.5` and the absolute improvement
+  `F(D(X,E(S*))) − F(D(X,E(S0)))` has a CI excluding zero.
+- **Falsifies:** the absolute numerator's CI spans zero, i.e. nothing survives.
+- **Interpretation guard:** `R_F` is only reported when the denominator
+  `F(S*) − F(S0)` is itself ≥ +0.02 with a CI excluding zero. A ratio with a
+  small or noisy denominator is uninterpretable and will be withheld, not
+  reported with a caveat. **Absolute changes are the primary evidence.**
+- **Alternatives:** the encoder's input preprocessing could differ from
+  training. Controlled by the C1 audit (units, centering, masks, determinism
+  — all verified exactly) and by the natural-protein reconstruction arm, which
+  bounds how well the cycle can do on *any* realistic structure.
+
+**C-H2 (C3, only if C-H1 fails).** Latent fitting recovers what the encoder
+loses: `z_fit = argmin_z L(D(X,z), S*)`, initialised from `z0`, `E(S*)` and
+`E(S0)`, fixed budget, same loss for every initialisation.
+
+- **Encoder bottleneck (Outcome B):** `z_fit` reconstructs the improvement
+  while `E(S*)` does not.
+- **Decoder limitation (Outcome C):** neither does — stated **with** the
+  caveat that optimization failure is not excluded. Failure of a fitting
+  procedure is not a proof of impossibility and will not be described as one.
+
+## A1.2 Phase D
+
+Only if the improvement is representable. `δz_total = E(S*) − z0` versus the
+cycle-controlled `δz_correction = E(S*) − E(S0)`; both reported, never conflated.
+
+**D-H1.** Corrections are smoothly accessible: decoding `z(t)` along the path
+shows monotone chemistry gain with no intermediate worse than both endpoints
+on validity.
+
+**D-H3 (the distribution hypothesis).** Generated latents differ
+systematically from latents of realistic/improved structures **under
+conditional comparison** (matched residue identity, local environment,
+backbone geometry) — not from marginal PCA.
+
+- **Anti-circularity control, binding:** the comparison must also hold for
+  **encoded natural proteins and encoded repacked structures**, which were not
+  produced by our objective. A shift seen only for `E(S*)` is a shift our own
+  objective constructed and is **not** evidence about the flow model. Declared
+  now because this is the easiest place in the whole project to fool oneself.
+
+## A1.3 Phase E
+
+Diagnostic only. `g_F = ∇_z F`, `g_H = ∇_z H` with `H` chosen from Phase A's
+findings — so **not** a raw H-bond count, since Phase A shows the legacy count
+is dominated by angle-free side-chain contacts and that backbone–backbone
+bonding is what actually holds the fold. `H` will combine peptide-bond geometry
+(`cn_bad`, which Phase A showed *does* degrade), clashes, and buried
+unsatisfied polars.
+
+**E-H1.** Meaningful attainable chemistry remains after projection:
+`g_safe = g_F − (g_Fᵀg_H/‖g_H‖²)g_H`, applied only where the gradients
+conflict, with near-zero `‖g_H‖` handled by skipping the projection.
+
+- **The DLS trap, pre-declared again:** if projected directions preserve
+  structure only by producing negligible physical displacement, that is a
+  **failure**, classified exactly as DLS was. Every projected arm reports its
+  physical displacement, and the comparison against the unprojected direction
+  is made at **matched achieved chemistry gain**, never at matched latent norm.
+- Linear predictions validated against actual decoder interventions before any
+  conclusion is drawn from them.
+- No iterative constrained optimizer will be built unless these diagnostics
+  show meaningful local feasibility.
