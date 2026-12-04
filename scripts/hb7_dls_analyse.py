@@ -42,6 +42,14 @@ def main():
 
     lam_arms = [c for c in df.arm.unique() if c.startswith("dls")
                 and "rev" not in c]
+
+    # same correctness guard as hb5: the unedited decode must not score a hit
+    base = float(df[df.dose == 0].hit_strict.mean())
+    print(f"GUARD  dose-0 hit_strict = {base:.4f} (must be ~0)")
+    OUT["guard_dose0_hit"] = round(base, 4)
+    if base > 0.02:
+        print("  *** dose-0 baseline is NOT zero: decode path broken ***")
+
     d = df[df.dose > 0]
 
     # ---------------- step 1: select lambda on VALIDATION samples only -------

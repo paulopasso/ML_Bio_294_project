@@ -72,6 +72,22 @@ def main():
 
     d = df[df.sarm == "direction"]
 
+    # ---- correctness guard ------------------------------------------------
+    # By construction the source rotamer differs from the target, so the
+    # UNEDITED decode (dose 0) must essentially never score a hit. A nonzero
+    # baseline means the decoder is being handed broken geometry -- which is
+    # exactly how the units bug in the first run showed itself (0.32, the
+    # rotamer prior). Report it instead of trusting it.
+    base = float(d[d.dose == 0].hit_strict.mean())
+    base_id = float(d[d.dose == 0].identity_ok.mean())
+    print(f"\nGUARD  dose-0 hit_strict = {base:.4f} (must be ~0), "
+          f"identity = {base_id:.4f} (must be ~1)")
+    OUT["guard_dose0_hit"] = round(base, 4)
+    OUT["guard_dose0_identity"] = round(base_id, 4)
+    if base > 0.02:
+        print("  *** dose-0 baseline is NOT zero: the decode path is broken "
+              "and every number below is suspect ***")
+
     # ---------------------------------------- full dose-response, both budgets
     print("\n=== (1) FULL dose-response, hit_strict, both budgets ===")
     for conv, g in d.groupby("conv"):
