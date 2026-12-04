@@ -1,0 +1,27 @@
+{
+  "n_contexts": 99,
+  "ref_pairs_in_contexts": 25371,
+  "permutation_floor": 0.6855,
+  "D_ae_recon": {
+    "point": 0.1667,
+    "lo": 0.398,
+    "hi": 0.6065
+  },
+  "D_generated": {
+    "point": 1.1068,
+    "lo": 1.1737,
+    "hi": 1.3809
+  },
+  "D_repacked": {
+    "point": 0.8747,
+    "lo": 0.9548,
+    "hi": 1.1525
+  },
+  "gate": {
+    "generated_worse_than_ae": true,
+    "cis_disjoint": true,
+    "headroom": 0.94,
+    "repack_closes_fraction": 0.2468,
+    "floor": 0.6855
+  }
+}

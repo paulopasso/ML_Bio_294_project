@@ -43,3 +43,9 @@ vendor/pyrosetta*/
 /vendor/la-proteina
 /vendor/proteinmpnn
 /vendor/faspr_dl
+/checkpoints
+/data
+/.venv
+/vendor/la-proteina
+/vendor/proteinmpnn
+/vendor/faspr_dl
