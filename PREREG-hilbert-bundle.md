@@ -191,3 +191,80 @@ vacuous here; and the only durable statement is the H-metric reinterpretation.
 That is the result we expect to report. If P4 also fails, we report that the
 `Jᵀ` advantage is unexplained conditioning and that the bundle framing bought
 nothing.
+
+---
+
+## Amendment 1 (2026-12-03) — Stage 1 outcomes, and a sharper P3
+
+Stage 1 is done (`scripts/hb1_algebra.py`, `scripts/hb2_tradeoff.py`,
+`results/hb/`). Written **before** any decode. Results:
+
+**P1 confirmed.** Holonomy `‖H−I‖/√8 < 5.9e-13` over 400 random closed loops;
+composition error `< 3.3e-14`. The fitted canonicalisation is a global
+trivialisation and the induced connection is flat, exactly as the algebra said.
+
+**P2 confirmed.** `max ‖Jᵀd − G J⁺d‖/‖Jᵀd‖ = 1.9e-13`.
+
+**P5 confirmed, on held-out proteins.** Fitting concept axes on train proteins
+and evaluating on test proteins reproduces the repo's recorded ordering —
+raw-space class separation 0.40 (repo: 0.388), J⁺ 1.01 (repo: 1.160), Jᵀ 1.70
+(repo: 2.298) — and both separation and gain are monotone decreasing in α.
+Our magnitudes are lower than the repo's, as expected for held-out proteins.
+
+**P7 partly falsified, and this is the important one.** `κ(J(R))` has median
+5.05 and effective rank 7.36/8, but a heavy tail: p95 = 72, max = 6155. So the
+pre-registered premise "κ < 20, therefore the gap is a metric effect and not a
+conditioning artefact" is false for roughly 20% of frames.
+
+**The α family is exactly a gain↔alignment dial** (`hb2_tradeoff.json`):
+
+| α | gain (canon displacement / unit raw norm) | alignment cos(Jv, d) |
+|---|---:|---:|
+| 0 (Jᵀ) | 0.788 | 0.890 |
+| 0.25 | 0.782 | 0.922 |
+| 0.5 | 0.754 | 0.954 |
+| 0.75 | 0.657 | 0.982 |
+| 1 (J⁺) | 0.526 | **1.000** (exact, by construction) |
+
+**And the gap is conditioning-driven.** Gain ratio α=0 over α=1, by κ quintile:
+
+| κ bin | 1.7–3.3 | 3.3–5.0 | 5.0–13.6 | 13.6–36 | 36–6155 |
+|---|---:|---:|---:|---:|---:|
+| gain(α=0)/gain(α=1) | 1.12 | 1.26 | 1.56 | 2.55 | **5.87** |
+| gain at α=0 | 0.86 | 0.79 | 0.75 | 0.75 | 0.75 |
+| gain at α=1 | 0.77 | 0.63 | 0.48 | 0.29 | **0.13** |
+
+`gain(α=0)` is near-flat in κ; it is `gain(α=1)` that collapses. So Jᵀ is not
+*better*, it is *robust*: `G^{-1}` spends the raw-norm budget on `J`'s small
+singular directions, which buys no canonical displacement. This is the
+repository's own original intuition, stated at `EXPLORATORY-knob.md` §1, and
+our budget reframing does not replace it — the budget argument is *why* the
+misallocation costs anything, and κ is *how much* it costs. The two are one
+mechanism, and the effect size is conditioning-dependent. Our §2 framing was
+too clean and is corrected here.
+
+**Revised P3 (supersedes P3; the original is kept above, unedited).** The
+decoded χ1 hit rate decreases in α, **and the decrease interacts with κ**:
+negligible for well-conditioned frames (κ below the median; predicted gain
+ratio only 1.19) and large for the ill-conditioned tail. Falsified if the
+hit-rate drop from α=0 to α=1 is statistically indistinguishable across κ
+strata, or if it runs the other way. This is a stronger prediction than the
+original monotonicity claim, which the gain table above already implies.
+
+**Consequences for scope.**
+- H5 / Experiment D is **dead on arrival** and we will not run it. A connection
+  Laplacian on a flat trivial connection is the ordinary graph Laplacian
+  conjugated by `blockdiag(J(R_i))`; it cannot carry information beyond the
+  per-residue `J(R_i)`. P6 is therefore established analytically, not
+  empirically, which is cheaper and stronger.
+- HilbNets' central assumption does not hold here: median
+  `‖PᵀP − I‖/√8 = 8.71`, so the transport is very far from unitary and the
+  connection is not metric-compatible. The paper's guarantees (Prop. 4, Thm 1)
+  assume unitary transport on a closed base manifold with a genuinely
+  non-trivial bundle. Our bundle is flat, trivial, non-unitary and
+  8-dimensional. **We report the framework as inapplicable rather than
+  adapting it**, which is the honest reading of §9's instruction not to claim
+  novelty from terminology.
+- Stage 2 is reduced to the one open empirical question: does the decoder's χ1
+  outcome follow *gain* or *alignment*, and does it interact with κ. Decodes
+  will be **stratified by κ**, which Stage 1 did not anticipate.
