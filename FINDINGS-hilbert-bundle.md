@@ -24,8 +24,20 @@ bundle framing.
 
 ## 0. First, a correction to the premise
 
-The brief proposes studying the decoder Jacobian `J_i = ∂s_i/∂z_i`. **No such
-object exists in this repository.** The `J` in the `frameJT` arm is the
+The brief proposes studying the decoder Jacobian `J_i = ∂s_i/∂z_i`.
+
+> **Correction (2026-12-04).** An earlier version of this section claimed no
+> such object exists in the repository. **That was wrong.** `laprot/jacobian.py`
+> computes exactly it — `J = d(coords)/d(z_i)` by central differences, with the
+> pullback metric `M = JᵀJ` already used there to define a non-arbitrary
+> eigenbasis — and `scripts/a4_guide.py` obtains the same object by autograd
+> (verified against the finite-difference version at cos sim 1.000000). What is
+> true is only the narrower statement below: the `J` in `frameJT` is *not* that
+> object. I conflated "the `frameJT` arm does not use the decoder Jacobian" with
+> "the decoder Jacobian is absent", and the error mattered, because the decoder
+> Jacobian is what the Phase C intervention actually runs on.
+
+The `J` in the `frameJT` arm is the
 Jacobian of a ridge-fitted *bilinear canonicalisation map*
 (`laprot/knob.py:FrameMap.jac`):
 
@@ -35,8 +47,8 @@ z_can ≈ (A₀ + Σₖ Rₖ Aₖ) z_raw + b(R)      ⟹      J(R) = A₀ + Σ�
 
 square (8×8), dependent on the backbone frame `R`, and **independent of the
 latent** (`∂J/∂z = 0` exactly). It says nothing about decoded side-chain
-geometry. Every result below concerns this operator. A genuine decoder-Jacobian
-study is a different project.
+geometry. Every result in this document concerns this operator; the decoder
+Jacobian is taken up separately in the Phase C work.
 
 ## 1. Verification of the starting numbers
 
