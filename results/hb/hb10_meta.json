@@ -1,6 +1,6 @@
 {
-  "n_cases": 12,
-  "n_decodes": 576,
+  "n_cases": 600,
+  "n_decodes": 28800,
   "n_failures": 0,
   "floors": [
     0.0,
