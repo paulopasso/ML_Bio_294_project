@@ -31,6 +31,8 @@ RC = [f"R{a}{b}" for a in range(3) for b in range(3)]
 LAMS = [0.01, 0.03, 0.1, 0.3, 1.0, 3.0]
 DOSES = np.array([0.0, 1.0, 2.0, 3.0, 4.0, 6.0])
 MAXB = 72
+from laprot.constants import ATOM37_INDEX as _A37
+_iN, _iCA, _iC = (_A37[a] for a in ('N', 'CA', 'C'))
 
 
 def main():
@@ -78,18 +80,19 @@ def main():
         z_raw = bank[f"z_{tag}"].astype(float)
         ca = bank[f"ca_{tag}"].astype(float)
         X = bank[f"coords_{tag}"].astype(float)
-        mask = bank[f"mask_{tag}"]
         aa = bank[f"aatype_{tag}"].astype(int)
         resnames = np.array([AA3[c] if c < len(AA3) else "UNK" for c in aa],
                             dtype=object)
-        chi0 = chi_angles(X, np.ones(X.shape[:2], bool), resnames)[:, 0]
+        from openfold.np import residue_constants as _rc
+        mask = _rc.restype_atom37_mask[np.clip(aa, 0, 20)].astype(bool)
+        chi0 = chi_angles(X, mask, resnames)[:, 0]
         rot0 = rotamer_state(chi0)
-        ca_nm = (ca - ca.mean(0)) / 10.0
+        ca_nm = ca - ca.mean(0)   # bank ca is ALREADY nm (3.8 A = 0.38)
 
         for i in rng.permutation(len(z_raw)):
             if ncase >= a.n_cases:
                 break
-            if not mask[i]:
+            if not mask[i, [_iN, _iCA, _iC]].all():
                 continue
             keys = [k for k in dirs_can
                     if k[0] == resnames[i] and k[1] == rot0[i]]
