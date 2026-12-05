@@ -1,0 +1,23 @@
+{
+  "natural": {
+    "between": 0.5038,
+    "within": 0.5813,
+    "total": 1.0851,
+    "within_frac": 0.5357,
+    "n_types": 20
+  },
+  "generated": {
+    "between": 0.385,
+    "within": 0.2484,
+    "total": 0.6334,
+    "within_frac": 0.3921,
+    "n_types": 18
+  },
+  "ratios": {
+    "total": 0.5837,
+    "between": 0.7643,
+    "within": 0.4272,
+    "sd_within_nat_over_gen": 1.5299
+  },
+  "verdict": "allocation difference modest"
+}

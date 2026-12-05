@@ -1,0 +1,70 @@
+{
+  "mismatch": {
+    "per_identity_mu": 0.2828,
+    "global_mu": 0.0651,
+    "sigma_ratio": 1.649,
+    "n_types": 18
+  },
+  "identity": {
+    "D": 1.1539,
+    "D_minus_null": -0.0231,
+    "chi1_tvd": 0.1395,
+    "entropy": 0.9418,
+    "clash": 0.0327,
+    "ident_changed": 0.0,
+    "dz": 0.0
+  },
+  "calibrated": {
+    "D": 1.1698,
+    "D_minus_null": -0.0042,
+    "chi1_tvd": 0.1392,
+    "entropy": 0.9404,
+    "clash": 0.0335,
+    "ident_changed": 0.4,
+    "dz": 0.3858
+  },
+  "global_affine": {
+    "D": 1.1484,
+    "D_minus_null": -0.0227,
+    "chi1_tvd": 0.1363,
+    "entropy": 0.9412,
+    "clash": 0.0393,
+    "ident_changed": 0.2,
+    "dz": 0.3255
+  },
+  "shuffled_identity": {
+    "D": 1.118,
+    "D_minus_null": 0.0344,
+    "chi1_tvd": 0.1249,
+    "entropy": 0.9473,
+    "clash": 0.1054,
+    "ident_changed": 5.5,
+    "dz": 0.5535
+  },
+  "cycle_zlatent": {
+    "D": 1.1491,
+    "D_minus_null": -0.023,
+    "chi1_tvd": 0.1395,
+    "entropy": 0.9423,
+    "clash": 0.0329,
+    "ident_changed": 0.0,
+    "dz": 0.4876
+  },
+  "cycle_mean": {
+    "D": 1.1533,
+    "D_minus_null": -0.0581,
+    "chi1_tvd": 0.1395,
+    "entropy": 0.9412,
+    "clash": 0.0334,
+    "ident_changed": 0.0,
+    "dz": 0.1672
+  },
+  "experimental": {
+    "entropy": 1.1992
+  },
+  "verdict": {
+    "beats_controls": false,
+    "entropy_fell": true,
+    "seconds": 84.2
+  }
+}
