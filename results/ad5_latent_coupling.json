@@ -1,0 +1,36 @@
+{
+  "generated": {
+    "contacting": 0.0613,
+    "contacting_ci": [
+      0.0575,
+      0.0654
+    ],
+    "shuffled": 0.0425,
+    "noncontacting": 0.0166,
+    "excess": 0.0188,
+    "real_coupling": true
+  },
+  "natural (z_latent, FLOW TARGET)": {
+    "contacting": 0.0423,
+    "contacting_ci": [
+      0.0388,
+      0.0459
+    ],
+    "shuffled": 0.0403,
+    "noncontacting": 0.0132,
+    "excess": 0.002,
+    "real_coupling": false
+  },
+  "natural (mean, wrong convention)": {
+    "contacting": 0.0404,
+    "contacting_ci": [
+      0.0371,
+      0.0438
+    ],
+    "shuffled": 0.0436,
+    "noncontacting": 0.0133,
+    "excess": -0.0032,
+    "real_coupling": false
+  },
+  "retained_fraction": 9.4
+}

@@ -141,7 +141,7 @@ def perm_null(pairs, rng):
     return out
 
 
-def main():
+def main(cache_pops=True):
     ae = Autoencoder("checkpoints/AE1_ucond_512.ckpt")
     rng = np.random.default_rng(0)
     # per-protein pair lists, so inference is at the protein level

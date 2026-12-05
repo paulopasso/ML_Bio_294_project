@@ -1,0 +1,42 @@
+{
+  "ae_recon": {
+    "S": 0.2363,
+    "lo": 0.576,
+    "hi": 0.8456,
+    "covered": false,
+    "entropy_bits": 1.2524
+  },
+  "generated": {
+    "S": 1.0295,
+    "lo": 1.0543,
+    "hi": 1.2223,
+    "covered": false,
+    "entropy_bits": 0.9062
+  },
+  "repacked": {
+    "S": 1.0142,
+    "lo": 1.0681,
+    "hi": 1.3109,
+    "covered": false,
+    "entropy_bits": 0.9431
+  },
+  "experimental": {
+    "S": 0.0,
+    "entropy_bits": 1.2608
+  },
+  "paired_gen_minus_repack": {
+    "point": 0.0114,
+    "lo": -0.1808,
+    "hi": 0.0501
+  },
+  "gate": {
+    "g1": true,
+    "g2": true,
+    "g3": true,
+    "g4": true,
+    "passed": true,
+    "headroom": 0.7932,
+    "repack_closes": 0.0193,
+    "generated_worse_than_no_dependence": true
+  }
+}

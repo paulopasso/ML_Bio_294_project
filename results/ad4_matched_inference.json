@@ -1,0 +1,46 @@
+{
+  "D_matched": {
+    "ae_recon": 0.3815,
+    "generated": 1.1421,
+    "repacked": 0.9234
+  },
+  "null_matched": {
+    "ae_recon": 0.7564,
+    "generated": 1.1265,
+    "repacked": 0.9004
+  },
+  "entropy_bits": {
+    "ae_recon": 1.2524,
+    "generated": 0.9062,
+    "repacked": 0.9431,
+    "experimental": 1.2608
+  },
+  "gen_minus_ae": {
+    "point": 0.7606,
+    "lo": 0.6687,
+    "hi": 0.8437,
+    "excludes_zero": true
+  },
+  "gen_minus_repack": {
+    "point": 0.2187,
+    "lo": 0.1598,
+    "hi": 0.2833,
+    "excludes_zero": true
+  },
+  "gen_vs_own_null": {
+    "point": 0.0156,
+    "lo": -0.0744,
+    "hi": 0.1007,
+    "excludes_zero": false
+  },
+  "ae_vs_own_null": {
+    "point": -0.3748,
+    "lo": -0.4646,
+    "hi": -0.2767,
+    "excludes_zero": true
+  },
+  "diversity_note": {
+    "gap_bits": 0.3546,
+    "relative": 0.2812
+  }
+}
