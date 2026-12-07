@@ -1,0 +1,42 @@
+{
+  "script": "figs2/fig6b_quality_matched.py",
+  "derived_from": "figs/fig5_tradeoff.py (right panel), simplified from four populations to two",
+  "statistic": "apolar_pr",
+  "statistic_definition": "apolar_pr = hpatch_total / L: per-residue exposed apolar (C+S) ATOM area, A^2. Exposure is per-ATOM SASA > 0 (scripts/a5_hpatch.py hpatch_from_atoms, min_atom_sasa = 0.0); there is NO RSA threshold in this statistic. It is therefore not comparable to the RSA > 0.5 surf_ratio of figure 6a, nor to the RSA >= 0.25 columns (exp_hyd_sasa, n_exposed_hyd, largest_patch, n_patches_ge3). Only one metric is shown in this panel.",
+  "side": "refold (ESMFold-refolded structures)",
+  "contrast": "highnoise_global_1.0 (eta_z 1.0) minus B0_default (eta_z 0.1)",
+  "rows_plotted": {
+    "quality-matched pairs": {
+      "delta": 2.8992,
+      "lo": 1.5223,
+      "hi": 4.2307,
+      "n_pairs": 24,
+      "max_distance_used": 0.4971,
+      "caliper": 0.5,
+      "balance_scTM_B0_B1": [
+        0.9676,
+        0.9663
+      ],
+      "balance_pLDDT_B0_B1": [
+        83.6779,
+        83.3605
+      ]
+    },
+    "all refolded": {
+      "delta": 6.6783,
+      "lo": 5.3201,
+      "hi": 8.0621,
+      "n_B0": 90,
+      "n_B1": 100
+    }
+  },
+  "usable_pool_for_matching": {
+    "B0_default": 83,
+    "highnoise_global_1.0": 53
+  },
+  "dropped_populations": [
+    "usable only (U1&U2)",
+    "matched top 53% by quality"
+  ],
+  "method": "1-to-1 greedy nearest-neighbour matching on (scTM_indexed, pLDDT) standardised over the pooled usable set, ascending distance, no reuse, caliper 0.5 sd; paired i.i.d. bootstrap over the 24 pairs. The loose row is an unpaired two-sample i.i.d. bootstrap over proteins."
+}

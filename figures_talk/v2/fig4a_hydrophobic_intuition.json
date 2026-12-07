@@ -1,0 +1,17 @@
+{
+  "script": "figs2/fig4a_hydrophobic_intuition.py",
+  "kind": "conceptual schematic -- NO measured quantity is drawn",
+  "message": "Water drives greasy residues into the core; real proteins nevertheless keep greasy patches exposed; La-Proteina over-segregates, burying more than nature does.",
+  "direction": "The default model's surface hydrophobic enrichment is FAR BELOW both natural references (0.16 vs 0.59 crystal / 0.65 AFDB), i.e. it buries TOO MUCH. Quantified in fig4b_enrichment_bars.",
+  "composition_matched": true,
+  "dots_per_section": 81,
+  "greasy_dots_per_section": 32,
+  "colours": {
+    "hydrophobic": "#70AD47",
+    "polar_charged": "#B5651D",
+    "backbone_outline_and_solvent": "#8C8C8C",
+    "solvent_stipple": "#CDC5B7",
+    "panel_tint": "#FAF7F2"
+  },
+  "no_blue": true
+}

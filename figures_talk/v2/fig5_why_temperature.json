@@ -1,0 +1,16 @@
+{
+  "kind": "schematic (densities) + verbatim equation from source",
+  "sde_step": "dx = (v + g_t * s) dt + sqrt(2 * g_t * eta * dt) * eps",
+  "source_file": "vendor/la-proteina/proteinfoundation/flow_matching/rdn_flow_matcher.py, sampling_mode 'sc', line ~370",
+  "nsteps": 400,
+  "eta_default": 0.1,
+  "eta_intervention": 1.0,
+  "knob": "model.local_latents.simulation_step_params.sc_scale_noise",
+  "backbone_knob_untouched": "model.bb_ca.simulation_step_params.sc_scale_noise = 0.1",
+  "notes": [
+    "in sampling_mode 'sc' the drift score is NOT multiplied by sc_scale_score; that parameter is unused in this branch",
+    "for t > t_lim_ode = 0.98 the step is a low-temperature ODE step with the score scaled by sc_scale_score_def = 1.5",
+    "t_lim_ode_below / sc_scale_noise_def = 0.3 apply to the vf_ss modes, not to 'sc'",
+    "no empirical claim of latent-distribution recovery is made"
+  ]
+}
