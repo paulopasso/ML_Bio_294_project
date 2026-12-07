@@ -84,8 +84,7 @@ def main() -> None:
     ax.annotate("no\ncanonicalisation", xy=(8.22, e["raw_direction"]),
                 color=S.ORANGE, fontsize=17, va="center", ha="left",
                 linespacing=1.15, annotation_clip=False)
-    ax.set_xlabel("edit size (dose, in source-cloud standard deviations)",
-                  fontsize=16)
+    ax.set_xlabel("Steering strength ($k$)", fontsize=16)
     ax.set_ylabel("target rotamer reached (%)", fontsize=16)
     ax.set_xlim(-0.25, 8.35)
     ax.set_ylim(0, 100)
@@ -98,8 +97,10 @@ def main() -> None:
     ax.text(0.0, -0.165,
             f"{meta['n_cases']} residue$\\times$transition cases, "
             f"{meta['n_residues']} residues, {meta['n_proteins']} held-out AFDB "
-            f"proteins; the same cases in every arm.\nDose 0 is reconstruction "
-            f"only. Without canonicalisation the fitted direction is "
+            f"proteins; the same cases in every arm.\n$k$ is in standard "
+            f"deviations of the source cloud along the fitted direction; "
+            f"$k$ = 0 is reconstruction only.\nWithout canonicalisation the "
+            f"fitted direction is "
             f"indistinguishable from its own\nrandom control at every dose. "
             f"Bands: 95% protein-clustered bootstrap.",
             transform=ax.transAxes, fontsize=12, color=S.GRAY, ha="left",
