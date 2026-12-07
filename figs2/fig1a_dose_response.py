@@ -101,7 +101,7 @@ def main() -> None:
             f"deviations of the source cloud along the fitted direction; "
             f"$k$ = 0 is reconstruction only.\nWithout canonicalisation the "
             f"fitted direction is "
-            f"indistinguishable from its own\nrandom control at every dose. "
+            f"indistinguishable from its own\nrandom control at every $k$. "
             f"Bands: 95% protein-clustered bootstrap.",
             transform=ax.transAxes, fontsize=12, color=S.GRAY, ha="left",
             va="top", linespacing=1.4)
