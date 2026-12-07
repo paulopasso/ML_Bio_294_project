@@ -53,19 +53,24 @@ def main() -> None:
             "n_cases": int(d[["pid", "resi", "transition"]].drop_duplicates().shape[0]),
             "n_boot": NBOOT, "curves": {}}
 
-    # Both matched-norm random controls are drawn, in the same gray: the point
-    # of the panel is that the raw-frame DIRECTION sits on top of them, so
-    # hiding one of them would overstate the raw arm.
+    # All four arms are computed and written to the sidecar, but only the two
+    # fitted directions are DRAWN: the random controls were removed at the
+    # presenter's request to keep the slide readable. The raw arm's null is
+    # still carried by the footnote here and by figure 1b, which plots the
+    # matched-norm random control alongside both directions.
     spec = [("can_direction", S.GREEN, "-", "o", 9.5, 3.0, False),
             ("raw_direction", S.ORANGE, "--", "s", 8.0, 2.5, False),
             ("can_random", S.GRAY, ":", "^", 6.5, 2.0, True),
             ("raw_random", S.GRAY, ":", "v", 6.5, 2.0, True)]
+    DRAWN = {"can_direction", "raw_direction"}
 
     fig, ax = plt.subplots(figsize=(9.8, 6.5))
     curves = {arm: curve(d, arm) for arm, *_ in spec}
     for arm, col, ls, mk, ms, lw, hollow in spec:
         c = curves[arm]
         meta["curves"][arm] = c.to_dict(orient="records")
+        if arm not in DRAWN:
+            continue
         ax.fill_between(c.dose, c.lo, c.hi, color=col, alpha=0.15, lw=0)
         ax.plot(c.dose, c.p, ls, color=col, lw=lw, marker=mk, ms=ms,
                 mfc="white" if hollow else col, mec=col, mew=1.8,
@@ -76,17 +81,9 @@ def main() -> None:
     ax.annotate("canonicalised\nsteering", xy=(8.22, e["can_direction"]),
                 color=S.GREEN, fontsize=17, fontweight="bold", va="center",
                 ha="left", linespacing=1.15, annotation_clip=False)
-    ax.annotate("no\ncanonicalisation", xy=(8.22, 32.0), color=S.ORANGE,
-                fontsize=17, va="center", ha="left", linespacing=1.15,
-                annotation_clip=False)
-    ax.plot([8.04, 8.17], [e["raw_direction"], 25.5], "-", color=S.ORANGE,
-            lw=1.1, alpha=0.55, clip_on=False, zorder=2)
-    ax.annotate("matched-norm random\n(both frames)", xy=(8.22, 5.0),
-                color=S.GRAY, fontsize=15, va="center", ha="left",
+    ax.annotate("no\ncanonicalisation", xy=(8.22, e["raw_direction"]),
+                color=S.ORANGE, fontsize=17, va="center", ha="left",
                 linespacing=1.15, annotation_clip=False)
-    ax.plot([8.04, 8.17], [e["can_random"], 7.5], "-", color=S.GRAY,
-            lw=1.1, alpha=0.55, clip_on=False, zorder=2)
-
     ax.set_xlabel("edit size (dose, in source-cloud standard deviations)",
                   fontsize=16)
     ax.set_ylabel("target rotamer reached (%)", fontsize=16)
