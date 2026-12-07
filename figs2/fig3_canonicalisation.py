@@ -163,7 +163,6 @@ def schematic(ax):
 
     # ---- scene 1: the same residue in two differently oriented proteins
     for cx, ang, seed, lab in ((-3.2, 0, 3, "protein A"), (3.2, 118, 11, "protein B")):
-        blob(ax, (cx, 3.3), 1.95, seed, ang)
         draw_residue(ax, place(ang, (cx, 3.2), 0.95))
         ax.text(cx, 5.55, lab, ha="center", va="bottom", fontsize=15,
                 color=S.GRAY_D, fontweight="bold")
@@ -172,14 +171,6 @@ def schematic(ax):
                                 color=S.GRAY_D, lw=2.0, shrinkA=0, shrinkB=0))
     ax.text(0.0, 3.7, "same local\nconformation", ha="center", va="bottom",
             fontsize=13.5, color=S.GRAY_D)
-    frame_axes(ax, (-5.95, 0.75), 0.0, length=0.8, colour=S.GRAY_L,
-               labels=("x", "y"), fs=11)
-    ax.text(-5.95, 0.25, "one global frame", ha="left", va="top",
-            fontsize=11.5, color=S.GRAY)
-    ax.text(0.9, 1.0, "$\\Rightarrow$ the same side chain\n"
-                      "     gets different coordinates",
-            ha="center", va="center", fontsize=15, color=S.BLACK)
-
     # ---- the operation
     ax.annotate("", xy=(0.0, -1.55), xytext=(0.0, -0.35),
                 arrowprops=dict(arrowstyle="-|>,head_width=0.34,head_length=0.75",

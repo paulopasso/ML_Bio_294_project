@@ -153,74 +153,30 @@ def main() -> None:
     fig = plt.figure(figsize=(W, H))
     ax = fig.add_axes((0, 0, 1, 1))
     ax.set_xlim(0, W)
-    ax.set_ylim(0, H)
+    # cropped to the content: discs, their titles and the legend strip
+    ax.set_ylim(CY - R - 0.45, 7.05)
     ax.set_aspect("equal")
     ax.axis("off")
-
-    ax.add_patch(Rectangle((0, 0), W, H, facecolor=TINT, edgecolor="none",
-                           zorder=0))
-    ax.add_patch(Rectangle((0, 1.70), W, 3.62, facecolor=SOLVENT,
-                           edgecolor="none", zorder=1))
-
-    # solvent stipple, only outside the discs
-    ns = 2400
-    sx = rng.uniform(0.08, W - 0.08, ns)
-    sy = rng.uniform(1.80, 5.24, ns)
-    keep = np.ones(ns, bool)
-    for cx in CX:
-        keep &= (sx - cx) ** 2 + (sy - CY) ** 2 > (R * 1.14) ** 2
-    ax.scatter(sx[keep], sy[keep], s=3.2, c=STIPPLE, edgecolors="none",
-               zorder=2)
 
     P, n_in = geometry()
     (m1, m2, m3), g, n, n_surf = masks(P, n_in, rng)
     for cx, m, halo in zip(CX, (m1, m2, m3), (False, True, False)):
         draw_section(ax, cx, P, m, np.random.default_rng(3), halo=halo)
 
-    # panel 1: water pressing inward, so the mechanism is visible. Top and
-    # sides only, so nothing reaches down into the caption.
-    for a in np.deg2rad(22.5 + 45 * np.arange(8)):
-        d = np.array([np.cos(a), np.sin(a)])
-        p0 = np.array([CX[0], CY]) + d * (R + 0.46)
-        p1 = np.array([CX[0], CY]) + d * (R + 0.12)
-        ax.annotate("", xy=tuple(p1), xytext=tuple(p0),
-                    arrowprops=dict(arrowstyle="-|>,head_width=0.16,"
-                                              "head_length=0.34",
-                                    color=S.GRAY, lw=1.7,
-                                    shrinkA=0, shrinkB=0), zorder=5)
-
-    # --- titles and one short caption each --------------------------------
+    # --- titles only ------------------------------------------------------
     titles = ("The idea", "A real protein", "La-Proteina, default")
-    caps = ("water outside\npushes grease inside",
-            "greasy patches DO reach\nthe surface $-$ that is\nwhere it binds "
-            "partners",
-            "the textbook picture, taken\ntoo far $-$ no grease left\n"
-            "outside: it buries TOO MUCH")
-    for cx, t, c in zip(CX, titles, caps):
+    for cx, t in zip(CX, titles):
         ax.text(cx, 5.95, t, ha="center", va="center", fontsize=21,
                 color=S.BLACK, fontweight="bold", zorder=6)
-        ax.text(cx, 1.46, c, ha="center", va="top", fontsize=16,
-                color=S.GRAY_D, linespacing=1.28, zorder=6)
 
     # --- the two chemistry classes and the solvent, labelled in place -----
-    y = 6.86
-    ax.scatter([0.42], [y], s=150, c=S.GREEN, edgecolors="none", zorder=6)
-    ax.text(0.66, y, "greasy (water-avoiding)", ha="left", va="center",
-            fontsize=15.5, color=S.GRAY_D, zorder=6)
-    ax.scatter([4.70], [y], s=150, c=S.ORANGE, edgecolors="none", zorder=6)
-    ax.text(4.94, y, "water-liking", ha="left", va="center",
-            fontsize=15.5, color=S.GRAY_D, zorder=6)
-    ax.scatter([7.20], [y], s=16, c=STIPPLE, edgecolors="none", zorder=6)
-    ax.text(7.40, y, "water", ha="left", va="center",
-            fontsize=15.5, color=S.GRAY_D, zorder=6)
-    ax.text(W - 0.14, y, "SCHEMATIC", ha="right", va="center",
-            fontsize=12.5, color=S.GRAY, fontweight="bold", zorder=6)
-
-    ax.text(W / 2, 6.44,
-            "all three hold the SAME amount of grease $-$ only the placement "
-            "differs",
-            ha="center", va="center", fontsize=15, color=S.GRAY,
-            style="italic", zorder=6)
+    y = 6.80
+    ax.scatter([2.30], [y], s=190, c=S.GREEN, edgecolors="none", zorder=6)
+    ax.text(2.58, y, "greasy, water-avoiding", ha="left", va="center",
+            fontsize=18, color=S.GRAY_D, zorder=6)
+    ax.scatter([6.30], [y], s=190, c=S.ORANGE, edgecolors="none", zorder=6)
+    ax.text(6.58, y, "water-liking", ha="left", va="center",
+            fontsize=18, color=S.GRAY_D, zorder=6)
 
     paths = S.save(fig, OUT, "fig4a_hydrophobic_intuition")
     meta = {

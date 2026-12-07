@@ -147,34 +147,6 @@ def draw_panel(ax, pos, name, angle, disp_txt, ghost=None):
     ax.scatter(Q[:, 0], Q[:, 1], Q[:, 2], s=235, color=S.ORANGE,
                edgecolors="white", linewidths=1.8, depthshade=False, zorder=5)
 
-    # ---- rotation arrow: arc of a circle centred on the CA->CB axis
-    ca, cb = pos["CA"], pos["CB"]
-    ex = (cb - ca) / np.linalg.norm(cb - ca)
-    tmp = np.array([0.0, 0.0, 1.0])
-    e1 = np.cross(ex, tmp)
-    e1 /= np.linalg.norm(e1)
-    e2 = np.cross(ex, e1)
-    c = ca + ex * (0.5 * np.linalg.norm(cb - ca))
-    rad, span = 1.15, np.radians(np.linspace(-15, 245, 160))
-    arc = c + rad * (np.cos(span)[:, None] * e1 + np.sin(span)[:, None] * e2)
-    ax.plot(arc[:, 0], arc[:, 1], arc[:, 2], "-", color=S.GREEN_D, lw=3.6,
-            zorder=8, solid_capstyle="round")
-    tip = arc[-1]
-    tg = tip - arc[-8]
-    tg /= np.linalg.norm(tg)
-    nm = np.cross(tg, ex)
-    nm /= np.linalg.norm(nm)
-    for sgn in (+1, -1):
-        b = tip - 0.52 * tg + sgn * 0.26 * nm
-        ax.plot([tip[0], b[0]], [tip[1], b[1]], [tip[2], b[2]], "-",
-                color=S.GREEN_D, lw=3.6, solid_capstyle="round", zorder=9)
-
-    # dashed tie between the reference position of the probe atom and this one
-    if ghost is not None:
-        p, q = ghost[PROBE], pos[PROBE]
-        ax.plot([p[0], q[0]], [p[1], q[1]], [p[2], q[2]], "--",
-                color=S.GRAY_D, lw=2.0, zorder=7)
-
     # atom labels, only on the first panel: the molecule is the same in all three
     if ghost is None:
         lab = {"CA": (r"C$\alpha$", pos["CA"] + np.array([-0.3, 0.0, -0.95])),
@@ -232,8 +204,8 @@ def main():
              "is the only thing that changes.",
              ha="center", va="top", fontsize=18, color=S.BLACK)
     fig.text(0.5, 0.085,
-             f"Green: the C$\\alpha$–C$\\beta$ bond — the rotation axis — and the "
-             f"$\\chi_1$ rotation about it. Dark orange: side-chain atoms. "
+             f"Green: the C$\\alpha$–C$\\beta$ bond, the rotation axis. "
+             f"Dark orange: side-chain atoms. "
              f"Gray: backbone N–C$\\alpha$–C–O, bit-identical in all three panels. "
              f"Pale gray: the “m” side chain, for reference.\n"
              f"Measured geometry: {AA} {resi} of crystal structure {pid} "

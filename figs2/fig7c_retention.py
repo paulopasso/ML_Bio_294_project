@@ -129,7 +129,7 @@ def main() -> None:
         ax.barh(yy, v, 0.40, color=col, zorder=3)
         ax.plot([lo, hi], [yy, yy], "-", color=S.GRAY_D, lw=3.0,
                 solid_capstyle="round", zorder=4)
-        ax.text(hi + 0.012, yy, f"{v:+.3f}   [{lo:.3f}, {hi:.3f}]",
+        ax.text(hi + 0.012, yy, f"{v:+.3f}",
                 va="center", ha="left", fontsize=16, color=S.GRAY_D)
 
     ax.set_yticks(y)
@@ -146,7 +146,7 @@ def main() -> None:
     ax.text(0.585, 0.255, f"$R_F \\approx$ {rf:.2f}",
             transform=ax.transAxes, fontsize=34, color=S.GREEN_D,
             ha="left", va="center", fontweight="bold")
-    ax.text(0.585, 0.130, f"{rf:.3f},  95% CI [{rf_lo:.2f}, {rf_hi:.2f}]",
+    ax.text(0.585, 0.130, f"{rf:.3f},  95% CI {rf_lo:.2f}\u2013{rf_hi:.2f}",
             transform=ax.transAxes, fontsize=18, color=S.GREEN_D,
             ha="left", va="center")
     ax.text(0.585, 0.042,
@@ -155,7 +155,7 @@ def main() -> None:
             va="center")
 
     ax.text(0.0, -0.195,
-            f"Control: {d_ctl:+.4f} [{lo_ctl:.4f}, {hi_ctl:.4f}], "
+            f"Control: {d_ctl:+.4f}, 95% CI {lo_ctl:.4f} to {hi_ctl:.4f}, "
             f"p = {p_ctl:.2f}, and per protein it is carried by ONE of eight "
             f"(0.0184, 0.1394, 0, 0, 0, 0, 0, 0).\n"
             f"No interval accompanied the original $R_F$; this one is a paired "

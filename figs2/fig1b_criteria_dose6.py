@@ -93,7 +93,7 @@ def main() -> None:
                     alpha=0.55, zorder=2)
             ax.plot([pt], [y], "o", ms=11, color=colr, mec="white", mew=1.4,
                     zorder=3)
-            ax.text(LABX, y, f"{pt:.0f}%   [{lo:.0f}, {hi:.0f}]",
+            ax.text(LABX, y, f"{pt:.0f}%",
                     color=colr, fontsize=13.5, va="center", ha="left",
                     fontweight="bold" if arm == "can_direction" else "normal")
 

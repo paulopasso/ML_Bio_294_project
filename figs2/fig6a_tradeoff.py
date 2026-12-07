@@ -116,15 +116,13 @@ def main() -> None:
     fig, ax = plt.subplots(figsize=(11.0, 7.8))
 
     ax.plot(P.sr, P.cod, "-", color=S.GRAY, lw=2.4, zorder=2)
-    ax.errorbar(P.sr, P.cod, xerr=[P.sr - P.sr_lo, P.sr_hi - P.sr],
-                yerr=[P.cod - P.cod_lo, P.cod_hi - P.cod], fmt="o",
-                color=S.GREEN, markersize=16, markerfacecolor="white",
-                markeredgewidth=3.2, capsize=6, lw=2.2, zorder=4)
+    ax.plot(P.sr, P.cod, "o", color=S.GREEN, markersize=16,
+            markerfacecolor="white", markeredgewidth=3.2, zorder=4)
 
-    # one label per point, in data coordinates BEYOND the error-bar cap
-    lab = {0.1: (P.sr_hi[0] + 0.022, 0.955, "left", "center"),
-           1.0: (P.sr_lo[1] - 0.025, 0.470, "right", "top"),
-           1.5: (P.sr_hi[2] + 0.028, 0.200, "left", "center")}
+    # one label per point, in data coordinates just clear of the marker
+    lab = {0.1: (P.sr[0] + 0.030, 0.955, "left", "center"),
+           1.0: (P.sr[1] - 0.032, 0.470, "right", "top"),
+           1.5: (0.672, 0.200, "left", "center")}   # clear of the AFDB rule
     for _, r in P.iterrows():
         x, y, ha, va = lab[r.eta]
         ax.text(x, y, f"$\\eta_z$ = {r.eta:g}\n{r.cod:.0%}", ha=ha, va=va,

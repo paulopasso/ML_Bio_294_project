@@ -183,7 +183,7 @@ def main() -> None:
                  loc="left", color=S.BLACK, fontsize=21, pad=16)
 
     ax.text(0.02, 0.978,
-            f"+{m:.3f}  [{lo:.3f}, {hi:.3f}]\n"
+            f"+{m:.3f}\n"
             f"median +{med:.3f}\n"
             f"{int((d > 0).sum())} of 8 proteins improved",
             transform=ax.transAxes, fontsize=18, color=S.GREEN_D,

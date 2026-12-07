@@ -132,11 +132,6 @@ def main() -> None:
     ax.text(len(rows) - 0.42, nm + 0.022,
             f"random placement = {nm:.2f}", ha="right", va="bottom",
             fontsize=14, color=S.GRAY_D)
-    ax.text(len(rows) - 0.42, nm - 0.028,
-            "even real proteins sit BELOW this, so higher is not better",
-            ha="right", va="top", fontsize=12.5, color=S.GRAY,
-            style="italic")
-
     ax.set_xticks(x)
     ax.set_xticklabels([lab for _, lab, _, _ in BARS], fontsize=16)
     ax.set_ylabel("surface hydrophobic enrichment", fontsize=16)

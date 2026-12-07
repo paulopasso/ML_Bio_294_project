@@ -116,7 +116,7 @@ def main() -> None:
                 solid_capstyle="round", zorder=3)
         ax.plot([v], [yy], "o", color=c, markersize=19,
                 markerfacecolor="white", markeredgewidth=4.0, zorder=4)
-        ax.text(v, yy + 0.20, f"+{v:.2f}  [{lo:.2f}, {hi:.2f}]",
+        ax.text(v, yy + 0.20, f"+{v:.2f}",
                 ha="center", va="bottom", fontsize=21 if head else 17,
                 color=S.GREEN_D if head else S.GRAY_D,
                 fontweight="bold" if head else "normal")
