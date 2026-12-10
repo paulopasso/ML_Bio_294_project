@@ -59,6 +59,13 @@ def main() -> None:
     ap.add_argument("--out", type=Path, default=Path("data/ae2_cache.npz"))
     ap.add_argument("--val-frac", type=float, default=0.1)
     ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--val-ids", type=Path, default=Path("ae2_val_ids.txt"),
+                    help="File of accessions, one per line, to use as THE "
+                         "validation set. Without it the split is a hash of "
+                         "each accession, so enlarging the dataset silently "
+                         "moves ~10%% of the new proteins into validation and "
+                         "any comparison against a previously measured "
+                         "reference quietly changes its own test set.")
     args = ap.parse_args()
 
     files = sorted(str(p) for p in args.structures.glob("*.pdb"))
@@ -79,7 +86,18 @@ def main() -> None:
     pids = np.array([p for p, _ in keep])
     lengths = np.array([r[0].shape[0] for _, r in keep], dtype=np.int32)
     starts = np.concatenate([[0], np.cumsum(lengths)[:-1]]).astype(np.int64)
-    is_val = np.array([val_fraction(p) < args.val_frac for p in pids])
+    if args.val_ids:
+        frozen = {l.strip() for l in args.val_ids.read_text().split() if l.strip()}
+        is_val = np.array([p in frozen for p in pids])
+        missing = frozen - set(pids.tolist())
+        print(f"frozen val split: {int(is_val.sum())} of {len(frozen)} requested"
+              + (f" | {len(missing)} no longer present" if missing else ""))
+        if missing:
+            raise SystemExit(f"refusing to write: {len(missing)} frozen val "
+                             f"accessions are missing, so the test set would "
+                             f"shrink: {sorted(missing)[:5]}")
+    else:
+        is_val = np.array([val_fraction(p) < args.val_frac for p in pids])
 
     out = dict(
         coords=np.concatenate([r[0] for _, r in keep]),

@@ -448,3 +448,25 @@ Corrected 01:36.*
   comparison against AE1 silently changes its own test set.
 - Fetch is running at 32-way parallelism with an 8 GB free-disk guard.
   BIG continues undisturbed (it is GPU-bound; fetching is network/CPU).
+- **12:25 Plan changed again, and this time on evidence: switch BIG to the
+  enlarged dataset rather than grinding out 400k steps on the old one.**
+  BIG's EMA curve is flattening hard: 70k=0.1593, 90k=0.1555, 110k=0.1544 --
+  deltas of -0.0038 then **-0.0011 per 20k steps**. The remaining 290k steps
+  on 4,212 proteins would buy perhaps 0.01 A. That is the expected shape when
+  the model has seen the same proteins ~60 times already.
+  The 11:25 "keep the curve clean" decision is superseded: the clean curve is
+  already secured through 110k, and the crossover result against the 6.43 M
+  model is established at 40k-60k. Extending it on repeated data adds a
+  number, not knowledge.
+  **New plan:** when the fetch reaches ~12,000 proteins (~14:30), stop BIG,
+  rebuild the cache, and `--resume` the same weights onto ~3x the data for
+  the remaining hours. That yields a controlled single-variable experiment --
+  **same model, same weights, same optimiser, 3x the data** -- which is a
+  better result than either arm alone.
+- **12:25 Guard added to the cache builder (`--val-ids`).** The split was
+  `val_fraction(pid) < 0.1`, a hash of the accession, so simply enlarging the
+  dataset would have moved ~10% of the *new* proteins into validation --
+  silently changing the test set that AE1's 0.0753 A reference was measured
+  on, mid-comparison. `data/ae2_val_ids.txt` now pins the **exact 402
+  validation accessions**, and the builder **refuses to write** if any of
+  them is missing, so the test set cannot silently shrink either.
