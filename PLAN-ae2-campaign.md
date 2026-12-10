@@ -420,3 +420,31 @@ Corrected 01:36.*
   stopped looking.
   Status: 0.1711 A vs AE1's 0.0753 A = **2.27x**, with ~7.5 h and ~110 M
   residues still to run.
+
+## 11:05 The real bottleneck was never compute. It was data we never downloaded.
+
+- **We trained on 1.2% of the data we already had identifiers for.**
+  `data/AFDB_IDs-512.txt` lists **344,507** AFDB accessions. Only **4,217**
+  structures were ever fetched, and **4,212** passed filters into
+  `data/ae2_cache.npz` (753,909 residues). At 400k steps x 384 residues that
+  is **203 epochs over the same 4,212 proteins**. The flattening exponents
+  measured all morning (-0.159 on the 6.43 M model, -0.227 on BIG) are
+  consistent with data repetition, not with a parameter ceiling -- so the
+  "capacity floor" language from 08:41 is further weakened.
+  For scale: La-Proteina trained on ~46,000,000 structures (its model card),
+  about **12,000x** more.
+- **Two bugs found while fixing this, both in the project's own tooling:**
+  1. **`AFDB_IDs-512.txt` is stale.** It names `model_v4` files; AFDB now
+     serves **`model_v6`** and every v4 URL 404s. Any future fetch using that
+     list verbatim silently downloads nothing.
+  2. **BSD `xargs` refuses a long `-I{}` inline script** ("command line
+     cannot be assembled, too long"), which made the first two fetch attempts
+     report success while downloading zero files. Per-file logic now lives in
+     its own `one.sh`.
+- **Version caveat, to be handled at cache-build time.** Structures already
+  on disk are v4; new ones are v6. AE1's 0.0753 A reference was measured on
+  the current v4 validation proteins, so **the validation split must stay
+  exactly as it is** -- new structures go to training only. Otherwise the
+  comparison against AE1 silently changes its own test set.
+- Fetch is running at 32-way parallelism with an 8 GB free-disk guard.
+  BIG continues undisturbed (it is GPU-bound; fetching is network/CPU).
