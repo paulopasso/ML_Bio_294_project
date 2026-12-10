@@ -740,3 +740,21 @@ so the flow step's path is right, and `--no-normalize-latent` really does set
 `normalize_latent False`, which makes `ln_z` an Identity. That leaves the
 latent at an arbitrary scale, which is exactly why the flow trainer
 standardises `z` per dimension.
+
+## 14:00 Found 1,602 downloaded structures that were never extracted.
+
+The MYCLE proteome had no line in `bulk.log` at all -- not OK, not FAIL, not
+SKIP -- because it was fetched by the first version of the script, before the
+rewrite. Its 176 MB tar was sitting in the scratchpad: a **valid archive**
+(`tar -tf` listed it cleanly, 1,602 `.pdb.gz` members) whose contents had
+never reached `data/structures_bulk`. All 40 sampled accessions were absent.
+
+Extracted it: **+1,602 structures, raw total 36,332**, spot-checked as a real
+AlphaFold model (6,303 ATOM lines, correct header). Stale tar removed.
+
+Also found and dismissed a scarier-looking line: `running total: 0 bulk
+structures`. That is a glob overflow -- `ls data/structures_bulk/*.pdb` blows
+past ARG_MAX once the directory holds 27,000+ files, so it prints nothing.
+Cosmetic: every count in this plan comes from `find`, and the download loop's
+disk guard uses `df`, so neither was affected. Not worth patching a script
+that is nearly finished running.
