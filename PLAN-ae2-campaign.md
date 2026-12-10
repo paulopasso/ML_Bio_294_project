@@ -949,3 +949,26 @@ exceed 512 residues and disordered regions fail the pLDDT >= 80 filter.
   are now verified equal to AE1 -- `latent_z_dim 8`, `normalize_latent False`,
   `kl weight 1e-4` -- so none of them explains the gap, and none of them is a
   confound in the comparison.
+
+## 14:53 First FRESH validation: 0.2490 A at 10k, against BIG's 0.2503 A.
+
+Identical, 0.5% apart. That is **not** evidence that data does not matter, and
+it would be a mistake to read it that way. At batch 3 and crop 128 each step
+consumes 384 residues, so:
+
+| step | BIG epochs (0.75 M residues) | FRESH epochs (9.93 M) |
+|---|---|---|
+| 10k | 5.1 | 0.39 |
+| 50k | 25.5 | 1.93 |
+| 100k | 50.9 | 3.87 |
+| 400k | 203.7 | 15.5 |
+
+At 10k neither run is repetition-limited -- BIG had cycled its data only ~5
+times and FRESH had not finished a single pass -- so the extra data has had no
+opportunity to pay. The two curves *should* coincide here, and they do, which
+is a mild check that nothing about the new cache or the terminal-frame change
+broke the model.
+
+The divergence, if it comes, appears where BIG's repetition accumulates: 25
+epochs against 1.9 at 50k, 51 against 3.9 at 100k. **The 50k and 100k points
+are the real test**, and the honest reading of 10k is "no information yet".
