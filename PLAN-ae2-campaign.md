@@ -1098,3 +1098,9 @@ from BIG's. Shortening FRESH and spending the remaining night on a larger
 model may then beat running FRESH to 400k -- but that depends on the
 data-rich capacity exponent, which has never been measured, so it will be
 measured before a night is committed to it.
+- **16:10 60k: FRESH 0.1490 A vs BIG 0.1634 A (+8.8%, gap still widening).**
+  **FRESH has matched BIG's entire 230,000-step run in 60,000 steps** --
+  BIG finished at 0.1480 A. That is ~3.8x step efficiency from data alone, on
+  identical architecture and hyperparameters. Raw 20k-60k fit now -0.203,
+  projecting 0.101 A at 400k; calibrated by BIG's measured 19% early-fit bias,
+  **~0.120 A**. AE1 on this split remains 0.07589 A.
