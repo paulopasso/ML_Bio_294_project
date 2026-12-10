@@ -470,3 +470,14 @@ Corrected 01:36.*
   on, mid-comparison. `data/ae2_val_ids.txt` now pins the **exact 402
   validation accessions**, and the builder **refuses to write** if any of
   them is missing, so the test set cannot silently shrink either.
+- **12:35 The AFDB id list is not merely mis-versioned, it is stale.**
+  The first sweep issued all 30,000 queued requests in ~54 min (~9 req/s)
+  but only **2,324 succeeded (7.8%)**. Sampling confirms why: most of those
+  accessions **404 under v6**. AFDB v6 is built on a newer UniProt release
+  and dropped entries that existed at v4, so `data/AFDB_IDs-512.txt` points
+  largely at structures that no longer exist. Anyone reusing that file
+  should expect ~8% yield, not 100%.
+  Relaunched across the remaining **310,291** untried accessions at 48-way
+  parallelism; 404s are cheap, so the limit is request rate, not bandwidth.
+  At ~9 req/s and 8% yield that is ~6,300 more proteins by 15:00, for
+  ~12,800 total -- about **3x** the original 4,212.
