@@ -55,7 +55,11 @@ def one(path_str: str):
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--structures", type=Path, default=Path("data/structures"))
+    ap.add_argument("--structures", type=Path, nargs="+",
+                    default=[Path("data/structures")],
+                    help="one or more directories of .pdb files; the random "
+                         "AFDB sample and the bulk proteomes live in separate "
+                         "directories and are both wanted")
     ap.add_argument("--out", type=Path, default=Path("data/ae2_cache.npz"))
     ap.add_argument("--val-frac", type=float, default=0.1)
     ap.add_argument("--workers", type=int, default=8)
@@ -68,8 +72,15 @@ def main() -> None:
                          "reference quietly changes its own test set.")
     args = ap.parse_args()
 
-    files = sorted(str(p) for p in args.structures.glob("*.pdb"))
-    print(f"{len(files)} pdb files")
+    seen: dict[str, str] = {}
+    for d in args.structures:
+        n0 = len(seen)
+        for p in sorted(d.glob("*.pdb")):
+            seen.setdefault(p.stem, str(p))   # first directory wins on collision
+        print(f"  {d}: {len(list(d.glob('*.pdb')))} pdb files, "
+              f"{len(seen)-n0} new accessions")
+    files = [seen[k] for k in sorted(seen)]
+    print(f"{len(files)} unique accessions across {len(args.structures)} directories")
     from collections import Counter
     why = Counter()
     keep = []
