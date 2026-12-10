@@ -559,3 +559,51 @@ Read out of `checkpoints/AE1_ucond_512.ckpt` (`hyper_parameters.cfg_ae`):
   families within each organism. The 30%-identity cluster split is therefore
   not a nicety here; without it our validation number would not be
   comparable to a number measured on a representative set.
+
+## 14:30 Flow matching model written, verified, and sized against theirs.
+
+- **`laprot/ae2/flow.py`** -- rectified-flow velocity model over `(Ca, z)`,
+  the exact pair the frozen decoder consumes, so the generative half matches
+  La-Proteina's factorisation. 14.40 M params at token_dim 384 / 12 layers.
+- **Canonicalisation instead of equivariance.** A sample's global orientation
+  is arbitrary, so generation does not need an equivariant network -- it needs
+  an orientation-consistent training distribution. Structures are rotated
+  onto their Ca principal axes, axis signs fixed by the third moment, frame
+  forced right-handed. This is the project's rotation-removal idea applied to
+  generation, and it is why the trunk can be a plain transformer.
+  Verified: rotation-invariant to **1e-14**, Ca pairwise distances preserved
+  to **6e-15**, padding zeroed, gradients flow, sampling runs.
+- **Limitation found by testing, then measured rather than hand-waved.**
+  Near-degenerate inertia makes the frame unstable: on a synthetic helix a
+  1e-3 nm perturbation swapped an axis and moved coordinates **2.4 nm**. No
+  canonicalisation can avoid this (there is no continuous section of SO(3)
+  over shape space). Prevalence on 1,500 real proteins: **0.8%** have a top-2
+  eigenvalue ratio below 1.10 (**1.9%** for mid-2), median top-2 ratio 2.67.
+  So ~98% of chains get a stable frame and the rest contribute a little label
+  noise, not a correctness bug.
+- **`scripts/ae2_flow_train.py`** -- freezes a trained AE, takes the
+  deterministic `z = ln_z(mean)`, standardises `z` per dimension and Ca by one
+  global scale (flow matching couples data to an isotropic N(0,I) prior; an
+  unstandardised block would dominate the velocity target), stores both in the
+  checkpoint so sampling inverts them.
+- **Validation made deterministic.** The first version drew random `t` and
+  random noise per validation; measured spread across repeats was **0.395 on
+  a loss of ~3.8**, about 10%, which would have masked any real improvement.
+  It now uses a fixed t-grid (0.125/0.375/0.625/0.875) and seeded noise:
+  spread **0.00**.
+- **Whole-system size, both measured from checkpoints.** `LD1_ucond_notri_512`
+  bundles a frozen AE (256.18 M, `fm.*`) plus the flow network itself
+  (158.40 M, `nn.*`):
+
+  | | La-Proteina | ours | ratio |
+  |---|---|---|---|
+  | autoencoder | 256.18 M | 23.82 M | 10.8x |
+  | flow network | 158.40 M | 14.40 M | 11.0x |
+  | **whole system** | **414.58 M** | **38.22 M** | **10.8x** |
+
+- **Honest limit on evaluating the flow model here:** designability needs
+  sampling plus ESMFold, and `vendor/.../generate.py` hard-asserts CUDA. On
+  this machine the flow model can be reported as held-out loss plus
+  structural statistics (Ca-Ca distance distribution, radius of gyration,
+  clash rate) against real data -- **not** as designability. Any claim about
+  generation quality has to wait for a CUDA box.

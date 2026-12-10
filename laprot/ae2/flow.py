@@ -163,12 +163,21 @@ class FlowModel(nn.Module):
         v = self.out(h) * mask[..., None].to(h.dtype)
         return v[..., :3], v[..., 3:]
 
-    def loss(self, x1, z1, resseq, mask):
-        """Rectified-flow objective: regress the straight-line velocity."""
+    def loss(self, x1, z1, resseq, mask, t=None, x0=None, z0=None):
+        """Rectified-flow objective: regress the straight-line velocity.
+
+        `t`, `x0` and `z0` can be supplied to make the estimate deterministic.
+        Validation does so: with random t and random noise, two successive
+        validations differ by which path was sampled as much as by the model,
+        and the curve is unreadable.
+        """
         b = x1.shape[0]
-        t = torch.rand(b, device=x1.device)
-        x0 = torch.randn_like(x1)
-        z0 = torch.randn_like(z1)
+        if t is None:
+            t = torch.rand(b, device=x1.device)
+        if x0 is None:
+            x0 = torch.randn_like(x1)
+        if z0 is None:
+            z0 = torch.randn_like(z1)
         tt = t[:, None, None]
         x_t = (1 - tt) * x0 + tt * x1
         z_t = (1 - tt) * z0 + tt * z1
