@@ -708,3 +708,35 @@ Conveniently, the fresh run is itself the experiment: same architecture and
 step budget on ~12x the unique residues. If it lands well below 0.151, data
 was the binding constraint; if it plateaus near the same place, the limit is
 capacity, architecture or optimisation, and the next lever is not more data.
+
+## 14:25 The whole campaign is chained and armed, with a guard before each step.
+
+`scratchpad/launch.sh` is running and waiting on the downloads. It will, in
+order: build the cache over both structure directories, cluster-split at 30%
+identity, apply the split, **stop the BIG reference run**, re-measure AE1 on
+the new split, train the fresh autoencoder (encoder + decoder together), then
+train the flow model on that AE's latents, then evaluate it.
+
+Ten abort guards, so a long run cannot start on data that failed a check:
+- at least 30,000 raw structures before building anything;
+- at least 25,000 proteins in the built cache;
+- cache build, split and split-application each must exit clean;
+- **val fraction must land in 4-18%** -- catches both a rounding-error holdout
+  and a split that swallowed half the data;
+- BIG must actually be gone before the GPU is reused (`pkill` then verify),
+  since two MPS trainers at once is the one thing that reliably wrecks a run;
+- the AE checkpoint must exist before the flow model is launched.
+
+Sequencing is strict rather than parallel: the flow model starts only after
+the AE exits, so they never share the GPU.
+
+Budget: AE 400,000 steps (BIG measured 13.6 steps/s, so ~8 h), flow 200,000
+steps. 400k steps at batch 3 and crop 128 is ~153 M residue-samples, about 17
+epochs over the expected 9.1 M residues -- no heavy repetition, unlike the
+203 epochs the earlier runs did over 4,212 proteins.
+
+Verified before arming: checkpoints land at `checkpoints/ae2/<tag>_<arm>.pt`
+so the flow step's path is right, and `--no-normalize-latent` really does set
+`normalize_latent False`, which makes `ln_z` an Identity. That leaves the
+latent at an arbitrary scale, which is exactly why the flow trainer
+standardises `z` per dimension.
