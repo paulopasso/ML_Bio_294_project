@@ -287,3 +287,72 @@ Corrected 01:36.*
   cosine anneal and the final model is left un-annealed at a high learning
   rate. Checkpoints land every 20k steps, so the worst case is now "stop and
   anneal from the last checkpoint" rather than "discard the run".
+- **07:38 First validation point is ahead of the extrapolation.** Step 20k
+  (7.7 M residues): **0.1983 A observed vs 0.2174 predicted**, about 9%
+  better than the residues^-0.30 power law. Sequence recovery is 1.000, which
+  per PREREG-ae2.md is **not** a result and will not be reported as one.
+- **07:38 Rate is drifting down**: windows 13.0, 12.1, 11.8 steps/s, median
+  12.1. At that rate 600k steps finishes 20:59, which leaves no room for the
+  six pre-registered S1 control arms (~2.8 h).
+- **07:38 Decision: do NOT restart A3 at a lower step count.** Restarting to
+  fit the cosine into budget would throw away the 20k steps already done.
+  Instead, let A3 run on its 600k schedule until ~16:15, then stop it and use
+  `--resume` for a short annealing phase (~15k steps, lr decaying to ~0) to
+  land the model properly, then evaluate, then run S1. This keeps every step
+  AND gets a proper anneal -- the reason resume was added an hour ago.
+  Projected: ~395-410k steps (152-157 M residues) by 16:15, anneal to ~16:40,
+  eval ~16:50, S1 arms to ~19:40.
+  Predicted endpoint ~0.0879 A from the power law, or ~0.080 A if the
+  current 9% outperformance holds -- against AE1's 0.0753 A at 39.9x the
+  parameters. **That is 1.06-1.17x AE1's error, not parity.** If it lands
+  there, the honest claim is "within ~17% of AE1's reconstruction error at
+  1/40th the parameters", not "matched La-Proteina".
+- **08:09 The 9% outperformance is gone, and the fitted exponent is flatter
+  than assumed.** Validation step 40k (15.4 M residues): **0.1759 A vs
+  0.1765 predicted -- exactly on the power law**, where step 20k had been 9%
+  ahead. So the optimistic ~0.080 A figure quoted at 07:38 is withdrawn.
+  Worse, A3's own two validation points fit an exponent of **-0.173**, not
+  the **-0.300** assumed from the batch-8 run. Extrapolating A3's own slope
+  to ~145 M residues gives **~0.119 A (1.58x AE1)** rather than 0.090 A.
+  Caveat, stated plainly: two points this early in training are a weak basis
+  for an exponent, and power laws in training curves are not stable over the
+  first few percent of a run. I will refit at 60k and 80k before treating
+  either number as the projection. But the direction of the revision is
+  unfavourable and the user has been told.
+
+## 08:41 Parity is not reachable by training longer. Campaign restructured.
+
+- **The 6.43 M curve, four measured points** (batch 3, crop 128, 384 res/step):
+
+  | step | residues | val RMSD |
+  |---|---|---|
+  | 20k | 7.7 M | 0.1983 A |
+  | 40k | 15.4 M | 0.1759 A |
+  | 60k | 23.0 M | 0.1670 A |
+
+  Three-point log-log fit: exponent **-0.159**, against the **-0.300** I had
+  assumed from the batch-8 run and the **-0.173** two-point fit at 08:09.
+  The slope got flatter each time I refitted it.
+- **What that implies.** Projections at this slope: 0.1264 A at 130 M
+  residues (1.68x AE1), 0.1154 A at the full 600k plan (1.53x AE1). Reaching
+  AE1's 0.0753 A would take **~3.45 billion residues, about 192 hours (8
+  days)** of continuous training. **A flat exponent is the signature of a
+  capacity floor, not a compute shortfall.** More hours on this model cannot
+  close the gap, so spending the remaining ~12 h on it would buy a marginally
+  better number and no new knowledge.
+- **The earlier projections are withdrawn in order:** ~0.080 A (07:38,
+  optimistic), ~0.0899 A (08:09, assumed exponent), ~0.119 A (08:09,
+  two-point). The measured answer for this model is ~0.12-0.13 A.
+- **Remaining time reallocated to the two answerable questions:**
+  1. **S1, the pre-registered gate** -- local vs global at matched budget,
+     3 seeds x 2 arms, 20k steps each (~2.8 h). This is the actual
+     scientific claim of the project and it was still unrun.
+  2. **Capacity scaling at matched residues** -- 10.79 M and 23.83 M, each
+     40k steps = 15.4 M residues, exactly where 6.43 M scored 0.1759 A
+     (~4 h). Three measured points of error-floor vs parameter count answer
+     "how many parameters do we need for AE1 quality" with data instead of
+     a single extrapolation. It also reopens, properly this time, the
+     10.79 M question I closed wrongly at 03:20.
+- A3/A4 (the 6.43 M long run) is **stopped at 60k steps** with its curve
+  established. Its checkpoint and four validation points are kept as the
+  smallest point on the capacity curve.

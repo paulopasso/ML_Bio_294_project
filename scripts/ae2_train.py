@@ -197,16 +197,22 @@ def main() -> None:
             torch.mps.empty_cache()
 
         if (step + 1) % args.log_every == 0:
+            try:
+                mps_cur = torch.mps.current_allocated_memory() / 2**30
+                mps_drv = torch.mps.driver_allocated_memory() / 2**30
+            except Exception:
+                mps_cur = mps_drv = float("nan")
             row = dict(step=step + 1, secs=round(train_secs, 1),
                        wall=round(time.time() - t0, 1),
+                       mps_gb=round(mps_cur, 2), mps_drv_gb=round(mps_drv, 2),
                        lr=opt.param_groups[0]["lr"], gnorm=float(gnorm),
                        **{k: round(float(v), 5) for k, v in metrics.items()})
             run.append(row)
             with log_path.open("a") as fh:
                 fh.write(json.dumps(row) + "\n")
-            print(f"  step {step+1:6d} {train_secs:7.0f}s step "
-                  f"{row['wall']:7.0f}s wall  loss {row['loss']:.4f} "
-                  f"rmsd {row['rmsd_A']:.3f}A  seq {row['seq_acc']:.3f}", flush=True)
+            print(f"  step {step+1:6d} {row['wall']:7.0f}s wall  "
+                  f"mps {row['mps_gb']:.2f}/{row['mps_drv_gb']:.2f}GB  "
+                  f"loss {row['loss']:.4f} rmsd {row['rmsd_A']:.3f}A", flush=True)
 
         if (step + 1) % args.val_every == 0 or step + 1 == args.steps:
             vraw = evaluate(model, val_batches, args.kl_weight)
