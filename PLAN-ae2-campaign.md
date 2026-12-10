@@ -880,3 +880,38 @@ which costs some of the 10.8x size advantage), or find more architectural wins
 of the kind the terminal-frame fix was. That fix is evidence such wins exist
 -- our interior error is a fairly uniform ~2.06x AE1, and a uniform factor is
 what scale or architecture has to close.
+
+## 14:38 Fresh run launched. Every gate passed, and one number came in worse.
+
+The chain ran unattended from downloads to training:
+
+| step | result |
+|---|---|
+| raw structures | 50,894 (two dirs, de-duplicated to 50,892 accessions) |
+| cache | **40,493 proteins / 9,930,514 residues** / 2,645 MB (79.6% yield: 5,127 failed pLDDT, 5,272 failed length) |
+| split at 30% id | **18,807 clusters**, largest 242, 13,344 singletons |
+| validation | **4,053 (10.01%) in 1,851 clusters**, no cluster spans the split |
+| AE1 re-measured on THIS split | **0.07589 A** (120 proteins, 21,696 residues) |
+| fresh AE | launched 14:37:54, 23.82 M, normalize_latent False |
+
+**The honest reference is now 0.07589 A**, measured on the same held-out
+proteins our model will be scored on. It is close to the old 0.0753 A, so the
+new split is comparably hard -- but it is the figure to quote from here, and
+the old one should not be used again.
+
+**The number that came in worse than estimated: redundancy.** The 4,000-
+structure sample suggested 1.30 proteins per cluster; the full set gives
+**2.15**, with a largest cluster of 242. Whole proteomes share far more
+orthologous families than a spread sample revealed -- ribosomal and other core
+machinery recur across all twelve bacteria. So the data increase is two
+different numbers depending on what drives scaling:
+
+- raw residues: **13.2x** -> projects to 0.119 A
+- independent clusters at 30% id: **4.55x** -> projects to 0.127 A
+
+Tonight's realistic range is therefore **0.119-0.127 A**, slightly worse than
+the 0.119 A quoted to Paul earlier, and that correction belongs on the record.
+Diversity, not volume, is the thing we are short of: adding more bacterial
+proteomes would keep inflating residues while barely moving cluster count.
+If data turns out to be the binding lever, the next download should target
+diverse organisms (eukaryotes, archaea, phages) rather than more bacteria.
