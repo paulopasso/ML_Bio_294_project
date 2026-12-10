@@ -481,3 +481,48 @@ Corrected 01:36.*
   parallelism; 404s are cheap, so the limit is request rate, not bandwidth.
   At ~9 req/s and 8% yield that is ~6,300 more proteins by 15:00, for
   ~12,800 total -- about **3x** the original 4,212.
+
+## 13:15 Full clean rebuild, per Paul: everything from scratch, no leak.
+
+Paul's instruction: retrain the autoencoder, the decoder and the flow
+matching model from scratch, on a properly sized dataset, with train and
+validation split properly and no data leak, in one clean run.
+
+- **Data: bulk proteome tarballs, not per-file HTTP.** The per-file sweep was
+  capped twice over -- `AFDB_IDs-512.txt` is stale (only ~7.75% of its
+  accessions still resolve under v6) so it tops out near 28,000, and at
+  ~1.2 files/s it would need 8 h. AFDB publishes **v6 proteome tarballs**:
+  the first 14 by size (bacteria and archaea, 4.33 GB) hold ~43,000
+  structures, and bacterial chains are mostly <=512 residues at high pLDDT so
+  the filter pass rate is good. Single stream measures **5.4 MB/s** while 3
+  parallel streams aggregate only 2.5 MB/s, so the fetch is sequential by
+  design. Half of each tar is `.cif.gz` that is skipped; only `.pdb.gz` is
+  extracted, gunzipped to `{accession}.pdb`, and the tar deleted immediately
+  so peak disk stays near one tarball plus the structures.
+  This host truncates long transfers, so each tarball is re-requested with
+  `-C -` until its local size matches Content-Length. A first version of that
+  loop crawled at 0.1 MB/s against an available 5.4 MB/s and was rewritten.
+- **The split is now homology-aware, and the first version of it was wrong.**
+  `mmseqs2` was not installed, so the first attempt clustered MinHash
+  signatures over 5-mer sets. A self-test on synthetic homologues at 90%
+  identity caught **19 of 120 true pairs**: at 90% identity about
+  `0.9**5 = 59%` of 5-mers survive, giving Jaccard ~0.42, just under the 0.45
+  threshold -- and k-mer Jaccard cannot see remote homology at any threshold.
+  **A leak check that reports "no leak" because it is blind is worse than
+  none**, which is why it was self-tested before use.
+  `mmseqs2` was then installed via Homebrew, and `scripts/ae2_split.py`
+  clusters at **30% sequence identity** (the usual redundancy-removal
+  threshold) and assigns **whole clusters** to one side, so no validation
+  protein has a homologue above 30% identity in training.
+  This matters specifically here: four of the 14 proteomes (E. coli,
+  Salmonella, Shigella, Klebsiella) are Enterobacteriaceae sharing thousands
+  of orthologues, and paralogue families inside each proteome do the same. A
+  random split would have leaked heavily.
+  Sanity check on the old random-AFDB cache: 4,212 proteins -> 4,133 clusters
+  (1.02 proteins per cluster), i.e. almost no redundancy, as expected for a
+  random sample. The proteome data will show real redundancy and is where
+  this matters.
+- **Consequence for the AE1 reference.** The 0.0753 A figure was measured on
+  the old 402-protein validation set. The new split has a different
+  validation set, so **AE1 must be re-measured on it** before any ratio is
+  quoted. Comparing a new number against the old reference would be invalid.
