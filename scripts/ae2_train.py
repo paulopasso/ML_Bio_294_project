@@ -227,6 +227,8 @@ def main() -> None:
             use_ema = vema["loss"] <= vraw["loss"]
             vm = vema if use_ema else vraw
             row = dict(step=step + 1, secs=round(train_secs, 1), ema_better=use_ema,
+                       val_rmsd_raw_A=round(float(vraw["rmsd_A"]), 5),
+                       val_rmsd_ema_A=round(float(vema["rmsd_A"]), 5),
                        **{f"val_{k}": round(float(v), 5) for k, v in vm.items()},
                        **{f"raw_{k}": round(float(v), 5) for k, v in vraw.items()})
             run.append(row)

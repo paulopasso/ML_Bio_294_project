@@ -356,3 +356,47 @@ Corrected 01:36.*
 - A3/A4 (the 6.43 M long run) is **stopped at 60k steps** with its curve
   established. Its checkpoint and four validation points are kept as the
   smallest point on the capacity curve.
+- **09:30 Paul raises a real flaw in the capacity sweep.** A larger model
+  needs more residues simply to amortise its extra parameters, so at a
+  matched 15.4 M-residue budget the 23.83 M arm may well land *behind* the
+  6.43 M arm. Reading that as "capacity does not help" would be wrong -- it
+  would mean "undertrained at this budget". Single-endpoint comparison at
+  matched data cannot separate capacity from data.
+  **Fix:** `--val-every 2500` on both sweep arms, giving ~16 validation
+  points each instead of 4. The comparison becomes **curve vs curve** --
+  each size's own fitted slope and its own extrapolated floor -- rather than
+  one point against another. A bigger model that is behind at 15.4 M but
+  decaying faster is the signature of capacity helping with a later
+  crossover, and that is visible in slopes and invisible in endpoints.
+  Expect the crossover to sit beyond tonight's budget; the deliverable is
+  the slope comparison, not a winner.
+- **09:30 Paul: "I don't want you to diagnostic, I want you to do it."**
+  Fair. The matched-budget capacity sweep and the remaining S1 arms are
+  cancelled; all remaining time goes to one long run of the 23.83 M model
+  (10.8x smaller than AE1), launched 09:27, 400k steps, batch 3, crop 128.
+- **09:30 Partial S1 evidence, worth keeping even though the gate is now
+  unrun.** Seed 0 only, before cancellation:
+    * local 10k steps **0.2160 A**, 20k steps **0.1759 A**
+    * global 10k steps **0.3244 A**
+  At the matched 10k-step budget the local (rotation-free) arm is
+  **1.50x better** than the global arm. That is one seed, so S1 as
+  pre-registered (all three seeds) is **NOT** satisfied and must not be
+  reported as satisfied. But the direction is large and matches the
+  hypothesis. Worth finishing on another day; the arms are ~30 min each.
+- **10:20 The 30k "regression" on BIG is a reporting artifact of my own
+  making, not a real one.** The validation RMSD read 0.1961 at 20k and
+  0.2178 at 30k, which looks like divergence. It is not: `val_loss` improved
+  monotonically throughout (0.00244 -> 0.00205 -> 0.00178). The cause is the
+  trainer's "report whichever of raw/EMA is better" logic -- it **selects by
+  loss but reports that model's RMSD**, so 10k and 20k are EMA numbers while
+  30k (`ema_better=False`) is a raw number. Mixing the two makes the RMSD
+  curve non-monotone for no real reason.
+  **Fixes:** the trainer now logs `val_rmsd_raw_A` and `val_rmsd_ema_A`
+  separately so no future curve can mix them (takes effect on the next run,
+  not on BIG, which is mid-flight). For BIG, the authoritative endpoint will
+  come from `scripts/ae2_eval.py` on the saved checkpoint, which is a single
+  consistent measurement on full held-out chains.
+  **Consequence for the comparison I reported:** BIG's 10k and 20k gaps
+  (1.16x, 1.11x) are EMA-vs-EMA against the small model and stand. The 30k
+  point should not be compared to them, and the "slope -0.151" fit computed
+  over the mixed points is unreliable -- withdrawn.
