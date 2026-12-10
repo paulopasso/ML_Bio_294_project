@@ -941,3 +941,11 @@ against BIG's 0.165 A.
 
 Expect lower yield from eukaryotes than the 79.6% seen here: more proteins
 exceed 512 residues and disordered regions fail the pLDDT >= 80 filter.
+- **14:52 KL weight checked against AE1, and it matches.** The first loss row
+  showed KL contributing 54% of total (`struct 0.00143`, `kl 16.72 x 1e-4 =
+  0.00167`), which would be worth chasing if we were over-regularising
+  relative to the reference. We are not: AE1's own config carries
+  `kl: {weight: 0.0001}`, identical to ours. All three latent-side settings
+  are now verified equal to AE1 -- `latent_z_dim 8`, `normalize_latent False`,
+  `kl weight 1e-4` -- so none of them explains the gap, and none of them is a
+  confound in the comparison.
