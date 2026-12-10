@@ -837,3 +837,46 @@ matched-step comparisons against BIG stay valid for interior residues.
 genuine correctness bug and it is free at training time, but it is not the
 route to 0.1 A. That route is data (tonight's 12x, measured by ~16:30) and
 capacity.
+
+## 14:35 What it would actually take to get under 0.1 A.
+
+Paul's requirement is explicit now, so all three levers were measured rather
+than assumed.
+
+**Steps: dead end.** Val-loss exponent -0.201, so RMSD ~ steps^-0.10.
+Halving needs ~981x more steps.
+
+**Capacity: nearly flat, at least on the small dataset.** A3 (6.43 M) against
+BIG (23.82 M), same data, matched steps:
+
+| step | 6.43 M | 23.82 M | gain |
+|---|---|---|---|
+| 20k | 0.1983 | 0.1961 | 1.1% |
+| 40k | 0.1759 | 0.1711 | 2.7% |
+| 60k | 0.1666 | 0.1634 | 1.9% |
+
+3.7x the parameters bought 1-3%: exponent **-0.015**. Important caveat: this
+was measured where data was plausibly the binding constraint, so it is a lower
+bound on what capacity is worth in a data-rich regime, not a verdict.
+
+**Data: the only lever with room, and it is shallow.** Estimating its exponent
+from the AE1 gap -- AE1 saw ~15,252x BIG's residues and is 1.86x better than
+our post-fix 0.140 A -- gives **d = 0.064**. That estimate is deliberately
+generous to us: it credits none of AE1's advantage to its 10.8x parameter
+count, so the true data exponent is probably lower still.
+
+**Consequences, stated plainly:**
+- tonight (12x data, 0.140 A baseline): 12^0.064 = 1.17x -> **~0.119 A**;
+- reaching 0.100 A by data alone needs **~186x** BIG's data, about 140 M
+  residues or ~610,000 proteins -- a ~37 GB cache against **11 GB free**, so
+  it does not fit this machine even with PDBs deleted after caching;
+- the disk ceiling here (~11 GB) caps us near 180,000 proteins, which projects
+  to ~0.108 A. Still not under 0.1.
+
+So **0.1 A is very unlikely tonight, and is probably not reachable on this
+machine by data alone.** The honest routes are: scale capacity as well as data
+once the data-rich capacity exponent is known (which tonight measures, and
+which costs some of the 10.8x size advantage), or find more architectural wins
+of the kind the terminal-frame fix was. That fix is evidence such wins exist
+-- our interior error is a fairly uniform ~2.06x AE1, and a uniform factor is
+what scale or architecture has to close.
