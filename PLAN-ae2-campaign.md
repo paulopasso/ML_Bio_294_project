@@ -1055,3 +1055,12 @@ epochs by 400k against BIG's 203.7, and repetition is what flattened BIG.
 **Paul's decision recorded: accuracy over size.** If FRESH plateaus above
 0.1 A, scale capacity even though it costs the 10.8x size claim, and report
 the honest ratio achieved.
+- **15:40 Decision: the eukaryotic fetch stays parked, even though data is now
+  proven to be the lever.** Three reasons. The data cannot help the run already
+  in flight -- only a future one. The current trajectory (-0.210 over 30k-40k)
+  projects **0.098 A at 400k**, so the run on track to Paul's target should not
+  be put at risk. And the fetch's caching bursts compete for CPU with the
+  trainer's data loading; a 20% slowdown would add ~1.7 h and push the flow
+  model past midnight. Revisit when FRESH's curve flattens or finishes -- at
+  that point more data (or capacity, which Paul has authorised at the cost of
+  the size claim) becomes the next arm rather than a parallel distraction.
