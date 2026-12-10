@@ -1064,3 +1064,37 @@ the honest ratio achieved.
   model past midnight. Revisit when FRESH's curve flattens or finishes -- at
   that point more data (or capacity, which Paul has authorised at the cost of
   the size claim) becomes the next arm rather than a parallel distraction.
+
+## 15:55 50k point in. Data confirmed; the extrapolation is calibrated, and honest.
+
+| step | FRESH | BIG | FRESH better |
+|---|---|---|---|
+| 10k | 0.2485 | 0.2503 | +0.7% |
+| 20k | 0.1868 | 0.1961 | +4.7% |
+| 40k | 0.1584 | 0.1711 | +7.4% |
+| **50k** | **0.1542** | 0.1654 | **+6.7%** |
+
+**Step efficiency: FRESH reaches 0.1542 A at 50k; BIG needed 120k. 2.4x.**
+
+**On projecting forward, with the over-optimism measured rather than guessed.**
+A fit on FRESH's 20k-50k range gives exponent -0.213 and predicts 0.098 A at
+400k. Before trusting that, the same method was tested on BIG, where the
+answer is known:
+
+- BIG fitted on 20k-50k only: exponent -0.186, predicting **0.125 A** at 230k;
+- BIG actually finished at **0.148 A**, so the early fit **over-predicted by
+  19%**, because its exponent flattened from -0.186 to -0.115 over the full
+  range.
+
+Applying that measured bias to FRESH gives **~0.116 A at 400k**, and the
+defensible range is **0.107-0.121 A**. So the 0.098 A figure quoted at 15:40
+was an uncalibrated early-range extrapolation and should be read as the
+optimistic end, not the expectation.
+
+**Consequence: under 0.1 A probably needs the capacity arm**, which Paul has
+pre-authorised at the cost of the size claim. The sensible moment to decide is
+around 100k-150k, when FRESH's own flattening is visible rather than inferred
+from BIG's. Shortening FRESH and spending the remaining night on a larger
+model may then beat running FRESH to 400k -- but that depends on the
+data-rich capacity exponent, which has never been measured, so it will be
+measured before a night is committed to it.
