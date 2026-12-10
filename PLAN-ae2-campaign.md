@@ -972,3 +972,40 @@ broke the model.
 The divergence, if it comes, appears where BIG's repetition accumulates: 25
 epochs against 1.9 at 50k, 51 against 3.9 at 100k. **The 50k and 100k points
 are the real test**, and the honest reading of 10k is "no information yet".
+
+## 15:00 Diversity path unblocked (built, tested, NOT started).
+
+The eukaryotic queue is ~22 GB of PDBs against ~11 GB free, so it only works
+if each proteome is cached and its PDBs deleted before the next is fetched.
+That produces several cache files, which then have to become one.
+
+**`scripts/ae2_cache_merge.py`** does that without the memory blow-up a naive
+merge would cause (`np.concatenate` over loaded caches holds every input plus
+the output; one 40,000-protein cache is 2.65 GB). Each output field is built
+as a memory-mapped `.npy`, filled one input at a time, and the finished files
+are zipped into the `.npz` with `zipfile` directly, so the archive is never in
+RAM either. Peak is one input's largest array.
+
+Two correctness decisions worth recording:
+- **duplicate accessions dropped, first file winning.** Reference proteomes
+  overlap, and a protein present twice could otherwise land in both train and
+  validation -- leakage by bookkeeping rather than by homology.
+- **`is_val` deliberately not carried over.** A cluster that is a singleton in
+  one file may have homologues in another, so the split must be recomputed
+  over the merged set. The merged file is written all-training and the script
+  says so on exit.
+
+Verified on two overlapping 90-protein caches: 170 proteins out (10
+duplicates dropped), **0 mismatches** against the sources across all five
+arrays, no duplicates in the output, `starts` consistent with
+`cumsum(lengths)`, `is_val` all False, and `Cache` loads the result.
+
+**`scratchpad/diverse_fetch.sh`** drives it: fetch, cache, delete PDBs,
+repeat, with a 7 GB disk floor. Writing it exposed a real bug -- `one_tar.sh`
+hardcoded `data/structures_bulk` and silently ignored any destination passed
+to it, so every eukaryotic proteome would have landed in the bacterial
+directory and been merged into the wrong cache. It now takes the destination
+as its second argument, defaulting to the old path.
+
+**Still not started**, for the same reason as before: the 50k comparison
+decides whether data is the lever worth spending disk and I/O on.
