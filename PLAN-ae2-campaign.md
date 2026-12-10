@@ -652,3 +652,29 @@ copied, and refuses to write unless the volume has 1.3x headroom.
 - 78 accessions shared with the known-good `ae2_cache.npz`: **0 mismatches**
   across coords, mask, aatype, plddt and resseq, so the parser and the new
   assembly reproduce the existing cache exactly.
+
+## 13:55 Measured the filter yield on bulk proteomes, which the old ID list hid.
+
+`AFDB_IDs-512.txt` was pre-filtered to <=512 residues, so the random sweep
+kept ~99.9% and told us nothing about real yield. Whole proteomes are not
+pre-filtered. Measured on a 400-structure spread sample:
+
+| outcome | count | share |
+|---|---|---|
+| kept | 297 | **74.25%** |
+| rejected, pLDDT < 80 | 54 | 13.5% |
+| rejected, length outside 32-512 | 49 | 12.25% |
+
+Two consequences:
+- **Raw downloads must exceed the target by ~35%.** 18,222 raw bulk is
+  ~13,530 usable; with the random sweep that is ~21,100 usable now.
+  Finishing the remaining proteomes (~25,000 raw) gives **~39,700 usable
+  proteins**, clearing Paul's 34,000 with margin.
+- **Bulk proteins are much longer**: median 242 residues against 149 in the
+  random sweep (256 mean vs the old cache's 179). So the residue count rises
+  faster than the protein count: **~9.1 M residues expected against the old
+  cache's 0.75 M, about 12x more unique data.**
+
+Disk is not a constraint: 4.2 GB holds 25,834 structures (tars are deleted
+after extraction), ~4.1 GB more is needed, and 20 GB is free against a 10 GB
+stop guard.
