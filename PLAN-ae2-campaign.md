@@ -526,3 +526,36 @@ validation split properly and no data leak, in one clean run.
   the old 402-protein validation set. The new split has a different
   validation set, so **AE1 must be re-measured on it** before any ratio is
   quoted. Comparing a new number against the old reference would be invalid.
+
+## 13:35 AE1's own config settles the data question: AFDB, and we already match it.
+
+Read out of `checkpoints/AE1_ucond_512.ckpt` (`hyper_parameters.cfg_ae`):
+
+- **`database_name: afdb_rep_v4`** -- the shipped autoencoder trained on the
+  AFDB **representative** set, not the PDB. Its selector:
+  `min_length: 32, max_length: 512, min_plddt_avg: 80, fraction: 1.0`.
+  Our cache builder already uses `MIN_LEN, MAX_LEN, MIN_PLDDT = 32, 512, 80`
+  -- an exact match, so the AFDB choice in this project was correct and
+  deliberate. (`configs/dataset/pdb/pdb_train_ucond.yaml`, which
+  `training_ae.yaml` defaults to, is a different template with max_length 256
+  and `fraction: 0.001`; it is not what the released 512-residue checkpoint
+  used. Reading the repo config alone would have been misleading.)
+- **Architecture:** latent_z_dim 8; encoder and decoder each 12 layers,
+  token_dim 768, nheads 12, pair_repr_dim 256, seq_sep_dim 127,
+  update_pair_repr False. Encoder pair features
+  `rel_seq_sep, x1_bb_pair_dists_nm, x1_bb_pair_orientation`; decoder
+  `rel_seq_sep, ca_coors_nm_pair_dists`.
+- **Parameter count verified by prefix:** encoder 128.24 M + decoder
+  127.94 M = **256.18 M**, with no EMA copy inflating it. So "23.82 M is
+  10.8x smaller" rests on a measured count.
+- **`normalize_latent: False` in AE1, while our `AEConfig` defaults to
+  `True`.** This is a genuine mismatch and the fresh run will match AE1.
+- **`GlobalRotationTransform` is in their training transforms**: AE1 sees
+  every structure in a random global orientation. That is exactly the
+  nuisance degree of freedom the local-frame arm removes by construction, so
+  the comparison is aimed at the intended question.
+- **`afdb_rep` is redundancy-reduced by construction.** Our bulk proteome
+  data is the opposite -- four Enterobacteriaceae proteomes plus paralogue
+  families within each organism. The 30%-identity cluster split is therefore
+  not a nicety here; without it our validation number would not be
+  comparable to a number measured on a representative set.
