@@ -1009,3 +1009,49 @@ as its second argument, defaulting to the old path.
 
 **Still not started**, for the same reason as before: the 50k comparison
 decides whether data is the lever worth spending disk and I/O on.
+
+## 15:40 Correction: data IS helping. My fit-gap inference was wrong.
+
+**The direct measurement, EMA against EMA at matched steps:**
+
+| step | FRESH (9.93 M res) | BIG (0.75 M res) | FRESH better |
+|---|---|---|---|
+| 10k | 0.24854 | 0.2503 | 0.7% |
+| 20k | 0.18679 | 0.1961 | 4.7% |
+| 40k | 0.15836 | 0.1711 | **7.4%** |
+
+The gap widens exactly as the epoch arithmetic predicted: nothing at 10k when
+neither run is repeating, growing as BIG starts cycling. **Data is the lever
+after all.**
+
+**Where my reasoning went wrong.** I ran a train-vs-val fit gap on BIG, got
+1.035 on RMSD after 117 epochs, and concluded "no generalisation gap, so the
+model is underfitting, so more data cannot help". The first two clauses are
+fine; the third does not follow. A fit gap measures **memorisation**, and its
+absence does not imply more data is worthless -- data can also help by
+reducing repetition staleness and covering more of conformational space, which
+is an optimisation effect rather than a generalisation one. BIG's own history
+shows it plainly: its exponent was -0.197 over 20k-40k and collapsed to
+**-0.083** over 40k-230k, which is when repetition set in. FRESH holds
+**-0.238** at the same point, steeper than BIG ever was.
+
+The lesson for this project: an inference from a diagnostic lost to a direct
+matched-step experiment. Where both are available, the experiment wins.
+
+**Updated projection at 400k, by how the exponent flattens:**
+
+| exponent held from 40k | RMSD at 400k |
+|---|---|
+| -0.08 (BIG's repetition-era rate) | 0.132 A |
+| -0.12 | 0.120 A |
+| -0.15 | 0.112 A |
+| **-0.20** | **0.100 A** |
+| -0.24 (current rate) | 0.091 A |
+
+So **under 0.1 A is genuinely in play tonight**, needing the exponent to hold
+near -0.20. That is plausible rather than wishful: FRESH reaches only 15.5
+epochs by 400k against BIG's 203.7, and repetition is what flattened BIG.
+
+**Paul's decision recorded: accuracy over size.** If FRESH plateaus above
+0.1 A, scale capacity even though it costs the 10.8x size claim, and report
+the honest ratio achieved.
