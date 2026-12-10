@@ -110,15 +110,36 @@ def main() -> None:
     else:
         is_val = np.array([val_fraction(p) < args.val_frac for p in pids])
 
-    out = dict(
-        coords=np.concatenate([r[0] for _, r in keep]),
-        mask=np.concatenate([r[1] for _, r in keep]),
-        aatype=np.concatenate([r[2] for _, r in keep]),
-        plddt=np.concatenate([r[3] for _, r in keep]),
-        resseq=np.concatenate([r[4] for _, r in keep]),
-        pids=pids, starts=starts, lengths=lengths, is_val=is_val,
-    )
+    # Assemble by filling preallocated arrays and dropping each record as it
+    # is copied, rather than np.concatenate over a list that is still fully
+    # alive. The list-plus-concatenate form holds two complete copies at once:
+    # measured at 266 bytes/residue, a 45,000-protein build peaks near 4.3 GB
+    # instead of 2.2 GB, and this machine has run with swap nearly full.
+    total = int(lengths.sum())
+    fields = [("coords", (total, 37, 3), np.float16),
+              ("mask", (total, 37), bool),
+              ("aatype", (total,), keep[0][1][2].dtype),
+              ("plddt", (total,), np.float16),
+              ("resseq", (total,), np.int32)]
+    out = {n: np.empty(sh, dt) for n, sh, dt in fields}
+    at = 0
+    for i, (_, rec) in enumerate(keep):
+        n = rec[0].shape[0]
+        for j, (name, _, _) in enumerate(fields):
+            out[name][at:at + n] = rec[j]
+        at += n
+        keep[i] = (None, None)          # free this record now, not at the end
+    assert at == total, f"filled {at} of {total} residues"
+    out.update(pids=pids, starts=starts, lengths=lengths, is_val=is_val)
+    del keep
+
     args.out.parent.mkdir(parents=True, exist_ok=True)
+    need = sum(a.nbytes for a in out.values()) / 1e9
+    free = __import__("shutil").disk_usage(args.out.parent.resolve()).free / 1e9
+    print(f"  writing {need:.2f} GB, {free:.1f} GB free on that volume", flush=True)
+    if free < need * 1.3:
+        raise SystemExit(f"refusing to write: need ~{need*1.3:.1f} GB headroom, "
+                         f"have {free:.1f} GB")
     np.savez(args.out, **out)
     mb = args.out.stat().st_size / 1e6
     print(f"wrote {args.out} | {len(pids)} proteins "

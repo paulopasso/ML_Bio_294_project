@@ -624,3 +624,31 @@ Read out of `checkpoints/AE1_ucond_512.ckpt` (`hyper_parameters.cfg_ae`):
   **Stated in the script itself: these are necessary conditions, not
   designability.** A model can produce plausible Ca geometry and still
   generate nothing foldable. Designability needs CUDA and ESMFold.
+
+## 13:40 Cache builder memory peak halved before the big build, not after.
+
+Measured the existing cache at **266 bytes/residue** (coords in float16 are
+83% of it). The old assembly built a list of per-protein records and then
+called `np.concatenate` over it while the list was still fully alive, so two
+complete copies existed at once:
+
+| build size | data | old peak | new peak |
+|---|---|---|---|
+| 34,000 proteins (~6.1 M residues) | 1.62 GB | ~3.24 GB | ~1.7 GB |
+| 45,000 proteins (~8.1 M residues) | 2.14 GB | ~4.29 GB | ~2.2 GB |
+
+That mattered because at the time of measuring, swap was at **9.66 of
+10.24 GB** and free RAM was 0.1 GB. A 4.3 GB transient during a two-hour
+build is how a build dies at the end.
+
+Now the builder fills preallocated arrays and drops each record as it is
+copied, and refuses to write unless the volume has 1.3x headroom.
+
+**Verified, because a silent change here would poison everything downstream:**
+- new assembly vs old `np.concatenate` on synthetic records: all five arrays
+  **byte-identical, dtypes included**;
+- real 140-structure build: completes, disk check prints, `--val-ids
+  /dev/null` accepted (0 of 0 requested, no crash);
+- 78 accessions shared with the known-good `ae2_cache.npz`: **0 mismatches**
+  across coords, mask, aatype, plddt and resseq, so the parser and the new
+  assembly reproduce the existing cache exactly.
