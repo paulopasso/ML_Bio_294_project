@@ -251,3 +251,39 @@ Corrected 01:36.*
   steps, ~5.3 h) with evaluation chained, then the six S1 arms with
   evaluation each. Budget note: the startup stall costs ~1.7 h across the six
   S1 processes and is included in the estimate.
+- **06:50 The binding constraint is free RAM, and it is not ours to free.**
+  With A2 running: **free RAM 0.10 GB**, swap 13.2 of 14.3 GB, GPU allocation
+  14.4 GB. The fixed-shape fix did NOT give a sustained rate in the real run:
+  A2's first clean window (2000->4000) was **1.90 steps/s**, ETA 36 h, against
+  the probe's 13.1. The difference between probe and run is not configuration
+  -- it is how much RAM happened to be free at the time. The probe ran when
+  ~2 GB was free; killing A2 released memory back to 1.29 GB immediately.
+  The memory is held by the user's own applications (Arc with many tabs, VS
+  Code, Spotify) plus 13 GB of their swapped pages. **Closing them would be
+  the single highest-leverage action available and it is Paul's call, not
+  mine** -- it risks his open work, so it will be asked, never done
+  unilaterally.
+  Note this also means the fixed-shape and `train_secs` fixes were still
+  worth making (they were real bugs, and the probe's 13.1 steps/s proves the
+  configuration is capable), but they were not the cause of the slowdown.
+- **07:04 Testing a footprint that fits:** batch 3 at crop 128 (384 residues
+  per step, ~0.37x the activation memory of batch 8). Throughput has to be
+  compared in **residues/second**, not steps/second, once batch size changes.
+  Targets, extrapolating RMSD proportional to residues^-0.30 from the measured
+  20.5 M residues -> 0.1619 A:
+    * parity (0.0753 A) needs ~252 M residues;
+    * at batch 8 / 1.90 st/s (1,946 res/s) that is 36 h -- infeasible;
+    * at batch 3 / 13 st/s (4,992 res/s) it is ~14 h -- tight but possible;
+    * at batch 8 / 13 st/s (13,312 res/s) it is 5.3 h -- the memory-blocked ideal.
+- **07:10 A3 launched** -- 6.43 M, batch 3, crop 128, 600k steps, lr 2.5e-4,
+  warmup 3000, cosine. Probe sustained 15.5-18 steps/s over 5000 steps
+  (5,963-6,906 res/s) with no startup stall. Six S1 control arms chained
+  after it, all at batch 3 so they are matched to each other.
+  S1's claim is local-vs-global at a matched budget; the budget itself
+  need not match A3's.
+- **07:10 Resume support added to the trainer** as insurance for a ~10 h run:
+  `--resume <ckpt>` restores weights and EMA and runs a fresh (short,
+  annealing) schedule. Without it, a run that has to be cut short loses its
+  cosine anneal and the final model is left un-annealed at a high learning
+  rate. Checkpoints land every 20k steps, so the worst case is now "stop and
+  anneal from the last checkpoint" rather than "discard the run".

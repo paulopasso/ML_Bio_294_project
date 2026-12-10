@@ -105,6 +105,10 @@ def main() -> None:
     ap.add_argument("--nheads", type=int, default=8)
     ap.add_argument("--latent-dim", type=int, default=8)
     ap.add_argument("--no-normalize-latent", action="store_true")
+    ap.add_argument("--resume", type=Path, default=None,
+                    help="continue from a checkpoint: load weights and EMA and "
+                         "run a fresh (usually short, annealing) schedule. "
+                         "Insurance for a long run that has to be cut short.")
     ap.add_argument("--empty-cache-every", type=int, default=200,
                     help="release the MPS allocator cache every N steps")
     ap.add_argument("--note", default="",
@@ -130,6 +134,11 @@ def main() -> None:
                    offset_prior_scale=not args.no_prior_scale,
                    offset_prior_learnable=args.prior_learnable)
     model = AE2(cfg).to(dev)
+    if args.resume:
+        blob = torch.load(args.resume, map_location=dev, weights_only=False)
+        model.load_state_dict(blob["model"])
+        print(f"[resume] weights from {args.resume} (its step {blob.get('step')})",
+              flush=True)
     model.train()
     npar = n_params(model)
 
@@ -147,6 +156,11 @@ def main() -> None:
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, betas=(0.9, 0.95),
                             weight_decay=0.01)
     ema = EMA(model, args.ema) if args.ema > 0 else None
+    if args.resume and ema:
+        blob = torch.load(args.resume, map_location=dev, weights_only=False)
+        if blob.get("ema"):
+            ema.shadow = {k: v.to(dev) for k, v in blob["ema"].items()}
+            print("[resume] EMA restored", flush=True)
 
     out_dir = Path("results/ae2"); out_dir.mkdir(parents=True, exist_ok=True)
     ck_dir = Path("checkpoints/ae2"); ck_dir.mkdir(parents=True, exist_ok=True)
