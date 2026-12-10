@@ -105,8 +105,17 @@ def main() -> None:
     ap.add_argument("--nheads", type=int, default=8)
     ap.add_argument("--latent-dim", type=int, default=8)
     ap.add_argument("--no-normalize-latent", action="store_true")
+    ap.add_argument("--empty-cache-every", type=int, default=200,
+                    help="release the MPS allocator cache every N steps")
+    ap.add_argument("--note", default="",
+                    help="recorded in the summary; use it to mark a run whose "
+                         "wall-clock is not comparable, e.g. 'contended'")
     ap.add_argument("--offset-prior", action="store_true",
-                    help="predict mean conformer + scaled residual (local arm only)")
+                    help="predict mean conformer + residual (local arm only)")
+    ap.add_argument("--no-prior-scale", action="store_true",
+                    help="with --offset-prior, do NOT scale the residual")
+    ap.add_argument("--prior-learnable", action="store_true",
+                    help="with --offset-prior, let the mean table be tuned")
     args = ap.parse_args()
 
     torch.manual_seed(args.seed)
@@ -117,7 +126,9 @@ def main() -> None:
                    pair_dim=args.pair_dim, enc_layers=args.enc_layers,
                    dec_layers=args.dec_layers, nheads=args.nheads,
                    normalize_latent=not args.no_normalize_latent,
-                   offset_prior=args.offset_prior)
+                   offset_prior=args.offset_prior,
+                   offset_prior_scale=not args.no_prior_scale,
+                   offset_prior_learnable=args.prior_learnable)
     model = AE2(cfg).to(dev)
     model.train()
     npar = n_params(model)
@@ -128,7 +139,8 @@ def main() -> None:
     vrng = np.random.default_rng(12345)
     val_batches = [
         collate([val.crop(int(i), args.crop, vrng)
-                 for i in vrng.choice(len(val), args.batch, replace=False)], device=dev)
+                 for i in vrng.choice(len(val), args.batch, replace=False)],
+                device=dev, pad_to=args.crop)
         for _ in range(args.val_batches)
     ]
 
@@ -163,15 +175,23 @@ def main() -> None:
         if dev == "mps":
             torch.mps.synchronize()
         train_secs += time.time() - ts
+        # The MPS caching allocator does not give memory back on its own, and
+        # on this machine three concurrent jobs wired ~15 GB, exhausted a
+        # 16 GB swap and cut throughput 7x. Releasing the cache periodically
+        # costs a little and keeps a long run from doing that to itself.
+        if dev == "mps" and (step + 1) % args.empty_cache_every == 0:
+            torch.mps.empty_cache()
 
         if (step + 1) % args.log_every == 0:
             row = dict(step=step + 1, secs=round(train_secs, 1),
+                       wall=round(time.time() - t0, 1),
                        lr=opt.param_groups[0]["lr"], gnorm=float(gnorm),
                        **{k: round(float(v), 5) for k, v in metrics.items()})
             run.append(row)
             with log_path.open("a") as fh:
                 fh.write(json.dumps(row) + "\n")
-            print(f"  step {step+1:6d} {train_secs:7.0f}s  loss {row['loss']:.4f} "
+            print(f"  step {step+1:6d} {train_secs:7.0f}s step "
+                  f"{row['wall']:7.0f}s wall  loss {row['loss']:.4f} "
                   f"rmsd {row['rmsd_A']:.3f}A  seq {row['seq_acc']:.3f}", flush=True)
 
         if (step + 1) % args.val_every == 0 or step + 1 == args.steps:
@@ -203,7 +223,7 @@ def main() -> None:
                                 step=step + 1, args=vars(args) | {"cache": str(args.cache)}),
                            ck_dir / f"{stem}.pt")
 
-    summary = dict(tag=args.tag, arm=args.arm, params=npar,
+    summary = dict(tag=args.tag, arm=args.arm, params=npar, note=args.note,
                    cfg=asdict(cfg), steps=args.steps, batch=args.batch,
                    crop=args.crop, lr=args.lr, seed=args.seed,
                    train_secs=round(train_secs, 1),

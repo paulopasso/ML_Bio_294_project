@@ -60,7 +60,9 @@ class AEConfig:
     n_rbf: int = 16
     normalize_latent: bool = True
     n_neighbour_ca: int = 4       # +-k Ca offsets fed to the local decoder
-    offset_prior: bool = False    # predict mean conformer + scaled residual
+    offset_prior: bool = False    # predict mean conformer + residual
+    offset_prior_scale: bool = True   # scale the residual by the per-atom std
+    offset_prior_learnable: bool = False  # let the mean table be tuned
 
     def __post_init__(self):
         if self.arm not in ("local", "global"):
@@ -234,8 +236,13 @@ class AE2(nn.Module):
         if cfg.offset_prior:
             from .offsets import load_offset_stats
             mean, std = load_offset_stats()
-            self.register_buffer("prior_mean", torch.as_tensor(mean[:N_AA], dtype=torch.float32))
-            self.register_buffer("prior_std", torch.as_tensor(std[:N_AA], dtype=torch.float32))
+            mean_t = torch.as_tensor(mean[:N_AA], dtype=torch.float32)
+            std_t = torch.as_tensor(std[:N_AA], dtype=torch.float32)
+            if cfg.offset_prior_learnable:
+                self.prior_mean = nn.Parameter(mean_t)
+            else:
+                self.register_buffer("prior_mean", mean_t)
+            self.register_buffer("prior_std", std_t)
 
     # -- parts
 
@@ -307,8 +314,16 @@ class AE2(nn.Module):
             # peeks at the true identity, which the decoder is never given.
             p = logits.softmax(-1)
             mean = torch.einsum("bna,aij->bnij", p, self.prior_mean)
-            scale = torch.einsum("bna,ai->bni", p, self.prior_std)[..., None]
-            offset = mean + offset * scale
+            if cfg.offset_prior_scale:
+                # Per-atom residual scale equalises gradients across a 56x
+                # spread of displacement scales (N at 0.014 nm, lysine NZ at
+                # 0.178). It also SHRINKS the gradient for tight atoms, which
+                # slows the large early corrections the blurred soft mixture
+                # needs -- hence the unscaled variant.
+                scale = torch.einsum("bna,ai->bni", p, self.prior_std)[..., None]
+                offset = mean + offset * scale
+            else:
+                offset = mean + offset
 
         offset = offset.clone()
         offset[:, :, I_CA, :] = 0.0                      # Ca is given, not predicted

@@ -1,0 +1,253 @@
+# AE2 parity campaign — the 20-hour plan
+
+**Goal, in Paul's words:** a model at least 10× smaller than La-Proteina's
+autoencoder (20× would be better) that gets *very close* to its reconstruction
+quality. Criteria are frozen in `PREREG-ae2.md`; this file is the schedule and
+the decision log, updated as runs land.
+
+## What "La-Proteina" is, in parameters
+
+Three things get conflated and only the first two are ours to retrain:
+
+| component | parameters | what it does | status here |
+|---|---|---|---|
+| AE1 **encoder** | 128.24 M | all-atom structure → 8-d per-residue `z` | retrained as AE2 |
+| AE1 **decoder** | 127.94 M | (Ca trace, `z`) → all heavy atoms + sequence | **retrained as AE2** |
+| **AE1 total** | **256.18 M** | the partial autoencoder | the parity target |
+| LD1 flow net | ~158 M | flow-matches (Ca, `z`) jointly — the generative model | **not retrained** |
+| LD1 checkpoint | 414.6 M | the flow net **plus a frozen copy of AE1** | — |
+
+So the decoder is not a separate thing we have been ignoring: it is half of
+AE1 and every AE2 number already includes it. Encoder and decoder are trained
+jointly, as La-Proteina trains them, and the reported parameter count is both.
+
+The flow model is genuinely separate and genuinely untouched. See
+§"The flow model" below for what retraining it would and would not show.
+
+## Size targets
+
+| config | token / pair | layers | params | vs AE1 |
+|---|---|---|---|---|
+| matched (S1 control) | 256 / 64 | 6+6 | 6.43 M | 39.9× |
+| **A** | 288 / 96 | 8+8 | **10.79 M** | **23.7×** |
+| **B** | 384 / 96 | 10+10 | **23.83 M** | **10.8×** |
+
+A satisfies "20× would be great"; B satisfies "at least 10×" with room.
+Both are run; A is the headline if it gets there.
+
+## The target, decomposed
+
+AE1 on our held-out proteins, by atom class — this is the budget to beat:
+
+| class | share | AE1 | mean-conformer baseline | 6.43 M at 11k steps |
+|---|---|---|---|---|
+| backbone N/CA/C/O | 50.6% | **0.0602 Å** | 0.483 Å | 0.141 Å |
+| CB | 11.8% | **0.0604 Å** | 0.261 Å | 0.102 Å |
+| side chain | 37.6% | **0.0991 Å** | 1.325 Å | 0.216 Å |
+| pooled | | **0.0778 Å** | 0.886 Å | 0.170 Å |
+| χ1 MAE | | **2.110°** | — | 4.01° |
+
+**The gap is uniform across classes (≈2×), not side-chain-specific.** That is
+why this campaign spends its hours on capacity and steps rather than on a
+torsion/ideal-geometry head: such a head can only touch the 37.6% side-chain
+share, while backbone is the worst relative offender. Revisit only if the
+class profile stops being flat.
+
+## Schedule and decision gates
+
+| phase | what | gate |
+|---|---|---|
+| 0 | S1 matched arms, 3 seeds × 2 arms, 20k steps | local beats global at every seed → S1 met |
+| 1 | prior ablation at 6.43 M / 20k, against the measured no-prior curve | keep the prior only if it wins by 20k; variants: scaled / unscaled / learnable |
+| 2 | **A and B, long runs, concurrently** | the parity push |
+| 3 | fresh-draw re-measure (`--seed 1 --n 120`), rotation audit, clean re-timing | S2 |
+
+**Concurrency rule.** Two jobs on this GPU cost 1.23× each, so two together
+give 1.63× the throughput of one. Long runs therefore go two at a time, and
+every concurrent run carries `note: contended` in its summary. Because
+training seconds are a frozen endpoint (E4), the **final** model is re-timed
+alone over a short segment before any speed claim is made.
+
+## The flow model — what it would and would not show
+
+Retraining LD1 on an invariant latent is the natural next question and is
+**out of scope for these 20 hours**, for a reason worth writing down rather
+than discovering at hour 19:
+
+- The metric that matters for a generative model is designability (scTM via
+  ESMFold) and `generate.py`'s own entry point hard-asserts CUDA. This machine
+  has no CUDA. Everything AE2 claims is reconstruction, which needs no folding
+  model.
+- `EXPLORATORY-learnability.md` already ran the cheap version: surrogate flow
+  models on raw vs canonicalised latents. The raw code demonstrably wants the
+  frame (t = 36) and the one generation-quality metric available saw nothing.
+  Repeating that at AE2 scale would reproduce a known result, not add one.
+- An honest flow experiment needs AE2 latents for the *whole* training set,
+  a ~158 M flow net, and a designability pipeline. That is a separate
+  multi-day job on a GPU.
+
+What this campaign *can* say about generation, and will: whether an invariant
+8-d code is cheaper to autoencode at equal capacity. If it is, that is a
+prediction about the flow model's job — not evidence about its output.
+
+## Decision log
+
+*Times below 00:49 and 01:23 are observed (from tool output and process
+elapsed time); the four entries between them were reconstructed from run
+durations after I noticed I had written clock times I never actually read.
+Corrected 01:36.*
+
+- **00:49** AE1 re-measured on our held-out set: 0.0753 A / 2.110 deg / 1.0000.
+- **~00:50** OXT (atom37 slot 36) excluded from loss and metric; it had held
+  99.2% of pooled squared deviation.
+- **~00:52** S1 launched, 3 seeds x 2 arms, 20k steps, sequential.
+- **~01:10** Prior ablation launched concurrently; contention measured at
+  1.23x per job (1.63x aggregate throughput). Prior is behind at step 1000
+  (0.438 vs 0.390 A no-prior) -- suspected cause is the residual scaling
+  squashing gradients for tight atoms, so unscaled and learnable variants
+  were implemented.
+- **~01:15** Class diagnostic at 11k steps: gap to AE1 is flat across atom
+  classes -> torsion head deprioritised.
+- **~01:23** S1 seed 0 local complete: 6.43 M, 20k steps, **1738 s** train.
+  Scored on 40 held-out proteins: pooled **0.1619 A**, bb 0.132 / cb 0.095 /
+  sc 0.207, chi1 **3.826 deg**, sequence recovery 1.0000. Gap to AE1 is
+  **2.15x and still flat across classes** (2.2x / 1.6x / 2.1x), which
+  confirms the capacity-and-steps reading.
+- **~01:23** Step budget from seed 0's curve: 0.390 A at 1k to 0.160 A at
+  20k, i.e. RMSD proportional to steps^-0.30. Closing the remaining 2.12x on
+  that exponent needs ~12x more steps, ~230k at this size. Power laws
+  flatten, so this is a plan, not a prediction.
+- **~01:23** **Run A launched: 10.79 M (23.7x smaller), 250k steps, no offset
+  prior.** The no-prior parameterisation is the only one with a measured 20k
+  endpoint (0.160 A), and the prior is behind at every matched step.
+  Launching the headline run on an unvalidated parameterisation was the
+  alternative and was rejected.
+- **~01:23** Length generalisation is a non-issue: seed 0 trained on
+  128-residue crops scores 0.1619 A on full chains up to 320 against 0.160 A
+  on its crop-sized validation. Crop 128 stays.
+- **01:36** S1 seed 0 global-arm curve, against local at matched steps:
+  2.50x worse at 1k, 1.72x at 2k, 1.46x at 3k, 1.22x at 4k, 1.41x at 5k.
+  **The deficit narrows sharply with training.** The 20k endpoint, not the
+  early curve, is what S1 rests on -- and an earlier remark of mine that
+  local was "tracking 2.6x ahead" described step 200 and must not be
+  carried into the write-up.
+- **01:36** Run B held back deliberately: run A is getting 4.9 steps/s
+  against four competing jobs. B launches when S1 and the ablation finish.
+- **02:20 — INCIDENT: the machine was thrashing, not training.** Four jobs
+  wired **14.8 GB**, drove free RAM to 18 MB and used 14.7 of 16 GB swap
+  (12.1 M swapouts). Throughput collapsed: run A fell from 4.9 steps/s to
+  **0.69**, the S1 global arm from 7.0 to 0.98. Not thermal -- `pmset -g
+  therm` recorded no warning. The cost is invisible in `ps`, because MPS
+  allocations are *wired*, not process RSS, so every job looked like 0.3 GB.
+  **The earlier 1.23x contention measurement was taken before memory was
+  exhausted and does not generalise; the concurrency plan built on it was
+  wrong.** Fixed by going strictly sequential: prior ablation killed, S1
+  killed and re-queued behind A, A left alone. A trainer-level fix
+  (`torch.mps.empty_cache()` every 200 steps) is in for all future runs; it
+  cannot be retrofitted into the running A.
+- **02:21 Prior ablation NOT adopted, and stopped early at 13k/20k** to
+  relieve the memory pressure. It was behind the no-prior baseline at all 13
+  matched checkpoints (0.438 vs 0.390 A at 1k, narrowing to 0.190 vs 0.171 at
+  13k). The narrowing is real, so **"it would still have lost at 20k" is
+  untested, not established** -- the honest statement is that it never led,
+  so it did not earn a 10-hour run.
+- **02:21** S1 re-queued to run after A, sequentially, via
+  `scratchpad/queue_s1.sh`. Seed 0's local arm is already complete and
+  scored; the queue re-runs it so all six arms share one machine condition.
+- **02:46 Root cause of the slowdown found, and it was mine.** Run A alone
+  still managed only **1.64 steps/s**, which made no sense against the 4.9 it
+  had under four-way contention. The reason: A was launched *before* the
+  `torch.mps.empty_cache()` fix, so its allocator cache grew for the whole
+  run and never shrank. Killing everything brought wired memory 14.8 -> 9.9 GB.
+  A clean 300-step probe of the identical architecture then ran at
+  **8.8 steps/s** -- 5.4x the degraded rate and faster than A ever was.
+  **Lesson for the rest of the campaign: throughput measured on a long-lived
+  MPS process is not a property of the configuration, it is a property of how
+  long that process has been leaking.** Probe fresh, every time.
+- **02:50 Run A relaunched** at 10.79 M (23.7x smaller), 250k steps, crop 128,
+  batch 8, lr 3e-4, with the cache fix. At 8.8 steps/s that is ~7.9 h, which
+  fits the budget with room for S1 (~2.9 h sequential) and possibly run B.
+  The 8k steps of the first attempt are discarded rather than resumed: its
+  optimiser and LR schedule were shaped by a 42-hour trajectory.
+- **02:50 Standing constraint discovered:** with no training job at all, this
+  machine sits at ~10 GB wired and under 1 GB free, because the user's own
+  applications hold most of RAM. Training has to fit in what is left, which
+  is why one job is the limit and why run B is now contingent rather than
+  planned. The health monitor alerts below 0.5 GB free or above 15.5 GB swap.
+- **03:20 The 10.79 M configuration does not fit this machine, and the 8.8
+  steps/s probe was a transient.** Relaunched with the cache fix and running
+  alone, A still did not reach step 2000 in 24 minutes (<1.4 steps/s). Free
+  RAM goes from ~2 GB to ~0.2 GB within minutes of starting, and the 16-layer
+  / pair_dim 96 / crop 128 configuration crosses whatever threshold this
+  leaves. A 300-step probe is too short to see it: it measures the state
+  before the allocator reaches equilibrium.
+- **03:24 Pivot, and it favours the goal.** The 6.43 M configuration
+  *provably* sustains 11.5 steps/s here for 20k steps, and a fresh probe
+  confirms **13.9 steps/s** over 400 steps. It is also **39.9x smaller than
+  AE1** -- past the 20x Paul called great. So the long run goes on the small
+  model rather than fighting the memory ceiling with a larger one.
+  **Run A2: 6.43 M, 250k steps, ~5-6 h.** The extrapolation that sets 250k
+  was measured on this exact architecture (0.160 A at 20k, RMSD ~ steps^-0.30
+  predicts **0.071 A** at 250k against AE1's 0.0753) rather than on a config
+  never run to convergence.
+  Honest risk: 6.43 M may plateau on capacity rather than steps. The fallback
+  is this config at crop 96 with capacity traded in, not a return to 10.79 M
+  at crop 128.
+- **03:24** S1 chained to start automatically when A2 finishes, still strictly
+  sequential (`scratchpad/launch_a2.sh`).
+- **03:05 Monitoring bug fixed:** macOS `pgrep` has no `-c`, so the health
+  monitor's `|| echo 0` fallback reported "no training job running" while A
+  was alive. A false death alert is as dangerous as a missed one; the check
+  now uses `ps aux | grep -c`.
+- **04:30 THE REAL CAUSE, and both earlier diagnoses were wrong.** A probe at
+  crop 64 / batch 4 logged step 200 at **916 s** and step 400 at **924 s** --
+  the first 200 steps took 916 seconds, the next 200 took **8** (25 steps/s).
+  So there is no thermal throttling and no persistent degradation: the machine
+  is fast. What I had been measuring was a **~900 s startup stall that occurs
+  when a new MPS process launches while a previously killed one is still
+  tearing down.** I had been killing and relaunching with 15-25 s of settle
+  time all night, so nearly every "throughput measurement" was contaminated by
+  it, including the ones that drove the 10.79 M -> 6.43 M pivot.
+  Corrections to the record:
+    * the `empty_cache` patch is **exonerated** -- a control run with it
+      disabled was equally slow (0.96 steps/s to step 1000, which was itself
+      mostly stall);
+    * the claim that "the 10.79 M configuration does not fit this machine"
+      (03:20) is **not established** -- it was never measured on a clean GPU;
+    * the single-job memory story (02:46) is also unsupported; swap activity
+      during it was ~24 swapins per 20 s, i.e. nothing. Only the ORIGINAL
+      four-job collapse was genuine memory exhaustion.
+- **04:43 Settle-gap protocol adopted** (`scratchpad/run_campaign.sh`): one
+  MPS process at a time, **90 s of idle between processes**, no kill-and-
+  immediately-relaunch. Campaign relaunched under it: A2 (6.43 M, 250k steps)
+  then the six S1 arms, sequentially.
+- **04:43** 6.43 M stays the headline size for now because its 20k endpoint
+  (0.1619 A) is measured and its extrapolation is grounded. Whether 10.79 M is
+  actually viable here is now an **open question wrongly closed earlier**, and
+  worth one clean probe once A2 is underway and the GPU state is trustworthy.
+- **05:30 Two instrumentation bugs, both mine, both of which produced the
+  fake throughput numbers this campaign kept acting on.**
+  1. **`train_secs` measured only the forward/backward region.** It excluded
+     everything else in the loop, so it reported 13.9 steps/s while the
+     process had been alive 44 minutes and reached step 6000 -- a true rate
+     near 2.3. Every steps/s figure quoted before 06:15 came from this timer.
+     Wall time is now logged beside it on every line.
+  2. **Variable-length batches forced endless MPSGraph recompilation.**
+     Batches padded to each batch's own longest protein, so sequence length
+     varied over ~97 values and MPSGraph compiles and caches one executable
+     per shape; a `sample` of a stalled run was full of
+     MPSGraphExecutable queues with ids past 10,000. `collate(pad_to=...)`
+     now pads to a fixed length. Padded positions were already masked
+     everywhere, so **no reported number changes** -- 19/19 self-tests still
+     pass.
+- **06:15 First trustworthy throughput measurement of the night:**
+  **13.16 steps/s wall-clock** over the step 500->2000 window, 6.43 M,
+  crop 128, batch 8, fixed shapes. There is also a **one-time ~1000 s startup
+  stall per process** (graph compilation on a cold cache), which is what the
+  0->500 window was measuring. Both facts together explain every
+  "degradation" seen tonight; the thermal, memory and `empty_cache`
+  explanations are all withdrawn.
+- **06:15 Campaign relaunched** (`scratchpad/campaign2.sh`): A2 (6.43 M, 250k
+  steps, ~5.3 h) with evaluation chained, then the six S1 arms with
+  evaluation each. Budget note: the startup stall costs ~1.7 h across the six
+  S1 processes and is included in the estimate.

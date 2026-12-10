@@ -156,7 +156,8 @@ class Cache:
 
 
 def collate(items: list[dict], device="cpu", rotate: bool = False,
-            rng: np.random.Generator | None = None) -> dict:
+            rng: np.random.Generator | None = None,
+            pad_to: int | None = None) -> dict:
     """Pad a list of crops into a batch, in nm, centred on the Ca centroid.
 
     `rotate` applies an independent uniform random rotation to each member --
@@ -165,6 +166,16 @@ def collate(items: list[dict], device="cpu", rotate: bool = False,
     """
     b = len(items)
     n = max(len(it["aatype"]) for it in items)
+    # Pad to a FIXED length when asked. MPSGraph compiles and caches a separate
+    # executable per tensor shape, so padding to each batch's own maximum makes
+    # the sequence length vary continuously and the backend recompiles without
+    # end -- a `sample` of a slow run was full of MPSGraphExecutable queues with
+    # ids past 10,000. One shape means one compile. The padded positions are
+    # masked everywhere, so this changes no number, only the shape.
+    if pad_to is not None:
+        if n > pad_to:
+            raise ValueError(f"crop of {n} exceeds pad_to={pad_to}")
+        n = pad_to
     coords = np.zeros((b, n, 37, 3), np.float32)
     atom_mask = np.zeros((b, n, 37), bool)
     mask = np.zeros((b, n), bool)
@@ -216,7 +227,8 @@ def collate(items: list[dict], device="cpu", rotate: bool = False,
 
 
 def batches(cache: Cache, batch_size: int, crop: int, seed: int = 0,
-            device="cpu", rotate: bool = False, shuffle: bool = True):
+            device="cpu", rotate: bool = False, shuffle: bool = True,
+            fixed_shape: bool = True):
     """Infinite stream of training batches (or one pass if shuffle=False)."""
     rng = np.random.default_rng(seed)
     order = np.arange(len(cache))
@@ -225,6 +237,7 @@ def batches(cache: Cache, batch_size: int, crop: int, seed: int = 0,
             rng.shuffle(order)
         for k in range(0, len(order) - batch_size + 1, batch_size):
             items = [cache.crop(int(i), crop, rng) for i in order[k:k + batch_size]]
-            yield collate(items, device=device, rotate=rotate, rng=rng)
+            yield collate(items, device=device, rotate=rotate, rng=rng,
+                          pad_to=crop if fixed_shape else None)
         if not shuffle:
             return

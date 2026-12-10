@@ -36,6 +36,11 @@ from laprot.circular import angle_error
 from laprot.constants import AA3, CHI_PI_PERIODIC
 from laprot.features import backbone_torsions, chi_angles
 from laprot.ae2.atoms import RESTYPE_ATOM37_MASK
+from laprot.constants import ATOM37 as _ATOM37
+
+_BB = {"N", "CA", "C", "O"}
+ATOM_CLASS = np.array(["bb" if a in _BB else ("cb" if a == "CB" else "sc")
+                       for a in _ATOM37])
 
 I_CA = 1
 
@@ -134,6 +139,8 @@ def main() -> None:
         params = n_params(model)
 
     frames, t0 = [], time.time()
+    cls_sq = {c: 0.0 for c in ("bb", "cb", "sc")}
+    cls_n = {c: 0 for c in ("bb", "cb", "sc")}
     for j, i in enumerate(pick, 1):
         p = val.protein(int(i))
         coords = p["coords"].astype(np.float64)
@@ -170,11 +177,21 @@ def main() -> None:
         rows = per_protein_rows(true_c, mask, resname, p["resseq"], rec, dec_aa,
                                 p["aatype"], p["plddt"], p["pid"])
         frames.append(rows[keep_res])
+        d2 = ((rec - true_c) ** 2).sum(-1)
+        for c in ("bb", "cb", "sc"):
+            sel = mask & (ATOM_CLASS[None, :] == c)
+            cls_sq[c] += float(d2[sel].sum()); cls_n[c] += int(sel.sum())
         if j % 20 == 0:
             print(f"  {j}/{len(pick)}", flush=True)
 
     df = pd.concat(frames, ignore_index=True)
     s = summarise(df)
+    # Where the error is, by atom class. This is the budget that says whether
+    # a remaining gap is a backbone problem or a side-chain problem; AE1 sits
+    # at bb 0.0602 / cb 0.0604 / sc 0.0991 A (PREREG-ae2.md).
+    for c in ("bb", "cb", "sc"):
+        s[f"rmsd_{c}_A"] = float(np.sqrt(cls_sq[c] / max(cls_n[c], 1)))
+        s[f"frac_{c}"] = cls_n[c] / max(sum(cls_n.values()), 1)
     s.update(label=label, params=params, rotated=bool(args.rotate),
              eval_secs=round(time.time() - t0, 1))
     print(json.dumps(s, indent=2))
