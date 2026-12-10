@@ -67,7 +67,13 @@ def mmseqs_clusters(pids, seqs, min_seq_id: float, cov: float,
         cmd = [exe, "easy-cluster", str(fa), str(out), str(td / "tmp"),
                "--min-seq-id", str(min_seq_id), "-c", str(cov),
                "--cov-mode", "1", "--threads", str(threads), "-v", "1"]
-        print("  " + " ".join(cmd[1:6]) + f" --min-seq-id {min_seq_id} -c {cov}")
+        # Print the real command. The previous form sliced cmd[1:6], which
+        # ended on the "--min-seq-id" flag, and then appended the flag again,
+        # so the log read "--min-seq-id --min-seq-id 0.3" and omitted
+        # --cov-mode. The call itself was always correct, but the log line
+        # covering the parameter that underwrites the no-leakage claim has to
+        # be trustworthy on its face.
+        print("  " + " ".join(cmd[1:2] + ["<fasta>", "<out>", "<tmp>"] + cmd[5:]))
         subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
         tsv = Path(str(out) + "_cluster.tsv")
         rep: dict[str, str] = {}

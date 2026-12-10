@@ -758,3 +758,35 @@ past ARG_MAX once the directory holds 27,000+ files, so it prints nothing.
 Cosmetic: every count in this plan comes from `find`, and the download loop's
 disk guard uses `df`, so neither was affected. Not worth patching a script
 that is nearly finished running.
+
+## 14:15 Cross-proteome redundancy measured; the split holds up.
+
+Whole bacterial proteomes raise a leakage risk the random AFDB sweep did not:
+ECOLI and SALTY are both Enterobacteriaceae, and their orthologues often run
+80-95% identical, so a 30%-identity clustering could in principle collapse the
+dataset. Measured on a 4,000-structure sample spread across every downloaded
+proteome (3,037 kept, 74.9% -- consistent with the 74.25% yield measured
+earlier):
+
+| | random AFDB sweep | cross-proteome sample |
+|---|---|---|
+| proteins | 4,212 | 3,037 |
+| clusters at 30% id | 4,133 | **2,340** |
+| proteins per cluster | 1.02 | **1.30** |
+| largest cluster | 4 | 23 |
+| singletons | 4,063 | 1,892 |
+
+So redundancy does rise, but modestly: ~1.30x. The effective independent
+dataset is roughly 39,700 / 1.30 = **~30,500 clusters**, which is still 7x the
+entire old dataset. The split itself passed its own check -- 305 validation
+proteins in 232 clusters, and **no cluster spans the split**, so no held-out
+protein has a homologue above 30% identity in training.
+
+**One bug found and fixed, in the log rather than the logic.** The script
+printed `--min-seq-id --min-seq-id 0.3` and omitted `--cov-mode`, because the
+line sliced `cmd[1:6]` (ending on the flag itself) and then re-appended the
+flag. The actual subprocess call was always correct. Fixed anyway: the log
+line that documents the parameter underwriting the no-leakage claim must be
+trustworthy on its face, since that line is what ends up quoted in a writeup.
+It now prints `easy-cluster <fasta> <out> <tmp> --min-seq-id 0.3 -c 0.5
+--cov-mode 1 --threads 8 -v 1`.
