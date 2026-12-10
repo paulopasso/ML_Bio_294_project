@@ -607,3 +607,20 @@ Read out of `checkpoints/AE1_ucond_512.ckpt` (`hyper_parameters.cfg_ae`):
   structural statistics (Ca-Ca distance distribution, radius of gyration,
   clash rate) against real data -- **not** as designability. Any claim about
   generation quality has to wait for a CUDA box.
+- **14:45 `scripts/ae2_flow_eval.py`** -- held-out flow loss plus structural
+  statistics, with the reference values measured on real validation chains
+  rather than asserted. Sanity check on 120 real chains:
+
+  | statistic | real (val) | textbook expectation |
+  |---|---|---|
+  | consecutive Ca-Ca | **0.3839 nm** | 3.8 A virtual bond |
+  | spread within chain | **0.0037 nm** | very tight |
+  | clash rate (<0.35 nm, non-adjacent) | **0.0000** | ~0 |
+  | Rg length exponent | **0.4362** | ~0.4 for compact chains |
+
+  The metric therefore reproduces known protein geometry before being pointed
+  at a model, and samples are drawn at the SAME chain lengths as the real
+  comparison set so the Rg numbers are like-for-like.
+  **Stated in the script itself: these are necessary conditions, not
+  designability.** A model can produce plausible Ca geometry and still
+  generate nothing foldable. Designability needs CUDA and ESMFold.
