@@ -678,3 +678,33 @@ Two consequences:
 Disk is not a constraint: 4.2 GB holds 25,834 structures (tars are deleted
 after extraction), ~4.1 GB more is needed, and 20 GB is free against a 10 GB
 stop guard.
+
+## 14:10 BIG has stopped improving, and why is NOT yet established.
+
+Val loss over the last stretch: 0.00165 at 110k -> **0.00151 at 200k**, 8.5%
+for 90,000 steps. Fitted exponent **-0.201** on loss over 150k->200k, so
+about **-0.10 on RMSD**. At that rate, halving RMSD needs roughly **981x more
+steps**. So this run cannot reach AE1 parity by training longer, whatever the
+remaining compute. That part is solid.
+
+**What the cause is, is not solid, and an earlier note in this plan leaned too
+far toward "data-limited".** The logged val/train ratio sits at 0.85-0.94,
+i.e. validation loss BELOW training loss, which would normally say there is no
+overfitting after 203 epochs and therefore no data shortage. That inference
+does not hold here, for two reasons:
+
+1. the logged train loss is a **single batch** at that step (observed range
+   0.00170-0.00202, so the noise is comparable to the effect being measured),
+   while val is averaged over many batches;
+2. validation reports whichever of raw/EMA weights scores better, and EMA is
+   normally better, so part of the gap is EMA smoothing rather than
+   generalisation.
+
+A fair test needs train and val measured with the **same weights and the same
+averaging**. Until then, "BIG is data-limited" is an open question, not a
+finding, and the earlier 12x-data framing should be read as a hypothesis.
+
+Conveniently, the fresh run is itself the experiment: same architecture and
+step budget on ~12x the unique residues. If it lands well below 0.151, data
+was the binding constraint; if it plateaus near the same place, the limit is
+capacity, architecture or optimisation, and the next lever is not more data.
