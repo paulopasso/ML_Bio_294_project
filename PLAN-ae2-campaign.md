@@ -790,3 +790,50 @@ line that documents the parameter underwriting the no-leakage claim must be
 trustworthy on its face, since that line is what ends up quoted in a writeup.
 It now prints `easy-cluster <fasta> <out> <tmp> --min-seq-id 0.3 -c 0.5
 --cov-mode 1 --threads 8 -v 1`.
+
+## 14:30 Found and fixed a real flaw at chain ends. Worth ~5%, not ~48%.
+
+Paul's target is now explicit: **under 0.1 A**. The reference run plateaued at
+0.148 A and step-scaling is ~-0.10, so steps alone would need ~41x more. That
+forced a look at WHERE the error lives, and the per-residue parquet answered
+it: the worst 10% of residues carry **51.9%** of the squared error, and our
+pooled/median ratio is 1.47 against AE1's 1.26 -- our tail is relatively worse
+than theirs, which is a model weakness rather than a hard task property.
+
+Decomposing the tail found the cause:
+
+| distance from chain end | ours | AE1 | ratio |
+|---|---|---|---|
+| **0 (first/last residue)** | **0.4679** | 0.1229 | **3.81** |
+| 1 | 0.1883 | 0.0932 | 2.02 |
+| >=6 (interior) | 0.1520 | 0.0738 | 2.06 |
+
+Residues within one of a terminus are **2.6% of residues but 12.8% of all
+squared error**. The MET anomaly (3.80x, the worst of any amino acid) was
+mostly this effect: terminal MET 0.4571 vs interior MET 0.2191 -- initiator
+methionine sits at position 0.
+
+**Cause.** At a terminus `curv` becomes parallel to `e1`, so `good=False` and
+`_fill_nearest` replaced the ENTIRE frame -- including a perfectly valid
+one-sided `e1` -- with a frame built around a *different* residue's geometry.
+The old comment justified this by noting that no perpendicular to a single
+vector can be chosen equivariantly. True, but it gave up too early: residue 0
+has Ca_0, Ca_1, Ca_2, and three points span a plane. The docstring also
+claimed ends "fall back to a one-sided frame", which the code did not do.
+
+**Fix.** Three-point terminal frames, mirrored at the other end, functions of
+the Ca trace alone. Verified: orthonormal to 2.3e-15, determinant exactly
+1.000000, **exactly equivariant to 1.1e-14**, every chain end now a genuine
+frame with zero neighbour copies, `frame_ok` semantics unchanged, and the full
+suite at **23/23**.
+
+**Regression-checked so the data experiment survives:** frames changed in
+**0** places where the old code had a two-sided frame, and in 12 places (3.8%)
+where it had been borrowing. The interior representation is untouched, so
+matched-step comparisons against BIG stay valid for interior residues.
+
+**Honest size of the win: ~5%.** From the measured error shares, 0.148 ->
+~0.140 A, leaving 1.40x still to find. This was worth doing because it is a
+genuine correctness bug and it is free at training time, but it is not the
+route to 0.1 A. That route is data (tonight's 12x, measured by ~16:30) and
+capacity.
