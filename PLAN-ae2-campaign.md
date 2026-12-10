@@ -400,3 +400,23 @@ Corrected 01:36.*
   (1.16x, 1.11x) are EMA-vs-EMA against the small model and stand. The 30k
   point should not be compared to them, and the "slope -0.151" fit computed
   over the mixed points is unreliable -- withdrawn.
+- **10:48 CROSSOVER. The 23.82 M model has overtaken the 6.43 M model at a
+  matched residue budget.** Both at batch 3 / crop 128, both EMA weights:
+
+  | step | 6.43 M | 23.82 M | |
+  |---|---|---|---|
+  | 5k | 0.2858 | 0.4400 | 1.54x behind |
+  | 10k | 0.2164 | 0.2503 | 1.16x behind |
+  | 20k | 0.1759 | 0.1961 | 1.11x behind |
+  | **40k** | 0.1759 | **0.1711** | **ahead** |
+
+  Verified EMA-vs-EMA: BIG's 40k point is an EMA number (`ema_better=True`),
+  so it is comparable to the 6.43 M curve. The 30k point remains a raw
+  number and is excluded.
+  **This vindicates Paul's objection at 09:30.** A matched-endpoint sweep at
+  15.4 M residues would have measured the 23.82 M model while it was still
+  1.11x *behind* and concluded that capacity does not help. The crossover
+  sits between 20k and 40k steps -- just past where that sweep would have
+  stopped looking.
+  Status: 0.1711 A vs AE1's 0.0753 A = **2.27x**, with ~7.5 h and ~110 M
+  residues still to run.
