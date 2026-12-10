@@ -29,3 +29,6 @@ vendor/faspr_dl/
 # PyRosetta wheel (1.53 GB, public download from graylab.jhu.edu)
 vendor/pyrosetta*/
 *.whl
+
+# overnight watchdog log (observational, not a result)
+results/overnight_watchdog.log

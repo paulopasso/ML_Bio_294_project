@@ -1,0 +1,102 @@
+#!/usr/bin/env python
+"""Cache data/structures as flat Atom37 arrays for AE2 training.
+
+La-Proteina's own AFDB filters (paper App. C.1): length 32-512, mean
+pLDDT >= 80. The split is by protein and by a hash of the accession, so it
+is stable as the directory grows -- `--proteins N` is not a reproducible
+selector (README section 3c learned this the hard way) and nothing here uses
+directory order.
+
+    python scripts/ae2_cache.py --out data/ae2_cache.npz
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import sys
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from laprot.constants import AA_INDEX
+from laprot.features import load_atom37
+
+MIN_LEN, MAX_LEN, MIN_PLDDT = 32, 512, 80.0
+
+
+def val_fraction(pid: str) -> float:
+    """Deterministic uniform in [0,1) from the accession alone."""
+    h = hashlib.sha256(pid.encode()).digest()
+    return int.from_bytes(h[:8], "big") / 2**64
+
+
+def one(path_str: str):
+    path = Path(path_str)
+    try:
+        st = load_atom37(path)
+    except Exception as e:
+        return path.stem, None, f"parse:{type(e).__name__}"
+    L = len(st["resname"])
+    if not (MIN_LEN <= L <= MAX_LEN):
+        return path.stem, None, "length"
+    if float(st["plddt"].mean()) < MIN_PLDDT:
+        return path.stem, None, "plddt"
+    try:
+        aatype = np.array([AA_INDEX[r] for r in st["resname"]], dtype=np.int8)
+    except KeyError:
+        return path.stem, None, "aatype"
+    coords = np.nan_to_num(st["coords"], nan=0.0) * st["mask"][..., None]
+    return path.stem, (coords.astype(np.float16), st["mask"],
+                       aatype, st["plddt"].astype(np.float16),
+                       st["resseq"].astype(np.int32)), "ok"
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--structures", type=Path, default=Path("data/structures"))
+    ap.add_argument("--out", type=Path, default=Path("data/ae2_cache.npz"))
+    ap.add_argument("--val-frac", type=float, default=0.1)
+    ap.add_argument("--workers", type=int, default=8)
+    args = ap.parse_args()
+
+    files = sorted(str(p) for p in args.structures.glob("*.pdb"))
+    print(f"{len(files)} pdb files")
+    from collections import Counter
+    why = Counter()
+    keep = []
+    with ProcessPoolExecutor(args.workers) as pool:
+        for i, (pid, rec, status) in enumerate(pool.map(one, files, chunksize=16), 1):
+            why[status] += 1
+            if rec is not None:
+                keep.append((pid, rec))
+            if i % 500 == 0:
+                print(f"  {i}/{len(files)} kept {len(keep)}", flush=True)
+    print("status:", dict(why))
+
+    keep.sort(key=lambda kv: kv[0])
+    pids = np.array([p for p, _ in keep])
+    lengths = np.array([r[0].shape[0] for _, r in keep], dtype=np.int32)
+    starts = np.concatenate([[0], np.cumsum(lengths)[:-1]]).astype(np.int64)
+    is_val = np.array([val_fraction(p) < args.val_frac for p in pids])
+
+    out = dict(
+        coords=np.concatenate([r[0] for _, r in keep]),
+        mask=np.concatenate([r[1] for _, r in keep]),
+        aatype=np.concatenate([r[2] for _, r in keep]),
+        plddt=np.concatenate([r[3] for _, r in keep]),
+        resseq=np.concatenate([r[4] for _, r in keep]),
+        pids=pids, starts=starts, lengths=lengths, is_val=is_val,
+    )
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    np.savez(args.out, **out)
+    mb = args.out.stat().st_size / 1e6
+    print(f"wrote {args.out} | {len(pids)} proteins "
+          f"({is_val.sum()} val) | {lengths.sum()} residues | {mb:.0f} MB")
+    print(f"length: median {np.median(lengths):.0f} "
+          f"mean {lengths.mean():.0f} min {lengths.min()} max {lengths.max()}")
+
+
+if __name__ == "__main__":
+    main()
