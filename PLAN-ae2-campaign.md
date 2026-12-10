@@ -915,3 +915,29 @@ Diversity, not volume, is the thing we are short of: adding more bacterial
 proteomes would keep inflating residues while barely moving cluster count.
 If data turns out to be the binding lever, the next download should target
 diverse organisms (eukaryotes, archaea, phages) rather than more bacteria.
+
+## 14:50 The diversity lever is available, and it is all eukaryotic.
+
+Since redundancy turned out to be 2.15 proteins per cluster and the shortage
+is diversity rather than volume, the question is what else AFDB offers. The
+cached proteome listing has 46 whole proteomes; we have 14. **All 32 remaining
+are eukaryotes** (plus one actinobacterium): fungi (YEAST, SCHPO, CANAL,
+AJECG, PARBA and five more), protists (PLAF7, DICDI, TRYB2, TRYCC, LEIIN),
+plants (ARATH, MAIZE, SOYBN, ORYSJ) and animals (HUMAN, MOUSE, RAT, DANRE,
+DROME, CAEEL and six helminths).
+
+These sit at enormous phylogenetic distance from twelve bacteria and one
+archaeon, so at 30% identity they would form almost entirely new clusters --
+precisely the axis we are short on. A diversity-first queue is prepared in
+`scratchpad/diverse.txt`, ordered small-and-distant first.
+
+**Not started, deliberately.** Two reasons: eukaryotic proteomes are large and
+12 GB of disk remains, so this needs incremental caching (download, cache,
+delete the PDBs, repeat) rather than the current download-everything-first
+flow; and the running job is the experiment that tells us whether data is the
+binding lever at all. Spending disk and I/O on more data before reading that
+result would be guessing. The decision point is the 50k-step comparison
+against BIG's 0.165 A.
+
+Expect lower yield from eukaryotes than the 79.6% seen here: more proteins
+exceed 512 residues and disordered regions fail the pLDDT >= 80 filter.
