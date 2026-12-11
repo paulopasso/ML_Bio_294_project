@@ -1991,3 +1991,53 @@ Second-order mistake worth recording: my `pkill -f a2_designability` also killed
 my own monitor, because the monitor's inner query names
 `a2_designability.parquet`. A pattern broad enough to catch the job was broad
 enough to catch the watcher watching it.
+
+### 02:15 The slowdown is the machine, not the job -- swap is nearly exhausted
+
+Killing ESMFold recovered the rate from 2.9 to only **4.0 steps/s**, not the
+18.8 the run held through step 90,000. So my attribution to CPU contention was
+at most half the story, and the honest reading of the step log is:
+
+| interval | rate |
+|---|---|
+| 0 -> 70,000 | 18.8/s |
+| 85,000 -> 90,000 | 18.2/s |
+| 90,000 -> 95,000 | 3.0/s |
+| 95,000 -> 100,000 | 2.9/s |
+| 100,000 -> 105,000 (ESMFold dead) | **4.0/s** |
+
+No thermal warning is recorded and load average is 4.09, but:
+
+```
+vm.swapusage: total = 17408.00M  used = 16274.38M  free = 1133.62M
+Pageins: 179,241,744
+```
+
+**Swap is 93% consumed with 1.1 GB left, after 15 days of uptime.** ESMFold's
+~3.6 GB peak pushed the system into heavy paging, and freeing it did not free
+the swap -- the trainer's working set is still partly paged out, so every batch
+pays disk latency. That is a 4.7x slowdown the GPU cannot help with.
+
+At 4.0 steps/s the remaining 95,000 steps need **~6.5 hours**, finishing around
+09:00 instead of 02:14.
+
+**I am not going to kill the run on my own judgment, and I am not going to
+clear any cache without asking** (the standing rule on this machine, and the
+right rule -- 16 GB of swap in use is not mine to decide about). The run saves
+a checkpoint on every validation improvement, so nothing already earned is at
+risk, and letting it continue costs only time.
+
+But the choice is worth stating plainly for Paul, because the two options are
+not close in value:
+
+- **Let it finish (~6.5 h).** The mechanism says this cannot create helices:
+  the objective applies almost no pressure to local geometry, and 120,000 more
+  steps of the same objective buys more of the same slow sharpening. Designability
+  is 16.94 A with 0% designable and will not become competitive.
+- **Stop near 105,000 and run the bond-term fine-tune instead.** That tests the
+  diagnosis directly, on a checkpoint that already exists, and is the only path
+  tonight that could move designability rather than confirm it.
+
+The second is what I would choose, and it needs his word, not mine. Everything
+for it is already written and verified; nothing else will touch the machine
+until then.
