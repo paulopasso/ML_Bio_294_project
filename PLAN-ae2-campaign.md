@@ -1338,3 +1338,34 @@ pre-plateau slope. That gets re-fitted after the anneal, not now.
   fits now give 0.141 (last 4), 0.137 (last 6), 0.133 (last 8), 0.129 (last
   10), which straddle it. The downgrade from 0.128 was right; the reason I
   gave for it was overstated.
+
+### 18:20 Designability pipeline built and tested, ahead of the flow model
+
+160k: 0.13910, a third consecutive best, loss still falling (0.001430).
+Nothing to decide, so the idle time went on Paul's standing instruction.
+
+`scripts/ae2_sample.py` samples the flow, un-standardises z and Ca with the
+scales stored in the flow checkpoint, decodes to all-atom with sequence, and
+writes the npz the existing scorer reads. `ae2_small` is registered as an arm
+in `a2_designability.py`, so scoring is one command once the flow exists.
+
+Two traps the script exists to neutralise, both documented in it:
+* **Units.** The decoder returns nanometres and the scorer reads Angstrom;
+  the protocol notes this trap explicitly, since reading one as the other
+  scales every structure by 10x and destroys every scTM silently. Converted
+  once, and `--self-test` asserts the spacing of what we write.
+* **The unknown-residue slot.** The sequence head has N_AA + 1 classes and
+  `decode_seq` raises on anything outside 0..19, so the argmax is taken over
+  the 20 real classes; the script reports how often class 20 would have won,
+  because a high rate would mean the head is unreliable.
+
+**Verified now rather than at midnight**, using the AE on real validation
+proteins since no flow checkpoint exists yet:
+- Ca-Ca spacing of the written coordinates **3.8934 A** (nanometres would read
+  0.38) -- units correct.
+- aatype range **0..19**, unknown slot won **0** times.
+- The scorer's own readers accept the file: `decode_seq` returned a
+  128-residue sequence, `ref_atom37_mask` gave (128, 37) expecting 1,035
+  atoms, Ca-Ca **3.845 A** after the npz round trip. **Contract OK.**
+
+Everything is tested except flow sampling itself, which needs the checkpoint.

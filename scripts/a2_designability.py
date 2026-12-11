@@ -88,6 +88,16 @@ U1_SCTM_INDEXED = 0.8
 U2_PLDDT = 70.0
 
 ARMS = {
+    # The small retrained pipeline (AE2 + its flow model), written by
+    # scripts/ae2_sample.py. Refolds the model's OWN sequence, so this is
+    # all-atom CO-designability, directly comparable to the B0/B1/eta_z arms
+    # and not to the MPNN arms. The default fmt "{key}_{field}" already
+    # matches the keys that script writes.
+    "ae2_small": {
+        "source": "results/ae2_samples.npz",
+        "keys": {0: "ae2_flow", 1: "ae2_flow_s1", 2: "ae2_flow_s2"},
+        "note": "23.8M AE + 14.4M flow, canonicalised, trained on 9.93M residues",
+    },
     "B0_default": {
         "source": "results/correction_samples.npz",
         "keys": {0: "baseline", 1: "baseline_s1", 2: "baseline_s2"},
