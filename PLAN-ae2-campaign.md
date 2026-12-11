@@ -1104,3 +1104,54 @@ measured before a night is committed to it.
   identical architecture and hyperparameters. Raw 20k-60k fit now -0.203,
   projecting 0.101 A at 400k; calibrated by BIG's measured 19% early-fit bias,
   **~0.120 A**. AE1 on this split remains 0.07589 A.
+
+## 16:20 70k: already past BIG's final value. And a better route to 0.1 A.
+
+FRESH at 70k is **0.1479 A**, against BIG's **0.1480 A final after 230,000
+steps** -- beaten at 3.3x fewer steps, same architecture, same hyperparameters.
++7.2% at matched step.
+
+**The projection, now calibrated at matched fit ranges.** Applying a bias
+measured on an early range to a later fit would double-count flattening, so
+BIG was re-used to measure the bias for each fit range separately:
+
+| fit range | BIG's bias | FRESH exp | FRESH at 400k |
+|---|---|---|---|
+| 20k-70k | x1.141 | -0.188 | 0.1195 A |
+| 40k-70k | x1.072 | -0.130 | 0.1259 A |
+| 50k-70k | x1.056 | -0.127 | 0.1246 A |
+
+Three ranges converge on **~0.120-0.126 A at 400k**. Tonight will not reach
+0.1 A.
+
+**But the lever is wall-clock, not architecture.** Extrapolating the
+bias-corrected 40k-70k fit:
+
+| steps | hours at 13 st/s | RMSD |
+|---|---|---|
+| 0.4 M | 8.5 | 0.126 A |
+| 0.8 M | 17 | 0.115 A |
+| 1.5 M | 32 | 0.106 A |
+| **2.3 M** | **~50** | **0.100 A** |
+| 3.0 M | 64 | 0.097 A |
+
+So **0.1 A is reachable with the current 23.82 M model** -- about 50 hours of
+continuous training, roughly two days -- **and the 10.8x size claim survives
+intact.** Paul pre-authorised dropping it; on this evidence he does not have
+to.
+
+**A bigger model looks worse, not better, for this target.** At 50.66 M the
+rate falls to ~6.1 steps/s, so a night buys ~143k steps instead of ~400k.
+Even granting capacity an optimistic -0.25 exponent (vs the -0.015 measured on
+starved data), that lands near 0.113 A -- worse than simply running the small
+model longer. Capacity only becomes the right lever if the small model's
+exponent collapses.
+
+**Caveat stated plainly: the 2.3 M figure extrapolates 33x beyond the measured
+range**, and BIG's exponent kept flattening, so it is a floor on the effort
+rather than a promise. Adding the parked eukaryotic data would hold the
+exponent steeper for longer and cut that number -- which is now the strongest
+argument for running that fetch, once FRESH is done competing for CPU.
+
+**Plan: let FRESH finish its 400k and the flow model tonight, then resume the
+same checkpoint (`--resume` exists) rather than switching architecture.**
