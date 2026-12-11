@@ -45,15 +45,34 @@ ATOM_CLASS = np.array(["bb" if a in _BB else ("cb" if a == "CB" else "sc")
 I_CA = 1
 
 
-def load(ckpt: Path, device: str) -> tuple[AE2, dict]:
+def load(ckpt: Path, device: str, weights: str = "auto") -> tuple[AE2, dict]:
+    """Load a checkpoint's raw or EMA weights.
+
+    `auto` follows the flag the trainer stored, which it chose by validation
+    LOSS. That is not the same as choosing by RMSD: the loss carries KL and
+    sequence terms, and the two differ markedly between raw and EMA weights.
+    Observed on FRESH at step 80,000 -- raw had the lower loss and was
+    therefore marked as the better model, while its RMSD was 0.16895 A against
+    the EMA's 0.14415 A. Reporting `auto` there would have understated the
+    result by 17% for no reason other than a selection criterion mismatch.
+
+    So `ema` and `raw` are explicit, and the honest way to report a final
+    number is to score both and say which was used.
+    """
     blob = torch.load(ckpt, map_location=device, weights_only=False)
     cfg = AEConfig(**blob["cfg"])
     model = AE2(cfg).to(device)
     model.load_state_dict(blob["model"])
-    if blob.get("ema") and blob.get("use_ema", True):
+    use_ema = {"auto": blob.get("use_ema", True), "ema": True,
+               "raw": False}[weights]
+    if use_ema:
+        if not blob.get("ema"):
+            raise SystemExit("--weights ema asked for, but this checkpoint "
+                             "stores no EMA shadow")
         model.load_state_dict({k: v.to(device) for k, v in blob["ema"].items()},
                               strict=False)
     model.eval()
+    blob["weights_used"] = "ema" if use_ema else "raw"
     return model, blob
 
 
@@ -120,6 +139,9 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", type=Path)
     ap.add_argument("--label", default=None)
+    ap.add_argument("--weights", choices=("auto", "ema", "raw"), default="auto",
+                    help="which weights to score; auto follows the trainer's "
+                         "loss-based flag, which can pick the worse-RMSD model")
     args = ap.parse_args()
 
     val = Cache(args.cache, "val")
@@ -134,7 +156,7 @@ def main() -> None:
         label = args.label or "AE1"
         params = sum(p.numel() for p in ae1.model.parameters())
     else:
-        model, blob = load(args.ckpt, args.device)
+        model, blob = load(args.ckpt, args.device, args.weights)
         label = args.label or args.ckpt.stem
         params = n_params(model)
 

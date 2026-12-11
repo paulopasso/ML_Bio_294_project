@@ -1155,3 +1155,17 @@ argument for running that fetch, once FRESH is done competing for CPU.
 
 **Plan: let FRESH finish its 400k and the flow model tonight, then resume the
 same checkpoint (`--resume` exists) rather than switching architecture.**
+- **16:35 80k: EMA 0.14415 A** (console showed 0.169 A because the trainer
+  reported the RAW model, which had the lower loss). Fit from 40k on EMA-only
+  points: -0.134, calibrated **0.125 A at 400k** -- unchanged.
+- **A reporting bug caught before it cost us the headline number.** The
+  trainer picks raw-vs-EMA by validation **loss**, which carries KL and
+  sequence terms; `ae2_eval.py` then followed that stored flag. At step 80,000
+  raw won on loss while its RMSD was **0.16895 A against the EMA's
+  0.14415 A** -- so had the final checkpoint been saved on a raw-wins step,
+  the reported result would have been **17% worse for no reason but a
+  criterion mismatch**. `--weights {auto,ema,raw}` is now explicit, and the
+  final number will be reported by scoring both and naming which was used.
+  Selecting between raw and EMA on the validation set is legitimate model
+  selection, not test-set shopping, since that is the set we select on
+  throughout -- but it has to be disclosed, so it is written down here.
