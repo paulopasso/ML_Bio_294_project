@@ -1447,3 +1447,39 @@ Retraining is the expensive last resort, not the first move. The order is:
 dry-run the sampler, score a small batch, sweep noise and steps, and only then
 judge the model. Logged so the tail of the night does not spend an hour
 scoring one unconsidered setting and call it the answer.
+
+### 22:10 Two corrections: the "expect 8 A" warning was wrong, and reconstruction does not gate designability
+
+Paul asked whether failing to reach 0.1 A reconstruction blocks chasing
+designability. Checking `results/a2_designability.parquet` (461 rows, **all of
+them produced with La-Proteina's own AE1 at 0.076 A reconstruction**):
+
+| arm | n | median scRMSD | mean scTM | fraction < 2 A |
+|---|---|---|---|---|
+| B4_mpnn | 120 | 0.572 | 0.969 | **93.3%** |
+| mpnn_etaz1.5 | 21 | 0.626 | 0.970 | 95.2% |
+| mpnn_highnoise | 60 | 0.689 | 0.967 | 96.7% |
+| **B0_default** | 100 | **0.703** | 0.947 | **90.0%** |
+| rep_hyd6 | 30 | 0.711 | 0.929 | 83.3% |
+| highnoise_global_1.0 | 100 | 2.781 | 0.787 | 46.0% |
+| etaz1.5_a3bank | 30 | 9.480 | 0.635 | 23.3% |
+
+**Correction 1.** I have repeatedly warned Paul to "expect a poor number,
+this project scored scRMSD 8.06 A". That figure is from `etaz1.5_a3bank`, a
+**deliberately detuned high-latent-noise exploration arm** -- the worst of
+seven. The *default* settings score **0.703 A median and 90% designable**.
+Quoting the worst arm as the expectation was wrong and I repeated it in every
+loop prompt for hours. Withdrawn.
+
+**Correction 2, answering the question.** Designability across these arms
+spans **0.572 A to 9.480 A median -- a 13x swing -- with the autoencoder held
+constant at 0.076 A.** The variation is driven almost entirely by sampling
+settings, chiefly latent noise scale. So reconstruction accuracy is not what
+gates designability here; sampling is. Our deficit is 0.132 against 0.076, a
+gap of 0.056 A, which is **under 3% of the 2 A designable bar** and about 8%
+of a good arm's median scRMSD. It is not nothing, but it is not the binding
+constraint, and it is far smaller than the 13x the sampling knobs move.
+
+This strengthens the plan already in place: sweep `--z-temp` and `--steps`
+before drawing any conclusion about the model, and compare against B0_default
+rather than against the detuned arm.
