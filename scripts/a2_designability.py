@@ -313,7 +313,8 @@ MPNN_ARMS = {
                 "pairs_with": "B0_default"},
     # Decisive separation of backbone quality from sequence quality: MPNN
     # sequences on OUR 200k backbones, scored against those same backbones.
-    "mpnn_ae2_200k": {"keys": {0: "ae2_flow"},
+    "mpnn_ae2_200k": {"source": "results/ae2_samples_200k.npz",
+                      "keys": {0: "ae2_flow"},
                       "pairs_with": "ae2_small_200k"},
     "mpnn_highnoise": {"keys": {0: "noise_global_1.0",
                                 1: "noise_global_1.0_s1",

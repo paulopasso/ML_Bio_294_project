@@ -2175,3 +2175,59 @@ on one laptop against La-Proteina's 158M and a cluster is the honest explanation
   0.07552 A at 256.2M - 1.740x the error at 10.8x fewer parameters, same 2,902 proteins.
 - The generator is a negative result WITH a measured cause, which is worth more than a
   negative result without one.
+
+## 10:45 - CONFIRMED: the backbone is unfoldable. The sequence head is not the problem.
+
+MPNN sequences refolded against the SAME backbones they were designed for. Stopped early at
+n=54 sequences over 14 backbones once the answer was unambiguous (the remaining ~60 min of
+ESMFold bought nothing); 13 backbones had all 4 sequences scored, so best-of-4 is computed on
+those 13.
+
+| | median scRMSD | best single | median scTM | <2A | <5A |
+|---|---|---|---|---|---|
+| mpnn_ae2_200k, all 54 seqs | 16.678 | 10.944 | 0.285 | 0.0% | 0.0% |
+| **mpnn_ae2_200k, best-of-4 (n=13)** | **14.281** | **10.944** | **0.308** | **0.0%** | **0.0%** |
+| our own sequences (ae2_small_200k, n=30) | 16.904 | 12.689 | 0.293 | 0.0% | 0.0% |
+| **B4_mpnn best-of-N on good backbones (n=30)** | **0.455** | - | - | - | - |
+
+**Four attempts from the best available sequence designer leave our backbones 14.3 A from
+folding, against 0.455 A on good backbones - a factor of 31.** Our own sequence head gives
+16.9; MPNN's best-of-4 gives 14.3. Marginally better, nowhere near a different outcome.
+
+### Final attribution
+
+The sequence side is EXONERATED. Composition was already near-perfect (entropy 2.853 vs real
+2.875, every frequency within 10%), and now a different, independently trained designer cannot
+do better on these backbones either. The defect is the backbone, and specifically its
+**tertiary organisation** - everything local is close to real (bond length 3.720 vs 3.842,
+spread 0.327, helix band 36.1% vs 48.0%, Rg 17.04 vs 18.02, clashes ~0) yet the chain does not
+pack into a foldable core. One more consistent reading of pLDDT: our sequences score 34 and
+MPNN's score 39 while both refold ~15-17 A away, i.e. the predictor is not confident about
+either sequence AND what little it does predict is not our shape.
+
+### The campaign closes with two results
+
+1. **AUTOENCODER - a genuine win.** 0.13143 A at 23,823,730 params against AE1's 0.07552 A at
+   256,178,432, on the identical 2,902-protein / 523,551-residue split: **1.740x the error at
+   10.8x fewer parameters**, trained in ~10 h on one laptop. Canonicalisation is load-bearing
+   for this result and was tested, not assumed.
+2. **GENERATOR - a negative result with a measured cause, which is worth more than a negative
+   result without one.** 16.90 A, 0% designable, and the cause localised to tertiary packing by
+   three independent routes: the 80k->200k null (local geometry improved, designability did
+   not), MPNN's chosen composition (65.6% Ala+Gly+Pro, 9.8 distinct residues, both far outside
+   the range of every other arm), and MPNN's refold (14.3 A best-of-4).
+
+### Diagnoses I held and measurement overturned
+- "The objective's blindness to local geometry breaks designability." FALSE - geometry improved
+  on its own, designability did not move. The bond term was built, verified, and NOT run.
+- "Canonicalisation's discontinuity is scrambling the target." FALSE at the magnitude needed -
+  1.3% of crops at 0.1 A, 9.0% at 1.0 A; the eigenvector-swap version outright falsified.
+- "The sequence head is fine because recovery is 100%." The REASONING was worthless (the
+  encoder takes aatype as input) even though the conclusion now holds for a real reason.
+- A real helix-band reference quoted as 34.1% all night is actually 46-48%.
+
+### What would actually be needed, stated once and not re-litigated
+Tertiary packing is what capacity, compute and data buy. 14.4M parameters and 9.8 h on a
+memory-starved laptop against La-Proteina's 158M on a cluster is the honest explanation of
+record. No change available on this hardware is a plausible route to 90% designable; the AE
+result does not transfer to the generator and must not be quoted as if it does.
