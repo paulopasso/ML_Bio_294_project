@@ -1295,3 +1295,35 @@ Every earlier claim in this file that designability is out of reach is
 withdrawn. Note for calibration: the existing `etaz1.5_a3bank` arm scored
 scTM 0.635 and scRMSD 8.06 A, so this pipeline has produced poor designability
 before -- the measurement is available, but a good number is not assured.
+
+### 17:45 140k: a real plateau, but not the end of the run. Projection revised down.
+
+130k 0.13999 and 140k 0.14103 put three points flat-to-rising from 120k's
+0.13954, which is the multi-point signal I said was required before re-raising
+the plateau question. **And it is not RMSD noise this time: `val_loss` is
+identical at 0.001490 across 120k, 130k and 140k, with the structure term flat
+at 0.000200 since 100k.** The model has genuinely stopped improving at the
+current learning rate. Fits over the last 4-5 points give exponents of +0.009
+and -0.008 -- flat -- projecting 0.139-0.142 rather than 0.128.
+
+**But reading that as the final answer would be as wrong as the optimistic
+fit was.** At 140k the rate is still **2.22e-04, 74% of peak**; most of the
+cosine anneal is ahead (53% of peak at 200k, 19% at 300k, 5% at 400k), and
+cosine schedules deliver much of their gain in that final descent. BIG's own
+history shows it: from 0.1533 at 120k -- 52% through its schedule -- it fell
+to 0.1480 by 230k, a **3.5% late-anneal gain**, while looking similarly stuck
+beforehand.
+
+FRESH is only 35% through, so it has more anneal left than BIG had:
+
+| scenario | 400k estimate |
+|---|---|
+| gains BIG's 3.5% | **0.135 A** |
+| anneal pays double, for its longer remaining descent | **0.130 A** |
+
+**Revised honest range: 0.130-0.135 A at 400k, against the 0.128 I reported
+earlier.** Logging the downgrade rather than quietly keeping the better
+number. The plateau also strengthens the case for more data over more steps,
+since the loss is flat while the learning rate is still high -- and it says
+the 2.3 M-step route to 0.1 A is optimistic, because it was fitted on the
+pre-plateau slope. That gets re-fitted after the anneal, not now.
