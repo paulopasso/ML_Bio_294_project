@@ -1706,3 +1706,40 @@ measurably broken.
   the 0.30 trigger lands near **step 66,000**; on the average of all four
   intervals, near step 80,000. Either way it arrives inside the run, around
   01:00-01:20, and CPU is free now that both evaluations have finished.
+
+### 01:55 The radius-of-gyration worry was my own bad reference. Withdrawn.
+
+I spent four ticks watching Rg "drift the wrong way" against an expected
+**13-15 A**, a figure I carried from general knowledge about compact globular
+proteins. I never measured the actual reference. It takes 30 seconds:
+
+| | real 128-residue val crops (n=200) | ours (5 checkpoints) |
+|---|---|---|
+| radius of gyration | **18.11 A** (sd 4.37, range 13.0-56.7) | **17.20** (sem 0.75) |
+| Ca-Ca spacing mean | **3.8413 A** | 3.682 |
+| Ca-Ca spacing sd | **0.0433 A** | 0.639 |
+
+**Our generated chains are 5% *below* the real mean, well inside noise --
+0.21 of one chain-to-chain standard deviation.** The 13-15 A range does not
+apply here at all: these are 128-residue *crops* of larger proteins, not whole
+compact domains, so their Rg is both larger and far more variable (the real
+range runs to 56.7 A). Every "Rg is too extended" note tonight was comparing
+against the wrong number. Withdrawn.
+
+That is the fifth correction tonight and the most avoidable: the other four
+were over-reading noise, which at least took real data. This one took a
+remembered constant where the measured one was one command away. **Rule: when a
+generated statistic needs a reference, compute the reference from the same
+data and the same crop procedure, never from recall.**
+
+What survives is a single, specific gap. Real Ca-Ca spacing has sd **0.0433 A**;
+ours at step 50k is **0.639 A, still 15x too variable**, and the mean is 4%
+short at 3.682. Global shape and size are already right; local spacing is the
+whole remaining problem.
+
+Spread series 1.157 -> 0.969 -> 0.861 -> 0.644 -> **0.639**: the newest
+interval is flat (ratio 0.992) after four declining ones. Five points, so by
+my own rule this is now worth stating -- but as one flat interval, not a
+plateau; the four prior ratios were 0.838, 0.889, 0.748, and I have already
+called a plateau twice tonight and been wrong twice. The next two checkpoints
+decide whether 0.64 is a shelf or a pause.
