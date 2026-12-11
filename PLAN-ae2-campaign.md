@@ -1369,3 +1369,8 @@ proteins since no flow checkpoint exists yet:
   atoms, Ca-Ca **3.845 A** after the npz round trip. **Contract OK.**
 
 Everything is tested except flow sampling itself, which needs the checkpoint.
+- **18:45 180k: 0.13694, new best and +9.3% over BIG -- the widest gap of the
+  run.** A clear 1.6% step down from the 160k best, which retires the plateau
+  question for good. Window fits now 0.1283 (last 5), 0.1346 (last 8), 0.1312
+  (last 12); the **0.130-0.135 A** range holds, toward its optimistic end.
+  The 18-point fit says 0.114 but spans the steep early phase and is ignored.
