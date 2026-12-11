@@ -1269,3 +1269,29 @@ B is probably better in practice, since it starts from a good model, but it is
 not something to promise. **It is also cheap to settle empirically: a 20,000
 step warm restart is ~26 minutes.** Running that test once FRESH finishes, and
 choosing A or B on the measurement rather than on the literature.
+
+### 18:05 CORRECTION: designability IS measurable on this Mac. I was wrong.
+
+I wrote "designability needs CUDA + ESMFold and cannot be measured here"
+repeatedly in this plan and in every loop prompt. **That is false, and Paul
+caught it.** `facebook/esmfold_v1` runs here on **CPU in fp32** and has
+already been used in this project: `scripts/a2_designability.py` holds 461
+scored rows, loads the model in 12.7 s, peaks at 3.61 GB RSS, and takes a
+**median 25.7 s per sequence** (max 255 s). The 180 s/sequence abort threshold
+in `AGENT-2-designability.md` was never approached.
+
+So the one experiment I had just told Paul was blocking a workshop submission
+is not blocked at all. ~100 samples is about an hour of CPU, which can run
+while the GPU trains.
+
+**This changes tonight's plan.** After the flow model finishes, the chain
+continues: sample from the flow, decode to all-atom with sequence, refold the
+generated sequence with ESMFold, and score scRMSD against the generated
+structure -- co-designability, the metric that actually matters, and the one
+La-Proteina is judged on. `a2_designability.py` is resume-aware, so it can be
+run incrementally and interrupted safely.
+
+Every earlier claim in this file that designability is out of reach is
+withdrawn. Note for calibration: the existing `etaz1.5_a3bank` arm scored
+scTM 0.635 and scRMSD 8.06 A, so this pipeline has produced poor designability
+before -- the measurement is available, but a good number is not assured.
