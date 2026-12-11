@@ -56,6 +56,39 @@ def load_ae(ckpt: Path, device: str, weights: str = "ema"):
     return ae
 
 
+CA_CA_REAL = 3.8413            # measured on 200 real 128-residue val crops
+
+
+def refine_chain(ca_nm, mask, iters: int = 20, target_A: float = CA_CA_REAL):
+    """Project consecutive Ca distances onto their real value.
+
+    The flow's objective is a per-coordinate MSE on the velocity, so nothing in
+    it enforces the Ca-Ca bond: a chain can have the right overall shape while
+    every consecutive distance is loose, and the loss barely notices. Measured
+    at flow step 60k, generated spacing was 3.638 A with sd 0.614 against a real
+    3.8413 +- 0.0433 -- diffuse over every joint, not a few broken ones, and
+    unchanged by 10x more integration steps, which rules out the sampler.
+
+    This is the standard SHAKE-style fix: split each bond's correction between
+    its two atoms and iterate. It converges in ~20 passes and leaves the global
+    shape alone (radius of gyration 18.09 -> 18.12 against a real 18.11).
+
+    It is post-processing, not a better model, and must be reported as such --
+    hence the explicit flag and the `refined` field in the npz.
+    """
+    ca = ca_nm.clone()
+    tgt = target_A / 10.0                              # the chain is in nm here
+    m = mask.to(ca.dtype)
+    link = (m[:, :-1] * m[:, 1:])[..., None]           # both ends real
+    for _ in range(iters):
+        v = ca[:, 1:, :] - ca[:, :-1, :]
+        d = v.norm(dim=-1, keepdim=True).clamp(min=1e-6)
+        corr = (d - tgt) * (v / d) * 0.5 * link
+        ca[:, :-1, :] = ca[:, :-1, :] + corr
+        ca[:, 1:, :] = ca[:, 1:, :] - corr
+    return ca
+
+
 @torch.no_grad()
 def decode_to_atom37(ae, z, ca_nm, mask, resseq):
     """-> (atom37 in ANGSTROM, aatype 0..19, how often class 20 won)."""
@@ -84,6 +117,10 @@ def main() -> None:
                          "foldability. This project's protocol holds that a "
                          "novelty claim must beat a TUNED noise baseline, not "
                          "the default, so this is the first knob to sweep.")
+    ap.add_argument("--refine", type=int, default=0, metavar="PASSES",
+                    help="project Ca-Ca bonds onto the real 3.8413 A before "
+                         "decoding (20 converges); post-processing, recorded "
+                         "in the npz so it is never silent")
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--ae-weights", choices=("ema", "raw"), default="ema")
@@ -134,13 +171,17 @@ def main() -> None:
             z = z_mean + args.z_temp * (z - z_mean)
         resseq = torch.arange(args.length, device=dev)[None, :].expand(
             args.n, args.length).contiguous()
+        if args.refine:
+            ca_nm = refine_chain(ca_nm, mask, args.refine)
         X, aa, unk = decode_to_atom37(ae, z, ca_nm, mask, resseq)
         tag = f"{args.key}_s{seed}" if seed else args.key
         store[f"{tag}_X"] = X.cpu().numpy().astype(np.float32)
         store[f"{tag}_aa"] = aa.cpu().numpy().astype(np.int64)
+        store[f"{tag}_refined"] = np.int64(args.refine)
         d = (X[:, :, 1][:, 1:] - X[:, :, 1][:, :-1]).norm(dim=-1).mean()
         print(f"[sample] seed {seed}: {args.n} chains of {args.length}, "
               f"steps {args.steps}, z_temp {args.z_temp}, "
+              f"refine {args.refine}, "
               f"Ca-Ca {float(d):.4f} A, unknown-slot wins {unk}")
 
     args.out.parent.mkdir(parents=True, exist_ok=True)

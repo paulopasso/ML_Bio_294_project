@@ -1765,3 +1765,69 @@ decide whether 0.64 is a shelf or a pause.
   Both are free to test on the checkpoint in hand, so testing them comes
   before any conclusion about the model: 100 / 200 / 500 / 1000 steps at a
   fixed seed, running now.
+
+### 00:45 Found the mechanism behind the loose chain, and it is not the model's capacity
+
+(A note on the record: my timestamps in the last few entries ran ~1.5 h fast --
+I was writing clock times from the narrative rather than from the logs. The
+measurements and their ordering are unaffected; flow step 70,000 landed at
+3,715 s of a run that started 23:17, so this entry is 00:45, not 02:15.)
+
+Three experiments, in the order that each one made the next worth doing.
+
+**1. The sampler is not at fault.** Integration steps, same checkpoint, same
+seed:
+
+| Euler steps | spacing mean | sd |
+|---|---|---|
+| 100 | 3.576 | 0.626 |
+| 200 | 3.599 | 0.626 |
+| 500 | 3.610 | 0.631 |
+| 1000 | 3.614 | **0.632** |
+
+A 10x finer integration changes nothing -- the spread is flat, even marginally
+worse. Discretisation error is dead as an explanation, and so is any further
+sweeping of `--steps`.
+
+**2. The decoder is not at fault either.** Feeding the flow's own Ca trace
+through the decoder leaves the spacing *bit-identical*: mean 3.599 sd 0.626 in,
+mean 3.599 sd 0.626 out. The decoder is conditioned on the Ca trace and
+reproduces it, so every bit of the looseness is the generator's.
+
+**3. The objective has no term that could fix it.** `FlowModel.loss` is a pure
+per-coordinate MSE on the velocity:
+
+```python
+lx = (((vx - (x1 - x0)) ** 2) * m).sum() / (n * 3)
+```
+
+**Nothing in it mentions the distance between neighbouring residues.** A 0.614 A
+spacing spread corresponds to a per-coordinate error of ~0.44 A, which in the
+flow's standardised units (ca_scale 11.157 A) is **0.0397** -- squared, that is
+1.6e-03 against an x-loss of 0.4726. The gradient pressure to fix the bond is
+three orders of magnitude below the pressure to fix everything else, so the
+model learns global shape first and essentially never learns the bond. That is
+a mechanism, and it predicts precisely what we see: **Rg already exact (18.09
+vs 18.11), spacing diffusely loose over every joint, immune to more integration
+steps, improving only slowly with training.**
+
+**The fix is free and standard.** A SHAKE-style projection -- split each bond's
+correction between its two atoms, iterate -- converges in 20 passes:
+
+| | spacing | sd | clash | Rg |
+|---|---|---|---|---|
+| generated, raw | 3.638 | 0.614 | 0.0015 | 18.09 |
+| after 20 passes | **3.8413** | **0.000** | 0.0018 | **18.12** |
+| real chains | 3.8413 | 0.0433 | 0.0000 | 18.11 |
+
+Exact spacing, clashes no worse, **global shape untouched** (18.09 -> 18.12
+against a real 18.11; the 19.79 in the end-to-end run is a different 8-chain
+sample, not an effect).
+
+Shipped as `ae2_sample.py --refine PASSES`, defaulting to **0**, and the pass
+count is written into the npz as `{tag}_refined` and printed in the sample
+line. **This is post-processing, not a better model**, and the flag plus the
+recorded field exist so it can never be applied silently or forgotten when the
+number is quoted. Designability will be scored **both ways**, because the
+honest claim is about the model and the useful claim is about the pipeline, and
+they are not the same claim.
