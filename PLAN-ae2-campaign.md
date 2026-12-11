@@ -1426,3 +1426,24 @@ steps will not reach 0.1 A with this model on this data.
 So the recommendation is to stop chasing 0.1 A on the autoencoder and spend
 the remaining effort on the flow model, designability, and the extra
 eukaryotic data, which produced the only clean win of the campaign.
+
+### 21:10 Paul: co-designability is a GOAL to score high on, not just a check
+
+Recorded as a standing objective. That changes the plan for tonight's tail in
+one important way: **the cheap sampling knobs get swept before any conclusion
+is drawn about the model.** Co-designability depends on the generated backbone
+being foldable AND the generated sequence encoding that same fold, and both
+are sensitive to sampling settings that cost minutes rather than hours:
+
+1. **Latent noise scale.** This project's own protocol states that a novelty
+   claim must beat a *tuned* noise baseline, not the default -- tuned noise
+   was decisive for the earlier arms. `ae2_sample.py` samples z from the flow
+   directly; a scale knob on the latent is the first thing to try.
+2. **Euler steps.** Currently 100. The flow evaluator uses 200. Cheap to raise.
+3. **Chain length.** 128 for comparability with the B1 arm; shorter chains are
+   easier to fold and the length dependence is worth knowing.
+
+Retraining is the expensive last resort, not the first move. The order is:
+dry-run the sampler, score a small batch, sweep noise and steps, and only then
+judge the model. Logged so the tail of the night does not spend an hour
+scoring one unconsidered setting and call it the answer.
