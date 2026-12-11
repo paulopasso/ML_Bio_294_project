@@ -1889,3 +1889,31 @@ argue about it now. What I will not claim is that 200k will be enough: a 14.4M
 generator trained ~3 hours against La-Proteina's 158M is the one place tonight
 where the size reduction is doing visible damage, and the autoencoder's 1.74x
 result does not transfer to the generator.
+- **01:35 An inconclusive experiment, recorded as inconclusive.** I measured
+  the generator's velocity error against its own target across the generation
+  path, hoping to localise the failure to the fine-detail phase:
+
+  | t | phase | x-loss |
+  |---|---|---|
+  | 0.10 | global layout | 0.8139 |
+  | 0.30 | global layout | 0.5206 |
+  | 0.50 | transition | 0.3668 |
+  | 0.70 | transition | 0.3423 |
+  | 0.90 | fine detail | 0.5474 |
+  | 0.99 | fine detail | **0.8826** |
+
+  The error is worst at the very end of the path, which is where secondary
+  structure would be sharpened -- and that is suggestive. **But it is also
+  worst at the very start (0.8139), and a U-shaped velocity loss is intrinsic
+  to rectified flow: at t near 1 the state is almost data, so recovering the
+  velocity means inferring the noise, which is hard for reasons that have
+  nothing to do with training.** The two ends are within 8% of each other.
+  Without the same curve from a well-trained generator I cannot tell an
+  anomaly from the shape the objective has anyway, so this supports nothing.
+  Logged so I do not later mistake it for evidence.
+
+  Meanwhile: designability n=10, **median scRMSD 17.246, scTM 0.278, 0% under
+  2 A** -- stable across 3, 6 and 10 proteins, so the number is real. Flow at
+  90k: VAL 1.5168, still falling but the last two intervals are -0.0185 then
+  -0.0036, a 5x deceleration. Two intervals is not a plateau and I have called
+  that wrong twice tonight; 200k is the test.
