@@ -2041,3 +2041,20 @@ not close in value:
 The second is what I would choose, and it needs his word, not mine. Everything
 for it is already written and verified; nothing else will touch the machine
 until then.
+- **03:40 Revised finish time, and the monitors have stopped being useful.**
+  The trainer is healthy -- step 120,000, VAL still falling -- but the
+  sustained rate over the last 20,000 steps is **3.17 steps/s** (intervals 4.0,
+  3.1, 4.0, 2.3), not the 4.0 I quoted from a single interval. Remaining 80,000
+  steps need **7.0 hours, finishing about 10:37**, against the 09:30 I last
+  told Paul. I took one favourable interval as the rate; the four-interval
+  average is the honest number and I should have used it the first time.
+  Swap free is slowly recovering (1,133 -> 1,726 MB) while the rate falls, so
+  paging alone does not explain all of it.
+
+  Separately: two consecutive 30-minute monitors expired reporting **no
+  events** while the log gained a step line inside both windows. The watcher is
+  silently failing under memory pressure, and a watcher that reports nothing
+  looks exactly like a quiet system -- which is the failure mode its own
+  instructions warn about. **Switching to explicit checks on the scheduled
+  wakeups**, which have been reliable all night. Not worth debugging a monitor
+  to watch a run whose outcome is already decided.
