@@ -1205,3 +1205,14 @@ Also notable: **backbone is our weakest ratio (2.02x)**, worse than side
 chains, which is counter-intuitive given the Ca trace is handed to the
 decoder -- N, C and O still have to be placed from the latent. Worth a look
 once the run is done.
+- **17:00 100k: EMA 0.14101 A vs BIG 0.155 = +9.0%, the widest gap yet.**
+  **The exponent-collapse trigger is NOT hit.** The interval exponents
+  oscillate -0.118, -0.191, -0.048, -0.191, -0.028, -0.178, which is a
+  +-2% noise band on a 72-protein validation set, not a trend -- the two flat
+  readings at 60k-70k and 80k-90k that prompted the warning were noise, and
+  the following intervals recovered. Individual intervals are therefore
+  uninformative here; only multi-point fits are.
+  Four fit ranges now converge tightly: from 20k **0.1261 A**, from 40k
+  **0.1271 A**, from 60k **0.1278 A**, from 70k **0.1249 A**. So **~0.125-0.128 A
+  at 400k**, and the wall-clock route to 0.1 A with the current 23.82 M model
+  stands. No switch to capacity.
