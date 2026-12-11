@@ -1632,3 +1632,21 @@ ceiling -- and it would contend with the AE1 evaluation for CPU. So:
 **re-measure the Ca-Ca spread at each flow validation and start designability
 once the sd falls under ~0.3 A.** If it plateaus high instead, that is itself
 the finding, and a far more specific one than "designability was poor".
+- **00:05 flow step 20k: the chain geometry is converging.** VAL loss 1.7235
+  -> 1.6394. Regenerated 16 chains:
+
+  | | step 10k | step 20k | target |
+  |---|---|---|---|
+  | Ca-Ca mean | 3.511 A | **3.602 A** | 3.84 A |
+  | **Ca-Ca sd** | 1.157 A | **0.969 A** | ~0.04 (trigger 0.30) |
+  | clash rate | 0.0065 | **0.0032** | 0.0000 |
+  | radius of gyration | 15.03 A | 19.17 A | ~13-15 A |
+
+  Mean, spread and clashes all improved; the spread fell 16% in 10,000 steps.
+  Extrapolating that decay, sd 0.30 arrives around **step 90,000**, roughly
+  an hour away -- comfortably inside the 200,000-step run, so the designability
+  trigger should fire while the GPU is still working.
+  **Radius of gyration moved the wrong way** (15.03 -> 19.17, against ~13-15
+  expected), so chains are getting more extended even as they become locally
+  valid. Watching it; on 16 samples this may be noise, and a model that first
+  learns a valid chain and then compacts it would show exactly this.
