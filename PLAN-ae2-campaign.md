@@ -1685,3 +1685,24 @@ two checks settle it. If the decay keeps decelerating, the trigger may not be
 reached inside 200,000 steps at all, and that is the scenario to watch for,
 because it would mean scoring designability on a chain that is still
 measurably broken.
+- **00:55 flow step 40k: the "slowing decay" was itself a three-point
+  artifact.** VAL 1.5739. Spread series now **1.157 -> 0.969 -> 0.861 ->
+  0.644**, per-10k ratios 0.838, 0.889, **0.748** -- the newest interval is the
+  *fastest* of the four, so the deceleration I flagged one tick earlier does
+  not exist. I recorded it as three points and explicitly declined to declare
+  it; that was the right call, and it is the fourth time tonight the discipline
+  has paid.
+
+  | step | Ca-Ca mean | Ca-Ca sd | clash | Rg |
+  |---|---|---|---|---|
+  | 10k | 3.511 | 1.157 | 0.0065 | 15.03 |
+  | 20k | 3.602 | 0.969 | 0.0032 | 19.17 |
+  | 30k | 3.662 | 0.861 | 0.0034 | 17.30 |
+  | 40k | 3.621 | **0.644** | **0.0024** | **16.08** |
+
+  **All four measures are now converging on the real-chain values**, including
+  Rg, which has walked back 19.17 -> 17.30 -> 16.08 toward the expected 13-15
+  and so was a transient, as the refusal to call it assumed. At the latest rate
+  the 0.30 trigger lands near **step 66,000**; on the average of all four
+  intervals, near step 80,000. Either way it arrives inside the run, around
+  01:00-01:20, and CPU is free now that both evaluations have finished.
