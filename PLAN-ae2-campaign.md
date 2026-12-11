@@ -1575,3 +1575,22 @@ Relaunched the flow stage as `scratchpad/flowstage.sh`, which repeats
 exactly one trainer (PID 92709) -- the rule against two MPS trainers holds.
 Training now past the failure point: **14.40 M params, ca_scale 1.1157 nm,
 z_std range [0.593, 0.971]**, 36,440 train / 4,053 val chains.
+
+### 23:30 The definitive autoencoder number, and the flow is away
+
+**Full validation split, EMA weights: pooled 0.13143 A over 2,902 proteins /
+523,551 residues.** That is **24x more residues** than the 120-protein
+measurements used all night, so the +-2% sampling wobble is gone. It lands on
+top of the training-loop figure (0.13148), which is a good consistency check
+on both. (2,902 of the 4,053 held-out proteins fall inside the evaluator's
+length window.)
+
+AE1 is now being scored on the identical set in the background -- 256 M
+parameters on CPU, so budget around an hour. The 1.93x ratio quoted all night
+came from 120 proteins; this will replace it with a number worth printing.
+
+Flow training is away and healthy: **step 5,000 at 278 s, ~18 steps/s**, loss
+1.8788 (x 0.6905, z 1.1884). 200,000 steps lands near **02:30**. It saves a
+checkpoint whenever validation loss improves, so an intermediate checkpoint
+will exist long before the end -- which is what makes the early designability
+read possible rather than a 2:30 a.m. scramble.
