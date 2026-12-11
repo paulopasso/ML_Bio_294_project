@@ -1594,3 +1594,11 @@ Flow training is away and healthy: **step 5,000 at 278 s, ~18 steps/s**, loss
 checkpoint whenever validation loss improves, so an intermediate checkpoint
 will exist long before the end -- which is what makes the early designability
 read possible rather than a 2:30 a.m. scramble.
+- **23:40 Both weight sets scored on the full split: EMA 0.13143 A, raw
+  0.13394 A.** EMA is better by 1.9%, so the checkpoint's own `use_ema: True`
+  flag was right and the headline number is the EMA one. Worth recording
+  because the trainer selects between them by *loss*, and at step 80,000
+  tonight that criterion picked raw while raw's RMSD was 17% worse -- the
+  `--weights` flag added earlier exists exactly so this is stated rather than
+  inherited. **Reported number: 0.13143 A, EMA weights, 2,902 proteins /
+  523,551 residues.**
