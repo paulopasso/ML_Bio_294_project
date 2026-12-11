@@ -1,0 +1,87 @@
+{
+  "script": "figs2/fig6a_tradeoff.py",
+  "derived_from": "figs/fig5_tradeoff.py (left panel), chemistry selection corrected",
+  "codesignability_definition": "scTM_indexed >= 0.8 AND mean pLDDT >= 70 (both required), model's own co-generated sequence refolded with facebook/esmfold_v1. PREDICTED, not experimental.",
+  "chemistry_metric": "surf_ratio, RSA > 0.5, on GENERATED structures",
+  "chemistry_selection": "one stage, L = 128, seeds 0/1/2, n = 30 per point; see module docstring for the bug in the old filter",
+  "yield_side": "REFOLDED ESMFold predictions (results/a2_designability.parquet)",
+  "excluded": "MPNN-redesigned arms (B4_mpnn, mpnn_highnoise, mpnn_etaz1.5) and rep_hyd6: these change the sequence.",
+  "superseded_values": {
+    "old_surf_ratio": [
+      0.1547,
+      0.489,
+      0.6691
+    ],
+    "old_n_chem": [
+      46,
+      38,
+      16
+    ]
+  },
+  "points": [
+    {
+      "eta": 0.1,
+      "des_arm": "B0_default",
+      "chem_arm": "bb0.1_lat0.1",
+      "chem_stage": "canonical",
+      "cod": 0.92,
+      "cod_lo": 0.86,
+      "cod_hi": 0.97,
+      "n_structures": 100,
+      "n_seeds": 10,
+      "sr": 0.1607,
+      "sr_lo": 0.1163,
+      "sr_hi": 0.2071,
+      "n_chem": 30,
+      "chem_seeds": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "eta": 1.0,
+      "des_arm": "highnoise_global_1.0",
+      "chem_arm": "bb0.1_lat1",
+      "chem_stage": "canonical",
+      "cod": 0.53,
+      "cod_lo": 0.43,
+      "cod_hi": 0.62,
+      "n_structures": 100,
+      "n_seeds": 10,
+      "sr": 0.4871,
+      "sr_lo": 0.4274,
+      "sr_hi": 0.5435,
+      "n_chem": 30,
+      "chem_seeds": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "eta": 1.5,
+      "des_arm": "etaz1.5_a3bank",
+      "chem_arm": "bb0.1_lat1.5_FINAL",
+      "chem_stage": "final",
+      "cod": 0.2,
+      "cod_lo": 0.1,
+      "cod_hi": 0.3,
+      "n_structures": 30,
+      "n_seeds": 3,
+      "sr": 0.5792,
+      "sr_lo": 0.5124,
+      "sr_hi": 0.6464,
+      "n_chem": 30,
+      "chem_seeds": [
+        0,
+        1,
+        2
+      ]
+    }
+  ],
+  "natural_experimental_sr_rsa": 0.592,
+  "natural_experimental_n": 90,
+  "natural_afdb_sr_rsa": 0.6496,
+  "natural_afdb_n": 90
+}

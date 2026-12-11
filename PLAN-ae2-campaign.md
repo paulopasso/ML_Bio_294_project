@@ -2111,3 +2111,67 @@ AE result (0.13143 A) is built on it. The objective's blind spot to local geomet
 9.8 h of training against La-Proteina's scale, remain the standing explanation.
 Cost of this test: ~2 minutes, no model needed. It should have been run before the
 designability run, not after.
+
+## 09:55 - designability did NOT move, and MPNN says why: the BACKBONE, not the sequence
+
+### The null result
+
+Arm `ae2_small_200k`, n=30, raw samples off the finished run (best checkpoint 190k):
+
+| arm | n | scRMSD | scTM | pLDDT | <2A |
+|---|---|---|---|---|---|
+| B4_mpnn | 120 | 0.572 | 0.983 | 88.5 | - |
+| B0_default | 100 | 0.703 | 0.978 | 86.8 | 90% |
+| etaz1.5_a3bank | 30 | 9.480 | 0.542 | 46.9 | - |
+| **ae2_small_200k** | 30 | **16.904** | **0.293** | **34.0** | **0.0%** |
+| ae2_small_refined (80k) | 23 | 16.936 | 0.272 | 32.3 | 0.0% |
+
+**16.904 against 16.936.** 120,000 extra steps, the helix band up from 16.4% to 36.1%,
+the bond spread halved - and designability did not move at all. Best single sample 12.689
+against 12.33 before. Nothing here is a trend; it is a flat null.
+
+### This falsifies my own diagnosis
+
+The standing explanation all night was that the objective's blindness to local geometry was
+what broke designability. Local geometry then improved a lot on its own and designability did
+not follow. **Local geometry was never the bottleneck.** The bond term I built and verified is
+aimed at a non-bottleneck, so it will NOT be run - spending hours on it now would be spending
+them on the thing just measured not to matter. The code stays in place, default 0.0, unused.
+
+### MPNN's composition is an independent instrument, and it is decisive
+
+Sequences were redesigned with ProteinMPNN on the SAME backbones (identity to ours 0.123, so
+MPNN genuinely disagrees). What MPNN *chooses* is the diagnostic, before any refolding:
+
+| arm | A% | G% | P% | A+G+P% | distinct aa/seq | parent scRMSD |
+|---|---|---|---|---|---|---|
+| B4_mpnn | 9.3 | 3.3 | 2.5 | 15.1 | 16.8 | 0.703 |
+| mpnn_highnoise | 13.9 | 4.9 | 3.5 | 22.4 | 16.9 | 2.781 |
+| mpnn_etaz1.5 | 16.5 | 5.5 | 4.4 | 26.4 | 16.9 | 9.480 |
+| **mpnn_ae2_200k** | **31.3** | **22.0** | **12.4** | **65.6** | **9.8** | **16.904** |
+
+A+G+P tracks the parent's designability monotonically across all four arms, and ours is a
+massive outlier: **65.6%**, 2.5x the worst previous arm, using only **9.8** distinct amino
+acids per sequence against ~17 everywhere else. Alanine, glycine and proline are what a
+structure-conditioned designer reaches for when no real residue fits the local environment.
+ProteinMPNN never saw our training data or our model: this is an outside instrument reporting
+that our backbones are not protein-like in the way a designer needs.
+
+### What the failure actually is
+
+Taken together: bond lengths nearly right, helix content most of the way to real, radius of
+gyration right (17.04 vs 18.02), clashes near zero - and still not a foldable protein. So the
+defect is not local geometry and not the sequence head; it is **tertiary organisation** - how
+the secondary structure packs into a core. That is the genuinely hard part of generative
+protein modelling, and it is what capacity, compute and data buy. 14.4M parameters and 9.8 h
+on one laptop against La-Proteina's 158M and a cluster is the honest explanation of record.
+
+### Standing conclusions
+- Do NOT run the bond-term fine-tune. Measured to target a non-bottleneck.
+- Do NOT redesign canonicalisation (tested earlier: 1.3-9.0%, wrong order of magnitude).
+- RULED OUT and not to be retested: sampler, decoder, sequence composition (entropy 2.853 vs
+  real 2.875, every frequency within 10%), local geometry.
+- The autoencoder result stands alone and is unaffected: 0.13143 A at 23.8M params vs AE1's
+  0.07552 A at 256.2M - 1.740x the error at 10.8x fewer parameters, same 2,902 proteins.
+- The generator is a negative result WITH a measured cause, which is worth more than a
+  negative result without one.

@@ -1,0 +1,200 @@
+{
+  "knob": "model.local_latents.simulation_step_params.sc_scale_noise",
+  "held_fixed": {
+    "bb_ca.sc_scale_noise": 0.1,
+    "L": 128,
+    "nsteps": 400,
+    "guidance_w": 1.0,
+    "checkpoint": "LD1_ucond_notri_512.ckpt (unconditional)",
+    "autoencoder": "AE1_ucond_512.ckpt"
+  },
+  "measured_on": "GENERATED structures (not refolded) unless stated",
+  "panels": {
+    "A_sap_max": {
+      "metric": "SAP_max: max over residues of the 10 A neighbourhood sum of (SASA_sidechain / SASA_ref_for_that_type) x Black-Mould hydrophobicity, centred so 0 is neutral. Higher = stronger aggregation-prone surface patch.",
+      "generated": [
+        {
+          "lat": 0.1,
+          "p": 0.2691,
+          "lo": 0.1278,
+          "hi": 0.4206,
+          "n": 8
+        },
+        {
+          "lat": 0.5,
+          "p": 0.4743,
+          "lo": 0.3727,
+          "hi": 0.5802,
+          "n": 8
+        },
+        {
+          "lat": 1.0,
+          "p": 0.5523,
+          "lo": 0.4538,
+          "hi": 0.6405,
+          "n": 8
+        }
+      ],
+      "crystal": {
+        "mean": 0.6668,
+        "lo": 0.5337,
+        "hi": 0.8024
+      },
+      "afdb": {
+        "mean": 0.9276,
+        "lo": 0.8133,
+        "hi": 1.0416
+      },
+      "source_file": "results/a5_sap.parquet (refiner == none)"
+    },
+    "B_exposed_hydrophobic_sasa": {
+      "metric": "Summed solvent-accessible surface area (Shrake-Rupley, 1.4 A probe) of hydrophobic residues at RSA > 0.25. Absolute area, NOT normalised by composition or by chain length.",
+      "generated": [
+        {
+          "lat": 0.1,
+          "p": 476.319,
+          "lo": 411.376,
+          "hi": 543.399,
+          "n": 46
+        },
+        {
+          "lat": 0.5,
+          "p": 967.096,
+          "lo": 862.781,
+          "hi": 1070.659,
+          "n": 8
+        },
+        {
+          "lat": 1.0,
+          "p": 1379.927,
+          "lo": 1262.854,
+          "hi": 1493.572,
+          "n": 38
+        },
+        {
+          "lat": 1.5,
+          "p": 2179.085,
+          "lo": 1813.604,
+          "hi": 2631.406,
+          "n": 16
+        },
+        {
+          "lat": 2.0,
+          "p": 2188.381,
+          "lo": 1954.186,
+          "hi": 2377.379,
+          "n": 8
+        }
+      ],
+      "crystal": {
+        "mean": 1718.03,
+        "lo": 1472.627,
+        "hi": 1975.508
+      },
+      "afdb": {
+        "mean": 2690.918,
+        "lo": 2387.426,
+        "hi": 2995.617
+      },
+      "source_file": "results/a3_noise_sweep.parquet (bb_noise == 0.1)"
+    },
+    "C_largest_hydrophobic_patch": {
+      "metric": "Number of residues in the largest single-linkage cluster of hydrophobic residues with RSA >= 0.25 and CB-CB <= 8 A.",
+      "generated": [
+        {
+          "lat": 0.1,
+          "p": 1.826,
+          "lo": 1.543,
+          "hi": 2.152,
+          "n": 46
+        },
+        {
+          "lat": 0.5,
+          "p": 3.125,
+          "lo": 2.25,
+          "hi": 4.125,
+          "n": 8
+        },
+        {
+          "lat": 1.0,
+          "p": 4.395,
+          "lo": 3.737,
+          "hi": 5.079,
+          "n": 38
+        },
+        {
+          "lat": 1.5,
+          "p": 8.562,
+          "lo": 6.25,
+          "hi": 11.625,
+          "n": 16
+        },
+        {
+          "lat": 2.0,
+          "p": 9.375,
+          "lo": 6.75,
+          "hi": 12.375,
+          "n": 8
+        }
+      ],
+      "crystal": {
+        "mean": 5.533,
+        "lo": 4.3,
+        "hi": 6.933
+      },
+      "afdb": {
+        "mean": 8.667,
+        "lo": 7.0,
+        "hi": 10.6
+      },
+      "source_file": "results/a3_noise_sweep.parquet (bb_noise == 0.1)"
+    },
+    "D_weighted_surface_enrichment": {
+      "design": [
+        {
+          "lat": 0.1,
+          "p": 0.3907,
+          "lo": 0.3728,
+          "hi": 0.4101,
+          "n": 120
+        },
+        {
+          "lat": 1.0,
+          "p": 0.6195,
+          "lo": 0.6027,
+          "hi": 0.638,
+          "n": 100
+        }
+      ],
+      "refold": [
+        {
+          "lat": 0.1,
+          "p": 0.4191,
+          "lo": 0.3966,
+          "hi": 0.4429,
+          "n": 120
+        },
+        {
+          "lat": 1.0,
+          "p": 0.66,
+          "lo": 0.6355,
+          "hi": 0.6863,
+          "n": 100
+        }
+      ],
+      "metric": "wsurf_ratio = mean(w | exposed) / mean(w), where w is the per-residue Black-Mould hydrophobicity weighted by exposed side-chain area. Composition-normalised: random placement gives 1.0, so this is a DISTANCE-FROM-NATURAL metric, not higher-is-better.",
+      "crystal": {
+        "mean": 0.6559,
+        "lo": 0.6099,
+        "hi": 0.7041
+      },
+      "afdb": {
+        "mean": 0.7838,
+        "lo": 0.7374,
+        "hi": 0.8297
+      },
+      "source_file": "results/a5_canonical.parquet, references a5_b4.parquet",
+      "caveat": "the shuffled-sequence null scores 1.0034, which is further from 0 than both naturals; this metric has a known no-information point rather than a monotone scale."
+    }
+  }
+}

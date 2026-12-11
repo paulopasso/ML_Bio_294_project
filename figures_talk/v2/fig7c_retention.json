@@ -1,0 +1,65 @@
+{
+  "script": "figs2/fig7c_retention.py",
+  "derived_from": "figs/fig6_sidechain.py panel C",
+  "source": "results/cf/cf10_phaseC.parquet (per-protein, 8 proteins)",
+  "formula": "R_F = [F(cyc S*) - F(cyc S0)] / [F(S*) - F(S0)], F = surf_ratio, improvement arm T",
+  "recomputed": {
+    "denominator_before_roundtrip": {
+      "delta": 0.195,
+      "lo": 0.0861,
+      "hi": 0.3258
+    },
+    "numerator_after_roundtrip": {
+      "delta": 0.1557,
+      "lo": 0.066,
+      "hi": 0.262
+    },
+    "re_encoding_control": {
+      "delta": 0.0197,
+      "lo": 0.0,
+      "hi": 0.0546,
+      "p": 0.1937,
+      "per_protein": [
+        0.0184,
+        0.1394,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "n_nonzero": 2
+    },
+    "R_F": 0.7985,
+    "R_F_ci": [
+      0.6823,
+      0.9009
+    ]
+  },
+  "stored_in_cf11_phaseCD_json": {
+    "denominator": {
+      "delta": 0.1949,
+      "lo": 0.0852,
+      "hi": 0.3251,
+      "p": 0.0
+    },
+    "numerator": {
+      "delta": 0.1562,
+      "lo": 0.0658,
+      "hi": 0.262,
+      "p": 0.0
+    },
+    "R_F": 0.801,
+    "cycle_control": {
+      "delta": 0.0198,
+      "lo": 0.0,
+      "hi": 0.0546,
+      "p": 0.1905
+    }
+  },
+  "audit_0799_vs_0801": "cf11_phaseCD.py stores BOOTSTRAP-MEAN deltas rounded to 4 dp and divides those: 0.1562/0.1949 = 0.8014 -> 0.801. The ratio of the observed per-protein means is 0.155686/0.194982 = 0.7985 -> 0.799. 0.799 is plotted.",
+  "R_F_interval_provenance": "no interval accompanied the original analysis; recomputed here as a paired bootstrap of the ratio over the 8 proteins, seed 113, 20000 resamples",
+  "encoding": "deterministic posterior mean; encoder_deterministic = True. Retention under stochastic posterior sampling is NOT tested.",
+  "experimental_unit": "protein (n = 8); every interval rests on eight clusters"
+}

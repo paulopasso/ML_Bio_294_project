@@ -1,0 +1,80 @@
+{
+  "selection_rule": ", fixed before looking at any picture:\n  1. keep dose-6 \"direction\"-arm cases that are fully successful on the\n     strictest criterion: target rotamer reached AND decoded identity unchanged\n     AND zero new clashes AND backbone shift < 0.10 A;\n  2. take the three most frequent amino-acid types among those cases, so the\n     examples are typical rather than exotic;\n  3. within each type, order by |chi1_new - ideal(target)| and take the MEDIAN\n     case, not the closest. The median is the point: these are ordinary\n     successes, not the best ones available.",
+  "n_fully_successful_dose6_cases": 185,
+  "dose": 6.0,
+  "cases": [
+    {
+      "pid": "A0A0P6XR31",
+      "resi": 44,
+      "aa3": "LEU",
+      "transition": "m->t",
+      "target": "t",
+      "chi1_crystal": -66.28921302469487,
+      "chi1_before": -66.29611206054688,
+      "chi1_after": -174.26475524902344,
+      "state_before": "m",
+      "state_after": "t",
+      "decoded_identity_before": "LEU",
+      "decoded_identity_after": "LEU",
+      "identity_preserved": true,
+      "clashes_before": 0,
+      "clashes_after": 0,
+      "backbone_shift_A": 0.03547700121998787,
+      "ca_displacement_A": 0.0,
+      "angular_error_from_ideal_deg": 5.7352447509765625,
+      "structures": [
+        "fig3_structures/A0A0P6XR31_res44_LEU_mtot_before.pdb",
+        "fig3_structures/A0A0P6XR31_res44_LEU_mtot_after.pdb"
+      ]
+    },
+    {
+      "pid": "A0A0G1R5U0",
+      "resi": 49,
+      "aa3": "SER",
+      "transition": "m->t",
+      "target": "t",
+      "chi1_crystal": -56.281267848182935,
+      "chi1_before": -57.960147857666016,
+      "chi1_after": -173.45492553710938,
+      "state_before": "m",
+      "state_after": "t",
+      "decoded_identity_before": "SER",
+      "decoded_identity_after": "SER",
+      "identity_preserved": true,
+      "clashes_before": 0,
+      "clashes_after": 0,
+      "backbone_shift_A": 0.05288974568247795,
+      "ca_displacement_A": 0.0,
+      "angular_error_from_ideal_deg": 6.545074462890625,
+      "structures": [
+        "fig3_structures/A0A0G1R5U0_res49_SER_mtot_before.pdb",
+        "fig3_structures/A0A0G1R5U0_res49_SER_mtot_after.pdb"
+      ]
+    },
+    {
+      "pid": "A0A0K8VPL0",
+      "resi": 2,
+      "aa3": "THR",
+      "transition": "m->p",
+      "target": "p",
+      "chi1_crystal": -52.46486616496109,
+      "chi1_before": -51.7657356262207,
+      "chi1_after": 55.63374328613281,
+      "state_before": "m",
+      "state_after": "p",
+      "decoded_identity_before": "THR",
+      "decoded_identity_after": "THR",
+      "identity_preserved": true,
+      "clashes_before": 0,
+      "clashes_after": 0,
+      "backbone_shift_A": 0.08775628358125687,
+      "ca_displacement_A": 0.0,
+      "angular_error_from_ideal_deg": 4.3662567138671875,
+      "structures": [
+        "fig3_structures/A0A0K8VPL0_res2_THR_mtop_before.pdb",
+        "fig3_structures/A0A0K8VPL0_res2_THR_mtop_after.pdb"
+      ]
+    }
+  ],
+  "rotamer_bins": "t: chi1>=120 or chi1<-120; p: 0<=chi1<120; m: -120<=chi1<0"
+}

@@ -1,0 +1,110 @@
+{
+  "script": "figs2/fig7b_paired_eight.py",
+  "derived_from": "figs/fig6_sidechain.py panel A",
+  "sources": [
+    "results/cf/cf8_phaseB2.parquet",
+    "results/cf/cf7_cycle.parquet"
+  ],
+  "arms": {
+    "P0": "generated baseline, eta_z = 1.0 bank, 1 row/protein",
+    "T": "target-directed rotamer search, SR_TARGET = 0.649, 2 rows/protein (init 0 and 1)"
+  },
+  "metric": "surf_ratio (surface hydrophobic enrichment)",
+  "experimental_unit": "protein (n = 8); one row per protein via the preregistered cf9_phaseB2_analyse.pick()",
+  "reduction": "cf9_phaseB2_analyse.pick(): groupby('prot').obj_score.idxmax(). For arm T obj_score is saturated at 0.649 in all 16 rows, so this is a pure tie-break and always returns init [0].",
+  "plotted": {
+    "paired_delta": 0.195,
+    "ci": [
+      0.0869,
+      0.3266
+    ],
+    "median_paired_delta": 0.1333,
+    "n_improved": 7,
+    "n": 8,
+    "per_protein_delta": [
+      0.1197,
+      0.1394,
+      0.5863,
+      0.1272,
+      0.0,
+      0.3028,
+      0.2603,
+      0.0241
+    ],
+    "per_protein": {
+      "0": [
+        0.5333,
+        0.6531
+      ],
+      "1": [
+        0.5577,
+        0.6972
+      ],
+      "2": [
+        0.1702,
+        0.7565
+      ],
+      "3": [
+        0.5723,
+        0.6995
+      ],
+      "4": [
+        0.6957,
+        0.6957
+      ],
+      "5": [
+        0.381,
+        0.6838
+      ],
+      "6": [
+        0.4339,
+        0.6942
+      ],
+      "7": [
+        0.6261,
+        0.6502
+      ]
+    },
+    "crystal_reference": 0.6902
+  },
+  "audit_alternatives_not_plotted": {
+    "both_inits_averaged": {
+      "delta": 0.2061,
+      "n_improved": 8,
+      "n": 8,
+      "note": "what figs/fig6_sidechain.py produced via pivot_table's default aggfunc='mean'"
+    },
+    "init_0_only": {
+      "delta": 0.195,
+      "n_improved": 7,
+      "n": 8
+    },
+    "init_1_only": {
+      "delta": 0.2171,
+      "n_improved": 8,
+      "n": 8
+    },
+    "pooled_rows": {
+      "delta": 0.2061,
+      "n_rows_improved": 15,
+      "n_rows": 16,
+      "note": "identical to both_inits_averaged: the design is balanced"
+    },
+    "protein_4": {
+      "P0": 0.6957,
+      "SR_TARGET": 0.649,
+      "T_init0": 0.6957,
+      "T_init1": 0.8182,
+      "note": "P0 already above arm T's own target cap, so making no move under init 0 was correct; init 1 overshoots the cap by +0.1225"
+    }
+  },
+  "backbone": "frozen by construction; mean backbone RMSD 0.0000 A",
+  "sequence": "unchanged; only chi angles move",
+  "side_chain_rmsd": {
+    "plotted_arm_init0": 0.414,
+    "init1": 2.0509,
+    "all_16_rows": 1.2325,
+    "note": "1.23 A is the mean over both inits and is an artefact of init 1 (2.05 A). The rotamer search as reduced here moves side chains 0.41 A. The encode/decode round trip is a different and much smaller quantity, 0.066 A (cf7_cycle.parquet arm cycle1)."
+  },
+  "statistics": "paired i.i.d. bootstrap over the 8 proteins, 20000 resamples, seed 0"
+}

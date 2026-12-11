@@ -98,6 +98,31 @@ ARMS = {
         "keys": {0: "ae2_flow", 1: "ae2_flow_s1", 2: "ae2_flow_s2"},
         "note": "23.8M AE + 14.4M flow, canonicalised, trained on 9.93M residues",
     },
+    # The same pipeline with the Ca-Ca bond projection applied before decoding
+    # (ae2_sample.py --refine 20). A SEPARATE arm on purpose: rows key on
+    # (arm, seed, index), so scoring the refined samples under "ae2_small"
+    # would be skipped as already-done and silently report the raw numbers.
+    # The flow's objective has no bond term, so raw samples carry a 0.614 A
+    # spacing spread against a real 0.0433; this arm measures what the fix buys
+    # and must always be quoted as post-processed, never as the model's own.
+    "ae2_small_refined": {
+        "source": "results/ae2_samples_refined.npz",
+        "keys": {0: "ae2_flow", 1: "ae2_flow_s1", 2: "ae2_flow_s2"},
+        "note": "as ae2_small, plus 20 passes of Ca-Ca bond projection "
+                "(post-processing, not a model change)",
+    },
+    # The finished 200k flow run (best checkpoint 190k), raw samples, no
+    # post-processing. A SEPARATE arm from ae2_small on purpose: rows key on
+    # (arm, seed, index), so reusing an arm name silently skips the new samples
+    # and reports the old 80k numbers. Local geometry measured much closer to
+    # real than at 80k - Ca(i)->Ca(i+3) helix band 36.1% against a real 48.0%,
+    # up from 16.4% - which is why this is worth ESMFold time at all.
+    "ae2_small_200k": {
+        "source": "results/ae2_samples_200k.npz",
+        "keys": {0: "ae2_flow"},
+        "note": "23.8M AE + 14.4M flow, canonicalised, 200k flow steps "
+                "(best val at 190k), raw samples, no bond projection",
+    },
     "B0_default": {
         "source": "results/correction_samples.npz",
         "keys": {0: "baseline", 1: "baseline_s1", 2: "baseline_s2"},
@@ -286,6 +311,10 @@ def run_arm(arm, spec, rows, out=OUT):
 MPNN_ARMS = {
     "B4_mpnn": {"keys": {0: "baseline", 1: "baseline_s1", 2: "baseline_s2"},
                 "pairs_with": "B0_default"},
+    # Decisive separation of backbone quality from sequence quality: MPNN
+    # sequences on OUR 200k backbones, scored against those same backbones.
+    "mpnn_ae2_200k": {"keys": {0: "ae2_flow"},
+                      "pairs_with": "ae2_small_200k"},
     "mpnn_highnoise": {"keys": {0: "noise_global_1.0",
                                 1: "noise_global_1.0_s1",
                                 2: "noise_global_1.0_s2"},

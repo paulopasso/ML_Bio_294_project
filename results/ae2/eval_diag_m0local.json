@@ -1,0 +1,22 @@
+{
+  "n_proteins": 30,
+  "n_residues": 4024,
+  "rmsd_A": 0.16997930291925284,
+  "res_rmsd_median_A": 0.11133608550795152,
+  "seq_recovery": 1.0,
+  "chi1_mae_deg": 4.005583059808121,
+  "chi1_median_deg": 2.724987224822655,
+  "chi2_mae_deg": 5.1205020786449635,
+  "phi_mae_deg": 4.690750006737471,
+  "psi_mae_deg": 4.2704215112981725,
+  "rmsd_bb_A": 0.14119748954777556,
+  "frac_bb": 0.5054006531022356,
+  "rmsd_cb_A": 0.10183042296750092,
+  "frac_cb": 0.11831198191409194,
+  "rmsd_sc_A": 0.2162092712938814,
+  "frac_sc": 0.37628736498367243,
+  "label": "diag_m0local",
+  "params": 6426098,
+  "rotated": false,
+  "eval_secs": 2.9
+}

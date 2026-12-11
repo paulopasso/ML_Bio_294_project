@@ -63,6 +63,20 @@ BACKBONE_SETS = {
         "keys": {0: "baseline", 1: "baseline_s1", 2: "baseline_s2"},
         "pairs_with": "B0_default",
     },
+    # MPNN on OUR generated backbones -> paired with ae2_small_200k.
+    # THE DECISIVE EXPERIMENT. Our own sequences refold 16.90 A away with
+    # pLDDT 34, yet the backbones' local geometry is now close to real
+    # (helix band 36.1% vs 48.0%, bond spread 0.327 vs 0.040). MPNN changes
+    # ONLY the sequence on the SAME backbone, so:
+    #   MPNN sequences fold back  -> the backbone is usable, our sequence
+    #                                head is what fails.
+    #   MPNN sequences also fail  -> the backbone itself is not foldable, and
+    #                                local geometry was never the bottleneck.
+    "mpnn_ae2_200k": {
+        "source": "results/ae2_samples_200k.npz",
+        "keys": {0: "ae2_flow"},
+        "pairs_with": "ae2_small_200k",
+    },
     # MPNN on HIGH-NOISE backbones -> paired with highnoise_global_1.0.
     # The combination arm: the noise knob moves backbone+latent together and
     # closes ~38% of the identity-free patch gap but collapses designability to

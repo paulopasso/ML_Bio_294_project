@@ -1,0 +1,91 @@
+{
+  "codesignability_definition": "scTM_indexed >= 0.8 AND mean pLDDT >= 70.0, model's own co-generated sequence, facebook/esmfold_v1",
+  "excluded": "MPNN-redesigned arms (B4_mpnn, mpnn_highnoise, mpnn_etaz1.5) and rep_hyd6: these change the sequence, so they are not points on an eta_z curve",
+  "tradeoff_points": [
+    {
+      "arm": "B0_default",
+      "eta": 0.1,
+      "cod": 0.92,
+      "cod_lo": 0.86,
+      "cod_hi": 0.97,
+      "n_designability": 100,
+      "n_seeds": 10,
+      "sr": 0.1547,
+      "sr_lo": 0.1205,
+      "sr_hi": 0.1912,
+      "n_chem": 46
+    },
+    {
+      "arm": "highnoise_global_1.0",
+      "eta": 1.0,
+      "cod": 0.53,
+      "cod_lo": 0.43,
+      "cod_hi": 0.62,
+      "n_designability": 100,
+      "n_seeds": 10,
+      "sr": 0.489,
+      "sr_lo": 0.4385,
+      "sr_hi": 0.5387,
+      "n_chem": 38
+    },
+    {
+      "arm": "etaz1.5_a3bank",
+      "eta": 1.5,
+      "cod": 0.2,
+      "cod_lo": 0.1,
+      "cod_hi": 0.3,
+      "n_designability": 30,
+      "n_seeds": 3,
+      "sr": 0.6691,
+      "sr_lo": 0.5924,
+      "sr_hi": 0.7429,
+      "n_chem": 16
+    }
+  ],
+  "natural_crystal_surf_ratio": 0.5946,
+  "natural_afdb_surf_ratio": 0.6457,
+  "apolar_gain_by_population": [
+    {
+      "pop": "all refolded",
+      "d": 6.6783,
+      "lo": 5.3201,
+      "hi": 8.0621,
+      "note": "n = 90 vs 100"
+    },
+    {
+      "pop": "usable only (U1&U2)",
+      "d": 3.439,
+      "lo": 2.623,
+      "hi": 4.2307,
+      "note": "n = 83 vs 53"
+    },
+    {
+      "pop": "matched top 53% by quality",
+      "d": 4.0805,
+      "lo": 3.2958,
+      "hi": 4.8572,
+      "note": "n = 48 vs 54"
+    },
+    {
+      "pop": "quality-matched pairs",
+      "d": 2.8992,
+      "lo": 1.5223,
+      "hi": 4.2307,
+      "note": "24 matched pairs"
+    }
+  ],
+  "quality_matching": {
+    "method": "1-to-1 greedy nearest-neighbour on (scTM_indexed, pLDDT) standardised over the pooled usable set, ascending distance, no reuse, caliper 0.5 sd",
+    "n_pairs": 24,
+    "max_distance_used": 0.4971,
+    "balance_scTM_B0_B1": [
+      0.9676,
+      0.9663
+    ],
+    "balance_pLDDT_B0_B1": [
+      83.6779,
+      83.3605
+    ],
+    "statistic": "apolar_pr"
+  }
+}

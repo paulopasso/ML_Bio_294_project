@@ -1,0 +1,196 @@
+{
+  "n_proteins": 8,
+  "arms": {
+    "P0": "generated baseline, eta_z = 1.0 bank",
+    "T": "target-directed rotamer search, SR_TARGET = 0.649",
+    "C0": "unconstrained rotamer search (no target cap)",
+    "R": "random-rotamer control at matched move budget"
+  },
+  "encoding": "deterministic posterior mean; encoder_deterministic = True, Ca alignment max diff = 1.192e-07 A",
+  "backbone": "every backbone atom frozen; only chi angles move",
+  "A_paired_surf_ratio": {
+    "per_protein": {
+      "0": {
+        "P0": 0.5333,
+        "T": 0.6531
+      },
+      "1": {
+        "P0": 0.5577,
+        "T": 0.6972
+      },
+      "2": {
+        "P0": 0.1702,
+        "T": 0.7496
+      },
+      "3": {
+        "P0": 0.5723,
+        "T": 0.7494
+      },
+      "4": {
+        "P0": 0.6957,
+        "T": 0.7569
+      },
+      "5": {
+        "P0": 0.381,
+        "T": 0.6711
+      },
+      "6": {
+        "P0": 0.4339,
+        "T": 0.6809
+      },
+      "7": {
+        "P0": 0.6261,
+        "T": 0.6605
+      }
+    },
+    "paired_delta": 0.2061,
+    "ci": [
+      0.1098,
+      0.3304
+    ],
+    "n_improved": 8,
+    "crystal_reference": 0.6902
+  },
+  "B_metric_dependence": [
+    {
+      "arm": "P0",
+      "metric": "surf_ratio",
+      "ratio_to_crystal": 0.719,
+      "lo": 0.5541,
+      "hi": 0.8613,
+      "absolute": 0.4963,
+      "crystal": 0.6902
+    },
+    {
+      "arm": "P0",
+      "metric": "exp_hyd_sasa",
+      "ratio_to_crystal": 0.8836,
+      "lo": 0.8192,
+      "hi": 0.9525,
+      "absolute": 1470.9541,
+      "crystal": 1664.6866
+    },
+    {
+      "arm": "P0",
+      "metric": "p_exposed_hyd",
+      "ratio_to_crystal": 0.6008,
+      "lo": 0.4405,
+      "hi": 0.7316,
+      "absolute": 0.0956,
+      "crystal": 0.1592
+    },
+    {
+      "arm": "T",
+      "metric": "surf_ratio",
+      "ratio_to_crystal": 1.0176,
+      "lo": 0.9786,
+      "hi": 1.059,
+      "absolute": 0.7023,
+      "crystal": 0.6902
+    },
+    {
+      "arm": "T",
+      "metric": "exp_hyd_sasa",
+      "ratio_to_crystal": 0.9262,
+      "lo": 0.8567,
+      "hi": 1.0023,
+      "absolute": 1541.799,
+      "crystal": 1664.6866
+    },
+    {
+      "arm": "T",
+      "metric": "p_exposed_hyd",
+      "ratio_to_crystal": 0.7722,
+      "lo": 0.7155,
+      "hi": 0.8235,
+      "absolute": 0.1229,
+      "crystal": 0.1592
+    },
+    {
+      "arm": "C0",
+      "metric": "surf_ratio",
+      "ratio_to_crystal": 1.6008,
+      "lo": 1.433,
+      "hi": 1.7674,
+      "absolute": 1.1048,
+      "crystal": 0.6902
+    },
+    {
+      "arm": "C0",
+      "metric": "exp_hyd_sasa",
+      "ratio_to_crystal": 0.9702,
+      "lo": 0.8883,
+      "hi": 1.0512,
+      "absolute": 1615.1045,
+      "crystal": 1664.6866
+    },
+    {
+      "arm": "C0",
+      "metric": "p_exposed_hyd",
+      "ratio_to_crystal": 1.0712,
+      "lo": 0.9868,
+      "hi": 1.1598,
+      "absolute": 0.1705,
+      "crystal": 0.1592
+    }
+  ],
+  "C_retention": {
+    "R_F": 0.801,
+    "R_F_ci_recomputed": [
+      0.68,
+      0.902
+    ],
+    "numerator_delta_after_roundtrip": {
+      "delta": 0.1562,
+      "lo": 0.0658,
+      "hi": 0.262,
+      "p": 0.0
+    },
+    "denominator_delta_before_roundtrip": {
+      "delta": 0.1949,
+      "lo": 0.0852,
+      "hi": 0.3251,
+      "p": 0.0
+    },
+    "re_encoding_control": {
+      "delta": 0.0198,
+      "lo": 0.0,
+      "hi": 0.0546,
+      "p": 0.1905
+    },
+    "formula": "R_F = [F(cyc S*) - F(cyc S0)] / [F(S*) - F(S0)]",
+    "caveat": "the re-encoding control is +0.0198 [0.000, 0.0546], p = 0.19; per-protein it is 0.0184, 0.1394, 0, 0, 0, 0, 0, 0 -- one protein of eight carries it."
+  },
+  "supporting_statistics": {
+    "T": {
+      "rmsd_sc": 1.2325,
+      "rmsd_bb": 0.0,
+      "clash": 0.0342,
+      "hb_total": 0.918,
+      "unsat": 0.0962,
+      "salt": 0.0898
+    },
+    "C0": {
+      "rmsd_sc": 1.6076,
+      "rmsd_bb": 0.0,
+      "clash": 0.0332,
+      "hb_total": 0.9199,
+      "unsat": 0.0879,
+      "salt": 0.0889
+    },
+    "cycle": {
+      "rmsd_sc": 0.0661,
+      "rmsd_bb": 0.0417,
+      "rmsd_ca": 0.0,
+      "ident_changed": 0.0,
+      "clash": 0.0322,
+      "hb_total": 0.9072
+    },
+    "P0_baseline": {
+      "clash": 0.0342,
+      "hb_total": 0.9111,
+      "unsat": 0.0967,
+      "salt": 0.0957
+    }
+  }
+}

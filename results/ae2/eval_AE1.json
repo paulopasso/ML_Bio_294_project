@@ -1,0 +1,16 @@
+{
+  "n_proteins": 40,
+  "n_residues": 6093,
+  "rmsd_A": 0.07529303995768431,
+  "res_rmsd_median_A": 0.05981424648557755,
+  "seq_recovery": 1.0,
+  "chi1_mae_deg": 2.1096946921711734,
+  "chi1_median_deg": 1.5089277352394959,
+  "chi2_mae_deg": 2.52725528989568,
+  "phi_mae_deg": 2.3349722672278914,
+  "psi_mae_deg": 2.156525806710312,
+  "label": "AE1",
+  "params": 256178432,
+  "rotated": false,
+  "eval_secs": 10.9
+}

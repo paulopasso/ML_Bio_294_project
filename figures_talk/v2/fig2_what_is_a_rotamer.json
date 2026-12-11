@@ -1,0 +1,48 @@
+{
+  "amino_acid": "LEU",
+  "source": "data/crystal (experimental PDB structures)",
+  "pdb_id": "10EI",
+  "resseq": 32,
+  "selection_rule": "first LEU with N,CA,C,O,CB,CG,CD1,CD2 present, sorted filename order, sequence order",
+  "chi1_crystal_deg": -66.28659519676219,
+  "construction": "rigid rotation of CG,CD1,CD2 about CA->CB to exact chi1; bond lengths, bond angles and chi2 preserved",
+  "states": {
+    "m": -60.0,
+    "t": 180.0,
+    "p": 60.0
+  },
+  "displacement_from_m_state_A": {
+    "m": {
+      "N": 0.0,
+      "CA": 0.0,
+      "C": 0.0,
+      "O": 0.0,
+      "CB": 0.0,
+      "CG": 0.0,
+      "CD1": 0.0,
+      "CD2": 0.0
+    },
+    "t": {
+      "N": 0.0,
+      "CA": 0.0,
+      "C": 0.0,
+      "O": 0.0,
+      "CB": 0.0,
+      "CG": 2.3884019947542354,
+      "CD1": 2.168058755868763,
+      "CD2": 4.341642780077849
+    },
+    "p": {
+      "N": 0.0,
+      "CA": 0.0,
+      "C": 0.0,
+      "O": 0.0,
+      "CB": 0.0,
+      "CG": 2.3884019947542385,
+      "CD1": 2.1680587558687656,
+      "CD2": 4.341642780077845
+    }
+  },
+  "max_backbone_or_CB_displacement_A": 0.0,
+  "kind": "measured/derived (not schematic)"
+}
