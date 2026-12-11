@@ -76,6 +76,14 @@ def main() -> None:
     ap.add_argument("--n", type=int, default=30)
     ap.add_argument("--length", type=int, default=128)
     ap.add_argument("--steps", type=int, default=100)
+    ap.add_argument("--z-temp", type=float, default=1.0,
+                    help="latent temperature: scales z's deviation from the "
+                         "measured mean after un-standardisation. 1.0 is the "
+                         "flow's own output; below 1.0 pulls samples toward "
+                         "the mean latent, which trades diversity for "
+                         "foldability. This project's protocol holds that a "
+                         "novelty claim must beat a TUNED noise baseline, not "
+                         "the default, so this is the first knob to sweep.")
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--ae-weights", choices=("ema", "raw"), default="ema")
@@ -122,6 +130,8 @@ def main() -> None:
                                   generator=g)
         ca_nm = x * ca_scale                       # undo standardisation
         z = zs * z_std + z_mean
+        if args.z_temp != 1.0:                   # latent temperature
+            z = z_mean + args.z_temp * (z - z_mean)
         resseq = torch.arange(args.length, device=dev)[None, :].expand(
             args.n, args.length).contiguous()
         X, aa, unk = decode_to_atom37(ae, z, ca_nm, mask, resseq)
@@ -130,6 +140,7 @@ def main() -> None:
         store[f"{tag}_aa"] = aa.cpu().numpy().astype(np.int64)
         d = (X[:, :, 1][:, 1:] - X[:, :, 1][:, :-1]).norm(dim=-1).mean()
         print(f"[sample] seed {seed}: {args.n} chains of {args.length}, "
+              f"steps {args.steps}, z_temp {args.z_temp}, "
               f"Ca-Ca {float(d):.4f} A, unknown-slot wins {unk}")
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
