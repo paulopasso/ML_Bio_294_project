@@ -1234,3 +1234,38 @@ once the run is done.
   anywhere near a recommendation. Noting it rather than acting on it, and
   FRESH cannot adopt it mid-run in any case: the prior adds parameters, so the
   state dict would not load.
+- **17:30 120k: EMA 0.13954 A vs BIG 0.1533 = +9.0%.** On track; fits agree on
+  ~0.128 A at 400k.
+
+### The 'resume to 2.3 M steps' plan was broken, and the obvious fix is not enough
+
+Tested `--resume` rather than trusting it, because the whole path to 0.1 A
+rested on it. It restored weights and the EMA shadow but **not** the optimizer
+moments, the scheduler position or the step counter, and `lr_at` is computed
+from the loop step. So a resume re-ran warmup and restarted the cosine:
+tonight's run anneals to the 5% floor at **1.5e-05**, and a naive continuation
+would have climbed straight back to **3.0e-04 -- a 20x jump into a converged
+model.** Nothing would have crashed; the model would simply have been damaged
+and the projection quietly invalidated.
+
+Added `--start-step` (shifts the schedule by the global step), `--const-lr`
+(holds the rate flat), optimizer state in every checkpoint with restore on
+resume, `global_step` in the blob, and clamping so an overrun cannot make the
+cosine rise again. Unit-tested, asserts passing.
+
+**But `--start-step` is necessary and not sufficient.** At step 400,000 of a
+2.3 M cosine the rate is **2.79e-04 -- still 19x the annealed value.** A
+schedule that has already annealed cannot be extended; any cosine continuation
+is a warm restart, whatever the offset. The three real options:
+
+| option | what it is | cost | risk |
+|---|---|---|---|
+| **A: single 2.3 M run** | one cosine over the full budget | ~50 h from scratch | none to the method; matches the basis the projection was fitted on |
+| **B: warm restart** | continue tonight's weights, cosine to 2.3 M | reuses tonight's 8.5 h | unproven here; SGDR-style restarts usually dip then recover, and may end better than A |
+| **C: constant low LR** | `--const-lr 1.5e-05` | reuses tonight's work | safe but slow; likely leaves gains on the table |
+
+A matches the extrapolation's basis and is the defensible headline attempt.
+B is probably better in practice, since it starts from a good model, but it is
+not something to promise. **It is also cheap to settle empirically: a 20,000
+step warm restart is ~26 minutes.** Running that test once FRESH finishes, and
+choosing A or B on the measurement rather than on the literature.

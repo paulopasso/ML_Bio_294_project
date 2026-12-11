@@ -32,10 +32,22 @@ from laprot.ae2.data import Cache, batches, collate
 from laprot.ae2.model import AEConfig, AE2, n_params
 
 
-def lr_at(step: int, total: int, base: float, warmup: int) -> float:
+def lr_at(step: int, total: int, base: float, warmup: int,
+          const: bool = False) -> float:
+    """Warmup then cosine to a 5% floor; `const` holds `base` flat.
+
+    `step` is the GLOBAL step, so a continuation run must pass
+    --start-step. Without it the schedule restarts: warmup climbs back to
+    `base` and the cosine begins again, which on a model already annealed to
+    the 5% floor is a 20x jump in learning rate -- a warm restart, not a
+    continuation. That silently invalidates any projection fitted on a single
+    cosine run, so continuations either pass --start-step or use --const-lr.
+    """
+    if const:
+        return base
     if step < warmup:
         return base * (step + 1) / warmup
-    t = (step - warmup) / max(1, total - warmup)
+    t = min(1.0, (step - warmup) / max(1, total - warmup))
     return base * (0.05 + 0.95 * 0.5 * (1 + math.cos(math.pi * t)))
 
 
@@ -89,6 +101,12 @@ def main() -> None:
     ap.add_argument("--crop", type=int, default=128)
     ap.add_argument("--lr", type=float, default=3e-4)
     ap.add_argument("--warmup", type=int, default=200)
+    ap.add_argument("--start-step", type=int, default=0,
+                    help="global step this run continues from; shifts the LR "
+                         "schedule so a resume does not re-run warmup")
+    ap.add_argument("--const-lr", action="store_true",
+                    help="hold --lr flat instead of warmup+cosine; the safe "
+                         "choice when continuing from an annealed checkpoint")
     ap.add_argument("--clip", type=float, default=1.0)
     ap.add_argument("--kl-weight", type=float, default=1e-4)
     ap.add_argument("--ema", type=float, default=0.999)
@@ -156,6 +174,22 @@ def main() -> None:
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, betas=(0.9, 0.95),
                             weight_decay=0.01)
     ema = EMA(model, args.ema) if args.ema > 0 else None
+    if args.resume:
+        blob = torch.load(args.resume, map_location=dev, weights_only=False)
+        if blob.get("opt"):
+            try:
+                opt.load_state_dict(blob["opt"])
+                print("[resume] optimizer moments restored", flush=True)
+            except Exception as exc:        # shape or param-group mismatch
+                print(f"[resume] optimizer state NOT restored ({exc}); Adam "
+                      "moments rebuild over a few hundred steps", flush=True)
+        else:
+            print("[resume] checkpoint has no optimizer state; Adam moments "
+                  "rebuild over a few hundred steps", flush=True)
+        if blob.get("global_step"):
+            print(f"[resume] its global step {blob['global_step']}; this run "
+                  f"uses --start-step {args.start_step}", flush=True)
+
     if args.resume and ema:
         blob = torch.load(args.resume, map_location=dev, weights_only=False)
         if blob.get("ema"):
@@ -176,7 +210,8 @@ def main() -> None:
     run = []
     for step in range(args.steps):
         for g in opt.param_groups:
-            g["lr"] = lr_at(step, args.steps, args.lr, args.warmup)
+            g["lr"] = lr_at(step + args.start_step, args.steps, args.lr,
+                            args.warmup, args.const_lr)
         b = next(stream)
         ts = time.time()
         enc, dec = model(b, sample=True)
@@ -242,6 +277,8 @@ def main() -> None:
                 sd = {k: v.cpu() for k, v in model.state_dict().items()}
                 torch.save(dict(cfg=asdict(cfg), model=sd, use_ema=use_ema,
                                 ema=({k: v.cpu() for k, v in ema.shadow.items()} if ema else None),
+                                opt=opt.state_dict(),
+                                global_step=step + 1 + args.start_step,
                                 step=step + 1, args=vars(args) | {"cache": str(args.cache)}),
                            ck_dir / f"{stem}.pt")
 
