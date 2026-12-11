@@ -1169,3 +1169,39 @@ same checkpoint (`--resume` exists) rather than switching architecture.**
   Selecting between raw and EMA on the validation set is legitimate model
   selection, not test-set shopping, since that is the set we select on
   throughout -- but it has to be disclosed, so it is written down here.
+
+## 16:50 FRESH scored on AE1's exact protocol at 90k: 0.14613 A, 1.93x AE1.
+
+The training curve is measured on 128-residue crops; AE1's 0.07589 A came from
+`ae2_eval.py` on full proteins. Those are different protocols, so FRESH was
+scored the same way AE1 was -- **same split, same 120 proteins, same 21,696
+residues, EMA weights**:
+
+| metric | FRESH @90k | AE1 | ratio |
+|---|---|---|---|
+| **pooled all-atom RMSD** | **0.14613 A** | **0.07589 A** | **1.93x** |
+| median residue RMSD | 0.09681 A | 0.06021 A | 1.61x |
+| backbone | 0.11815 A | 0.05846 A | 2.02x |
+| side chain | 0.18848 A | 0.09869 A | 1.91x |
+| chi1 MAE | 3.593 deg | 2.157 deg | 1.67x |
+| AE parameters | 23.82 M | 256.18 M | **10.8x fewer** |
+
+Two notes on honesty here:
+- A first run at n=40 gave 0.13337 A (1.76x). That was sample noise, not a
+  better result; matching AE1's n=120 moved it to 0.14613 A. The matched
+  figure is the one that counts.
+- **The median residue is already 0.09681 A, under Paul's 0.1 A target.** That
+  is a real number but a more forgiving statistic -- AE1 scores 0.06021 A on
+  it -- and the pre-registered metric E1 is the **pooled** RMSD. So the
+  headline stays 0.146 A and the median is reported beside it, never instead
+  of it.
+
+Useful byproduct: the eval-protocol figure (0.14613) sits close to the
+crop-based training curve at the same step (0.14368), so the training curve
+can be read as roughly protocol-comparable, and the 400k projection of
+~0.127 A translates to ~1.67x AE1.
+
+Also notable: **backbone is our weakest ratio (2.02x)**, worse than side
+chains, which is counter-intuitive given the Ca trace is handed to the
+decoder -- N, C and O still have to be placed from the latent. Worth a look
+once the run is done.
