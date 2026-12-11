@@ -1650,3 +1650,38 @@ the finding, and a far more specific one than "designability was poor".
   expected), so chains are getting more extended even as they become locally
   valid. Watching it; on 16 samples this may be noise, and a model that first
   learns a valid chain and then compacts it would show exactly this.
+
+### 00:35 The final autoencoder comparison, both models on the same 2,902 proteins
+
+| | AE1 (La-Proteina) | FRESH (ours) | |
+|---|---|---|---|
+| all-atom RMSD | **0.07552 A** | **0.13143 A** | **1.74x** |
+| parameters | 256,178,432 | 23,823,730 | **10.8x fewer** |
+| proteins / residues | 2,902 / 523,551 | same | matched |
+
+**1.74x the error at 10.8x fewer parameters**, both scored on the identical
+held-out set with the identical protocol. This supersedes the 1.93x from 120
+proteins -- the honest number is *better* than the one I quoted all night,
+because AE1 also scored slightly worse on the full set (0.07552 vs the 0.07589
+measured on 120). Every number in this row is now measured rather than
+projected, and this is the comparison to publish.
+
+**Flow geometry at step 30k** (16 chains, 200 steps):
+
+| step | Ca-Ca mean | Ca-Ca sd | clash | Rg |
+|---|---|---|---|---|
+| 10k | 3.511 | 1.157 | 0.0065 | 15.03 |
+| 20k | 3.602 | 0.969 | 0.0032 | 19.17 |
+| 30k | **3.662** | **0.861** | 0.0034 | **17.30** |
+
+Mean still climbing toward 3.84. **The Rg worry has partly resolved itself:**
+15.03 -> 19.17 -> 17.30 is a wobble on 16 samples, not a climb, which is why
+it was worth refusing to call it at two points.
+
+**But the spread's decay is slowing: 16.2% then 11.1% per 10,000 steps.** At
+the first rate the 0.30 trigger arrived near step 86k; at the second, near
+step 120k. Three points, so no declaration either way -- recorded so the next
+two checks settle it. If the decay keeps decelerating, the trigger may not be
+reached inside 200,000 steps at all, and that is the scenario to watch for,
+because it would mean scoring designability on a chain that is still
+measurably broken.
