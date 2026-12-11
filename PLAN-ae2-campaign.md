@@ -1515,3 +1515,25 @@ were hurting generation through frame instability, bad samples should
 concentrate among chains whose inertia tensor is near-degenerate. That
 correlation is cheap to compute from the generated Ca traces, so it can be
 tested rather than argued.
+
+## 23:15 THE AUTOENCODER IS FINISHED. 400,000 steps, 30,880 s wall.
+
+**Final: 0.13148 A EMA** at 400k (raw 0.13499, so EMA is the right choice and
+the checkpoint's own `use_ema` flag agrees). Best over the run **0.13106 A at
+320k**. Validation loss 0.001180, still falling at the end.
+
+**Against BIG -- identical architecture, identical hyperparameters, 13x the
+data: 0.13148 vs 0.1480 = 11.2% better.** BIG needed 230,000 steps to reach
+0.1480; FRESH passed that value at **70,000** steps.
+
+The projection history, for the record: I quoted 0.120, then 0.125, then
+0.127-0.131 after the mid-run slowdown. **The outcome, 0.1315, is at the
+pessimistic edge of the final range and outside every earlier one.** Every
+revision was downward, which says the early fits were systematically
+optimistic -- worth remembering next time a power law is fitted on the first
+third of a run.
+
+Launched the definitive scoring in the background: `ae2_eval.py` on the **full
+4,053-protein validation split** for both `--weights ema` and `--weights raw`.
+All the +-2% wobble tonight came from scoring only 120 proteins; this removes
+that. AE1 gets re-scored on the same set for an honest final ratio.
