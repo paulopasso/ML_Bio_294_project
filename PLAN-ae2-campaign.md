@@ -2058,3 +2058,56 @@ until then.
   instructions warn about. **Switching to explicit checks on the scheduled
   wakeups**, which have been reliable all night. Not worth debugging a monitor
   to watch a run whose outcome is already decided.
+
+## 09:35 - the flow run finished, and the canonicalisation worry is largely FALSIFIED
+
+FRESHFLOW done: 200,000 steps in 35,246 s (9.8 h). Best val **1.4523 at step 190,000**;
+the 200k validation was 1.4545, slightly worse, so the saved checkpoint is 190k.
+14.40M params, ca_scale 1.1157. Zero errors. VAL never flattened: gains per 10k over the
+last eight intervals -0.0129, -0.0091, -0.0023, -0.0103, -0.0002, -0.0055, -0.0021, -0.0036.
+Declining five times to call a plateau was right every time.
+
+### The canonicalisation hypothesis: tested, mechanism confirmed, magnitude too small
+
+The worry was that PCA canonicalisation is a *discontinuous* function of the shape, so the
+distribution the flow has to learn is jagged - and that we did this to ourselves by removing
+rotation. Reading the code there are two candidate discontinuities, not one:
+  (a) eigenvector **swap** when two covariance eigenvalues are close;
+  (b) **sign flip**, because `canonicalise` picks each axis' sign from the sign of the third
+      moment along it - so a shape whose third moment is near zero sits on a knife edge.
+
+Test (n=300 real val crops, L=128): perturb the Ca trace by an amount far below real
+structural variation, re-canonicalise, measure the rotation between the two canonical frames
+by Kabsch. A continuous map gives ~0 deg; a discontinuity gives 90-180 deg.
+
+| noise | median shift | p90 | >10 deg | >45 deg | >90 deg |
+|---|---|---|---|---|---|
+| 0.10 A | 0.16 | 0.57 | 1.3% | 1.3% | 1.3% |
+| 0.25 A | 0.39 | 1.47 | 1.7% | 1.3% | 1.3% |
+| 0.50 A | 0.80 | 3.06 | 2.7% | 2.7% | 2.7% |
+| 1.00 A | 1.67 | 13.15 | 11.3% | 9.0% | 9.0% |
+
+**(a) is outright falsified.** 128-residue crops are elongated, not round: median relative
+gap lam1-lam2 **0.604**, lam2-lam3 **0.478**; only 2.0% and 1.7% of crops have a gap under
+0.10, and none under 0.05. There is no near-degenerate inertia tensor population to blame.
+
+**(b) is real and confirmed as the mechanism, but small.** The crops whose frame moved more
+than 10 deg under 0.1 A noise have median min|standardised 3rd moment| **0.003** against
+**0.086** for the stable ones - a 29x separation, so the flips are unambiguously the sign
+rule, not the axis swap. But only **1.3%** of crops flip at 0.1 A and **9.0%** at 1.0 A.
+The latent fragility is widespread (24.3% of individual axes have |3rd moment| < 0.10, and
+54.3% of crops have at least one such axis) yet it mostly does not *fire*: a small
+perturbation rarely pushes the moment across zero.
+
+**Honest reading: a contributor at most, not the cause.** Roughly 1-9% of training targets
+carrying a scrambled orientation would degrade the fit; it cannot produce 16.94 A blobs
+across the board. One caveat kept explicitly: the generator does not see small perturbations
+of a fixed shape, it sees *different proteins*, and neighbouring training examples are far
+more than 1 A apart - so the operative rate is at least the 9% figure, not the 1.3% one.
+That is still the wrong order of magnitude to be the primary defect.
+
+DECISION: do **not** redesign canonicalisation. It is not where the failure lives, and the
+AE result (0.13143 A) is built on it. The objective's blind spot to local geometry, plus
+9.8 h of training against La-Proteina's scale, remain the standing explanation.
+Cost of this test: ~2 minutes, no model needed. It should have been run before the
+designability run, not after.
