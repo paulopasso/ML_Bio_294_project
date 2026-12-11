@@ -1483,3 +1483,35 @@ constraint, and it is far smaller than the 13x the sampling knobs move.
 This strengthens the plan already in place: sweep `--z-temp` and `--steps`
 before drawing any conclusion about the model, and compare against B0_default
 rather than against the detuned arm.
+
+### 22:20 Paul is right about canonicalisation, and I argued against my own data
+
+Asked whether simplifying the latent space should help the generator mimic the
+distribution, I had just told him the opposite: that frame instability makes
+the generative target discontinuous and was my main structural worry. **That
+contradicted a measurement already in this file** (line ~577): the 2.4 nm axis
+swap was a **synthetic perfect helix**, and on 1,500 real proteins only
+**0.8%** have a top-2 inertia ratio below 1.10, **1.9%** for mid-2, median
+ratio **2.67** -- which I myself concluded was "a little label noise, not a
+correctness bug". Quoting the synthetic worst case as a general generation
+risk was wrong.
+
+**His argument is sound and the measurement supports it.** Without
+canonicalisation the distribution contains every rotation of every structure,
+so the model must either be equivariant by construction or spend capacity on
+SO(3) orbits. Canonicalising collapses each orbit to one representative,
+removing **3 nuisance dimensions** from what has to be modelled -- cleanly for
+~98% of chains, at the cost of label noise on the ~2% that are near-degenerate.
+For a 14.4 M-parameter flow trained for a few hours, not spending capacity on
+rotations is a real advantage, and it is why the trunk can be a plain
+transformer at all.
+
+**Revising my confidence up: ~25% -> ~40%** for clearing 50% designable
+tonight. The dominant remaining risk is not canonicalisation; it is simply
+that the flow is small and briefly trained against La-Proteina's 158 M.
+
+Falsifiable prediction, worth checking when samples exist: if canonicalisation
+were hurting generation through frame instability, bad samples should
+concentrate among chains whose inertia tensor is near-degenerate. That
+correlation is cheap to compute from the generated Ca traces, so it can be
+tested rather than argued.
