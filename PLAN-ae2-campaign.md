@@ -1954,3 +1954,40 @@ diagnosis is demonstrated rather than argued, and the fix is a one-line
 addition to the objective rather than a bigger model. **I will not start it
 without asking Paul** -- it is his GPU and his call, and the 200k re-score
 comes first.
+
+### 02:20 Designability: the answer, and a resource mistake of my own
+
+**Final refined-arm result, n=23 proteins off the 80k checkpoint:**
+
+| | ours | B0_default (AE1) |
+|---|---|---|
+| median scRMSD | **16.94 A** | 0.703 A |
+| median scTM | **0.272** | 0.947 |
+| median pLDDT | **32.3** | - |
+| under the 2 A bar | **0.0%** | 90.0% |
+| best single sample | 12.33 A | - |
+
+Not a near miss, and stable from n=3 through n=23, so no amount of extra
+sampling changes it. **Co-designability is a clear failure for this generator**,
+exactly as the blurred-helix measurement predicted, and the best single sample
+out of 23 is still 12.33 A.
+
+**My mistake, caught by checking rather than assuming.** I launched ESMFold on
+CPU alongside the MPS trainer on the stated reasoning that CPU and GPU work do
+not contend. They do: MPS training needs CPU to feed it, ESMFold took six
+threads, and **the flow fell from 18.8 steps/s to 3.0** -- the 5,000 steps to
+95k took 1,645 s against the usual ~265 s. Left alone, the remaining 105,000
+steps would have taken **9.6 hours**, finishing near noon instead of 02:14. I
+had the slowdown in front of me twice (the 90k interval was already stretched)
+and read it as normal variation.
+
+Stopped the designability run rather than the training: the answer was already
+conclusive at n=23, and the raw arm would differ only in being geometrically
+worse, so the remaining ~37 refolds bought nothing against a 6x slowdown on the
+one thing still capable of changing the result. Trainer confirmed alone on the
+machine and back to full speed.
+
+Second-order mistake worth recording: my `pkill -f a2_designability` also killed
+my own monitor, because the monitor's inner query names
+`a2_designability.parquet`. A pattern broad enough to catch the job was broad
+enough to catch the watcher watching it.
