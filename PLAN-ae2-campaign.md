@@ -1327,3 +1327,14 @@ number. The plateau also strengthens the case for more data over more steps,
 since the loss is flat while the learning rate is still high -- and it says
 the 2.3 M-step route to 0.1 A is optimistic, because it was fitted on the
 pre-plateau slope. That gets re-fitted after the anneal, not now.
+- **17:55 150k: 0.13937, a new best, and the loss moved too (0.001490 ->
+  0.001460). My "genuine plateau" call at 140k was too strong.** Three
+  identical loss readings were a slow patch, not a ceiling; one more point
+  broke it. The lesson from the 60k-90k noise episode applied again and I
+  still over-read it: on this validation set, three points are not enough to
+  declare a plateau either. What I should have said is that improvement had
+  slowed to the point where the late anneal carries the result.
+  The revised **0.130-0.135 A** range is unaffected and still stands -- window
+  fits now give 0.141 (last 4), 0.137 (last 6), 0.133 (last 8), 0.129 (last
+  10), which straddle it. The downgrade from 0.128 was right; the reason I
+  gave for it was overstated.
