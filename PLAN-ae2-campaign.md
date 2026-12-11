@@ -1602,3 +1602,33 @@ read possible rather than a 2:30 a.m. scramble.
   `--weights` flag added earlier exists exactly so this is stated rather than
   inherited. **Reported number: 0.13143 A, EMA weights, 2,902 proteins /
   523,551 residues.**
+
+### 23:50 The full pipeline runs end to end, and the early read has one clear problem
+
+`ae2_sample.py` works against a real flow checkpoint -- the last untested link
+is now tested. 16 chains of 128 residues, 200 Euler steps, z_temp 1.0, at flow
+step **10,000 of 200,000 (5%)**:
+
+| statistic | generated | real chains | verdict |
+|---|---|---|---|
+| radius of gyration | **15.03 A** (sd 2.48) | ~13-15 A for L=128 | **correct** |
+| residue types used | **20 / 20** | 20 | **correct** |
+| composition | A 11%, G 10%, L 9%, V 9%, S 6% | close to natural frequencies | **plausible** |
+| clash rate (\|i-j\|>=3, <3.5 A) | 0.0065 | 0.0000 | low, not clean |
+| Ca-Ca consecutive, mean | 3.511 A | 3.84 A | 9% short |
+| **Ca-Ca consecutive, sd** | **1.157 A** | **~0.04 A** | **29x too variable** |
+
+**The spread is the problem, not the mean.** A real protein's consecutive Ca
+distance is nearly fixed; ours varies by more than a whole bond length, which
+means the generated backbone is locally broken in places even while the
+overall size and composition are already right. Global shape is learned before
+local chain geometry, which is the expected order, and there are 190,000 steps
+left.
+
+**This gives a principled trigger instead of guessing when to spend CPU.**
+Scoring designability now would measure a defect that is still training away,
+on structures ESMFold cannot match for a reason unrelated to the model's
+ceiling -- and it would contend with the AE1 evaluation for CPU. So:
+**re-measure the Ca-Ca spread at each flow validation and start designability
+once the sd falls under ~0.3 A.** If it plateaus high instead, that is itself
+the finding, and a far more specific one than "designability was poor".
