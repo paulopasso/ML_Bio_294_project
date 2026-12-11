@@ -1384,3 +1384,10 @@ Everything is tested except flow sampling itself, which needs the checkpoint.
   optimistic swing: the long windows are the ones that have survived, and they
   still straddle the stated range. If 210k and 220k hold this slope the range
   comes down, and that is when to say so.
+- **19:35 230k: 0.13322, new best -- and 230,000 steps is exactly where BIG
+  stopped, at 0.1480.** So at **identical architecture, identical
+  hyperparameters, identical step count, differing only in training data
+  (9.93 M residues against 0.75 M), FRESH is 10.0% better.** No extrapolation,
+  no calibration, no fitting: a matched endpoint. This is the cleanest number
+  the campaign has produced and the one to lead with on the data question.
+  FRESH still has 170,000 steps and most of its anneal left.
