@@ -1831,3 +1831,61 @@ recorded field exist so it can never be applied silently or forgotten when the
 number is quoted. Designability will be scored **both ways**, because the
 honest claim is about the model and the useful claim is about the pipeline, and
 they are not the same claim.
+
+### 01:10 Designability is bad, and the reason is one coherent defect -- but it is not the one I fixed
+
+First real rows, arm `ae2_small_refined`, off the 80k checkpoint:
+**scRMSD 16.0-19.6 A, scTM ~0.26, pLDDT 28-37.** Against B0_default's 0.703 A
+and 90% designable, that is a failure, not a near miss.
+
+pLDDT near 30 says ESMFold has no confidence in what it was given, so I chased
+the cause rather than collecting more rows.
+
+**Sequence is not the problem.** The AE recovers 100.0% of residues on real
+validation proteins (7,591/7,591) -- which is trivially true and I should have
+predicted it: the encoder *takes aatype as input*, so z carries the sequence by
+construction. That measurement was worthless for this question and I should not
+have run it.
+
+**Structure is the problem, and I first over-called it.** A crude joint helix
+test put us at 9.4% against a real 30.4% with a bond-correct random walk at
+5.1%, which looked like "barely better than random". The marginal distribution
+of the Ca(i)->Ca(i+3) distance -- the secondary-structure fingerprint -- is
+more honest:
+
+| Ca(i)->Ca(i+3) | real | ours | |
+|---|---|---|---|
+| 4-5 A | 4.0% | 8.5% | |
+| **5-6 A (tight helix)** | **34.1%** | **16.4%** | half the real mass |
+| 6-7 A | 3.3% | 13.3% | **smeared into the gap** |
+| 7-8 A | 5.4% | 13.5% | **smeared into the gap** |
+| 8-9 A | 13.7% | 17.8% | |
+| **>9 A (extended)** | **28.0%** | **28.3%** | **essentially exact** |
+
+So the chains are **not** random walks. The extended fraction is right to within
+0.3 points. What is missing is *sharpness*: real chains put 34% of their mass in
+a narrow helical band, ours put 16% there and pile 27% into the 6-8 A gap that
+real proteins barely occupy. Helices are present but blurred.
+
+**That is the same defect as the loose bond, not a second one.** Bond spacing
+approximately right but spread 14x too wide; helices approximately right but
+smeared across the gap. Both are fine local geometry, and both are exactly what
+a per-coordinate MSE on velocity applies almost no pressure to -- the same
+three-orders-of-magnitude argument from the 00:45 entry. One root cause, two
+symptoms.
+
+**Which means the bond projection I shipped cannot rescue designability, and I
+should say so plainly.** It makes every bond exactly 3.8413 A, and the refined
+arm still scores 16-19 A, because ESMFold needs *secondary structure* to agree
+with a sequence and no amount of bond correction creates a helix. The fix was
+real, cheap and correctly measured, but it addresses the smaller half of one
+problem. I was too pleased with it an hour ago.
+
+**Where that leaves the generator:** at 80,000 of 200,000 steps it has the
+global distribution (Rg exact, extended fraction exact) and blurred local
+geometry. Validation loss is still falling (1.5204, down every single check),
+so sharpening may well continue -- the test is to re-score at 200k, not to
+argue about it now. What I will not claim is that 200k will be enough: a 14.4M
+generator trained ~3 hours against La-Proteina's 158M is the one place tonight
+where the size reduction is doing visible damage, and the autoencoder's 1.74x
+result does not transfer to the generator.
