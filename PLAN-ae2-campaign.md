@@ -1216,3 +1216,21 @@ once the run is done.
   **0.1271 A**, from 60k **0.1278 A**, from 70k **0.1249 A**. So **~0.125-0.128 A
   at 400k**, and the wall-clock route to 0.1 A with the current 23.82 M model
   stands. No switch to capacity.
+- **17:15 110k: EMA 0.14077 A vs BIG 0.1544 = +8.8%.** Inside the noise band;
+  nothing material.
+- **Chased the backbone weakness (2.02x, worse than side chains at 1.91x) to a
+  promising lead, then disqualified the evidence for it.** `offset_prior`
+  makes the decoder predict each atom's mean position in the Ca-frame plus a
+  residual, which is exactly where backbone atoms are nearly constant, so it
+  should help precisely where we are weakest. The archive appeared to support
+  it: `p1prior_local` (prior on) beat `n0_local` (prior off) by **10.4% at 5k
+  and 7.2% at 10k** on validation loss, same 256/6+6 architecture, same lr,
+  seed, crop, KL and EMA.
+  **But the two runs used different batch sizes -- 8 against 3 -- so the prior
+  arm saw 2.67x more residues per step.** At matched *steps* that alone
+  predicts an advantage, and the comparison cannot separate it from the
+  prior's effect. The lead stays open and well-motivated; the evidence for it
+  does not survive, and it needs a clean matched-batch test before it goes
+  anywhere near a recommendation. Noting it rather than acting on it, and
+  FRESH cannot adopt it mid-run in any case: the prior adds parameters, so the
+  state dict would not load.
