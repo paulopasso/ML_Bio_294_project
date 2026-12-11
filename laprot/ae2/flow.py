@@ -79,9 +79,21 @@ def canonicalise(ca_nm: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
     x = (ca_nm - (ca_nm * m).sum(dim=1, keepdim=True) / n) * m
 
     cov = torch.einsum("bni,bnj->bij", x, x) / n
-    # eigenvectors of a symmetric matrix, ascending eigenvalue; take descending
-    _, vecs = torch.linalg.eigh(cov.double())
-    R = vecs.flip(-1).transpose(-1, -2).to(x.dtype)       # rows = axes
+    # eigenvectors of a symmetric matrix, ascending eigenvalue; take descending.
+    # float64 matters here: the eigenvectors of a near-degenerate covariance are
+    # ill-conditioned, and float32 visibly perturbs the frame. MPS cannot do
+    # float64 at all, so the 3x3 decomposition is done on the CPU and the result
+    # moved back -- the tensor is B x 3 x 3, so the transfer is negligible next
+    # to being unable to run on the GPU at all.
+    if cov.device.type == "mps":
+        # cast back to float32 BEFORE returning to the device: a float64 tensor
+        # cannot even be moved onto MPS.
+        _, vecs = torch.linalg.eigh(cov.cpu().double())
+        vecs = vecs.to(x.dtype).to(cov.device)
+    else:
+        _, vecs = torch.linalg.eigh(cov.double())
+        vecs = vecs.to(x.dtype)
+    R = vecs.flip(-1).transpose(-1, -2)                   # rows = axes
 
     y = torch.einsum("bni,bij->bnj", x, R.transpose(-1, -2))
     # Fix each axis' sign by the third moment: a reflection flips its sign, so

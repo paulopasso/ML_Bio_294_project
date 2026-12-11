@@ -1537,3 +1537,41 @@ Launched the definitive scoring in the background: `ae2_eval.py` on the **full
 4,053-protein validation split** for both `--weights ema` and `--weights raw`.
 All the +-2% wobble tonight came from scoring only 120 proteins; this removes
 that. AE1 gets re-scored on the same set for an honest final ratio.
+
+### 23:20 The chain aborted on my own bug. Diagnosed, fixed, relaunched; ~7 minutes lost.
+
+Six seconds after the AE finished, `launch.sh` started the flow trainer and it
+died:
+
+```
+TypeError: Cannot convert a MPS Tensor to float64 dtype as the MPS
+framework doesn't support float64.
+  laprot/ae2/flow.py:83 in canonicalise -> torch.linalg.eigh(cov.double())
+```
+
+**My bug, and my testing gap.** I wrote `canonicalise` to do the 3x3
+eigendecomposition in float64 -- correctly, because the eigenvectors of a
+near-degenerate covariance are ill-conditioned and float32 visibly perturbs
+the frame -- and then verified the function **only on CPU**: rotation
+invariance 1e-14, distances 6e-15, degenerate shapes, 23/23 self-tests. The
+flow trainer runs on MPS, which has no float64 at all, so **the one device
+that mattered was the one device never exercised.** Nine hours of GPU time
+hung on a code path that had never run.
+
+Fix: on MPS, do the decomposition on the CPU in float64 and cast back to
+float32 **before** moving the result to the device -- a float64 tensor cannot
+even be transferred onto MPS, which was the second error after the first
+patch. The tensor is B x 3 x 3, so the round trip is free next to not running
+at all. Precision is kept where it matters.
+
+Verified on the device this time: **MPS matches CPU to 1.79e-06**, rotation
+invariance **1.07e-06**, pairwise distances preserved to 1.95e-03 nm
+(0.02 A, float32 accumulation on MPS -- an order of magnitude below the
+0.131 A the AE itself achieves, and three orders below the 2 A designability
+bar).
+
+Relaunched the flow stage as `scratchpad/flowstage.sh`, which repeats
+`launch.sh`'s step 7 and 8 and appends to the same `launch.log`. Confirmed
+exactly one trainer (PID 92709) -- the rule against two MPS trainers holds.
+Training now past the failure point: **14.40 M params, ca_scale 1.1157 nm,
+z_std range [0.593, 0.971]**, 36,440 train / 4,053 val chains.
