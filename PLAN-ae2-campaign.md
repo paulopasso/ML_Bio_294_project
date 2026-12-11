@@ -1374,3 +1374,13 @@ Everything is tested except flow sampling itself, which needs the checkpoint.
   question for good. Window fits now 0.1283 (last 5), 0.1346 (last 8), 0.1312
   (last 12); the **0.130-0.135 A** range holds, toward its optimistic end.
   The 18-point fit says 0.114 but spans the steep early phase and is ignored.
+- **18:55 190k: 0.13542, a second consecutive best** (0.13973 -> 0.13694 ->
+  0.13542). The recent slope has steepened sharply: the last 4 points fit
+  -0.174, projecting **0.1193 A**, and the last 6 give 0.1250 -- while the
+  longer windows still say 0.1319 (last 9) and 0.1304 (last 13). This is what
+  the anneal paying out should look like.
+  **Not revising the 0.130-0.135 range on two points.** Having twice
+  over-read short windows pessimistically, the same discipline applies to an
+  optimistic swing: the long windows are the ones that have survived, and they
+  still straddle the stated range. If 210k and 220k hold this slope the range
+  comes down, and that is when to say so.
