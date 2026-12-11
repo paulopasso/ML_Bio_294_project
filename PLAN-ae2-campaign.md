@@ -1743,3 +1743,25 @@ my own rule this is now worth stating -- but as one flat interval, not a
 plateau; the four prior ratios were 0.838, 0.889, 0.748, and I have already
 called a plateau twice tonight and been wrong twice. The next two checkpoints
 decide whether 0.64 is a shelf or a pause.
+- **02:15 flow step 60k, and the spacing defect is diffuse, which points
+  somewhere cheap.** VAL 1.5484. Rg **18.09 against the real 18.11** -- now
+  essentially exact, which closes the withdrawn concern properly. Clash down to
+  0.0015. Spread 0.614, series 1.157 -> 0.969 -> 0.861 -> 0.644 -> 0.639 ->
+  0.614 (ratios 0.838, 0.889, 0.748, 0.992, 0.961), so the flat interval at
+  50k was a pause, not a shelf -- the third time tonight that declining to call
+  a plateau was right.
+
+  I then asked *where* the spread comes from, which I should have done two
+  checks ago. Of all consecutive joints, only **49.1%** sit within 0.3 A of the
+  real spacing, and even those have sd 0.164 (4x real); the distribution runs
+  p05 2.47 to p95 4.51. **So this is not a handful of broken joints in
+  otherwise clean chains -- the looseness is spread evenly over every joint.**
+
+  That distinction matters because it changes what the likely cause is. A few
+  bad joints would mean the model mishandles particular local motifs. A
+  diffuse, everywhere-slightly-wrong spacing is the signature of *integration
+  error at sampling time* -- too few Euler steps along the flow -- or of
+  sampling temperature, neither of which is a defect in the trained model.
+  Both are free to test on the checkpoint in hand, so testing them comes
+  before any conclusion about the model: 100 / 200 / 500 / 1000 steps at a
+  fixed seed, running now.
