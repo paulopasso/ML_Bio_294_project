@@ -1391,3 +1391,38 @@ Everything is tested except flow sampling itself, which needs the checkpoint.
   no calibration, no fitting: a matched endpoint. This is the cleanest number
   the campaign has produced and the one to lead with on the data question.
   FRESH still has 170,000 steps and most of its anneal left.
+
+### 21:00 Retracting the "~2 days to 0.1 A" route. It was wrong by orders of magnitude.
+
+290k: 0.13229, a marginal best. The last 8 points (220k-290k) move only
+0.13393 -> 0.13229: **1.2% over 70,000 steps.** That is now 8 points, past the
+~5-point bar I set for myself, so this is a trend and not another noise scare.
+
+Fits from 200k, 230k and 250k give exponents of -0.054, -0.044 and -0.113,
+projecting **0.127-0.131 A at 400k** -- the stated range holds, at its
+optimistic end.
+
+**But extrapolating the current slope to 0.100 A needs ~1.8e+08 steps, about
+five months of continuous training.** The anneal still to come will beat that
+figure, and the exact number is not the point: **the earlier estimate of
+2.3 M steps / ~50 hours is retracted.** It was fitted on the steep pre-100k
+phase, and I carried it forward for hours after the slope had changed. More
+steps will not reach 0.1 A with this model on this data.
+
+**What I now think the result actually is.** The honest reading:
+1. **0.1 A is not a training-time problem.** It needs more capacity or more
+   data, or it needs to be abandoned as a target.
+2. **It is probably the wrong target.** 0.132 A against AE1's 0.076 A -- both
+   sit roughly 7x below the coordinate uncertainty of the pLDDT >= 80
+   AlphaFold structures being reconstructed. Spending months of compute to
+   move 0.132 -> 0.100 plausibly changes nothing downstream.
+3. **The banked results are the valuable ones**: 10.0% better than the
+   identical model at a matched 230k steps on 13x the data (no fitting, no
+   extrapolation), and a 10.8x smaller autoencoder within 1.93x of
+   La-Proteina.
+4. **Designability decides the project**, and if it comes back poor, AE
+   accuracy was never the bottleneck -- the generator would be.
+
+So the recommendation is to stop chasing 0.1 A on the autoencoder and spend
+the remaining effort on the flow model, designability, and the extra
+eukaryotic data, which produced the only clean win of the campaign.
