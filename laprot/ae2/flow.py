@@ -175,7 +175,9 @@ class FlowModel(nn.Module):
         v = self.out(h) * mask[..., None].to(h.dtype)
         return v[..., :3], v[..., 3:]
 
-    def loss(self, x1, z1, resseq, mask, t=None, x0=None, z0=None):
+    def loss(self, x1, z1, resseq, mask, t=None, x0=None, z0=None,
+             bond_weight: float = 0.0, bond_target_nm: float = 0.38413,
+             ca_scale: float = 1.0):
         """Rectified-flow objective: regress the straight-line velocity.
 
         `t`, `x0` and `z0` can be supplied to make the estimate deterministic.
@@ -198,7 +200,35 @@ class FlowModel(nn.Module):
         n = m.sum().clamp(min=1.0)
         lx = (((vx - (x1 - x0)) ** 2) * m).sum() / (n * 3)
         lz = (((vz - (z1 - z0)) ** 2) * m).sum() / (n * z1.shape[-1])
-        return lx + lz, {"loss_x": lx.detach(), "loss_z": lz.detach()}
+        parts = {"loss_x": lx.detach(), "loss_z": lz.detach()}
+        total = lx + lz
+
+        if bond_weight > 0.0:
+            # Why this term exists. The two losses above are per-coordinate MSE
+            # on the velocity, and nothing in them mentions the distance between
+            # neighbouring residues. Measured at step 80k: generated Ca-Ca
+            # spacing 3.638 A with sd 0.614 against a real 3.8413 +- 0.0433, and
+            # the tight-helix band holding 16.4% of the mass against a real
+            # 34.1%. Both are fine local geometry; in standardised units the
+            # spacing error squares to ~1.6e-03 against an x-loss of ~0.46, so
+            # the gradient pressure on the bond is three orders of magnitude
+            # below the pressure on everything else and the model never learns
+            # it. Designability is 17.2 A with 0% under the 2 A bar as a result.
+            #
+            # The velocity is an affine reparameterisation of the data estimate:
+            #   x1_hat = x_t + (1 - t) * v
+            # so a penalty on x1_hat's bond lengths is a penalty on v, and it
+            # gives the bond its own gradient at every t instead of none.
+            x1_hat = x_t + (1 - tt) * vx
+            d = (x1_hat[:, 1:, :] - x1_hat[:, :-1, :]).norm(dim=-1)
+            link = mask[:, 1:] * mask[:, :-1]
+            target = bond_target_nm / ca_scale        # standardised units
+            nb = link.sum().clamp(min=1.0)
+            lb = ((((d - target) ** 2) * link).sum() / nb)
+            parts["loss_bond"] = lb.detach()
+            total = total + bond_weight * lb
+
+        return total, parts
 
     @torch.no_grad()
     def sample(self, n_res: torch.Tensor, steps: int = 100,

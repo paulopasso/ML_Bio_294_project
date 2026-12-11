@@ -1917,3 +1917,40 @@ result does not transfer to the generator.
   90k: VAL 1.5168, still falling but the last two intervals are -0.0185 then
   -0.0036, a 5x deceleration. Two intervals is not a plateau and I have called
   that wrong twice tonight; 200k is the test.
+
+### 02:05 Prepared the decisive test of my own diagnosis
+
+The diagnosis -- "the objective is blind to local geometry" -- is an assertion
+until adding the missing term changes something. So `FlowModel.loss` now takes
+an optional `bond_weight`, defaulting to **0.0**, which changes nothing unless
+asked for.
+
+The velocity is an affine reparameterisation of the data estimate,
+`x1_hat = x_t + (1 - t) * v`, so penalising `x1_hat`'s bond lengths penalises
+the velocity, and gives the bond its own gradient at every t instead of none.
+
+Verified on CPU, and the first verification was wrong in a way worth recording:
+it reported real chains at sd 1.3584, which is impossible against the measured
+0.0433. The cause was my *test*, not the term -- I computed spacing across
+padded positions, where the coordinates are zero and every boundary is a huge
+jump. The loss itself masks correctly (`link = mask[:, 1:] * mask[:, :-1]`).
+Re-run with masking:
+
+| | spacing | sd | bond term |
+|---|---|---|---|
+| real chains | 3.8367 A | 0.0626 | **3.2e-05** |
+| same, stretched 10% | 4.2204 A | 0.0689 | 1.2e-03 (38x) |
+| **our generated** | 3.7321 A | 0.5037 | **2.1e-03 (67x real)** |
+
+The term is **67x larger on our samples than on real data**, so it has a real
+gradient to act on, and it is 3.2e-05 on real data against an x-loss of ~0.46,
+so even at weight 1 it cannot distort the main objective. Gradient confirmed to
+reach the model (sum |grad| 7474).
+
+That makes the experiment worth running once the GPU frees: fine-tune the
+finished checkpoint briefly *with* the term and see whether the bond tightens
+and the helix band sharpens faster than the baseline trend. If it does, the
+diagnosis is demonstrated rather than argued, and the fix is a one-line
+addition to the objective rather than a bigger model. **I will not start it
+without asking Paul** -- it is his GPU and his call, and the 200k re-score
+comes first.
