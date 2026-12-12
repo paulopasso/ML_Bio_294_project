@@ -94,6 +94,11 @@ def main() -> None:
     ap.add_argument("--empty-cache-every", type=int, default=500)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--note", default="")
+    ap.add_argument("--resume", type=Path, default=None,
+                    help="a _last.pt written by this script; continues "
+                         "step, optimiser and scheduler state")
+    ap.add_argument("--save-every", type=int, default=2000,
+                    help="steps between crash-recovery checkpoints")
     args = ap.parse_args()
 
     dev = "mps" if torch.backends.mps.is_available() else "cpu"
@@ -111,7 +116,20 @@ def main() -> None:
     print(f"[{args.tag}] flow {npar/1e6:.2f}M params | AE {args.ae.name} frozen "
           f"| latent {k} | {len(train)} train / {len(val)} val | {dev}", flush=True)
 
-    z_mean, z_std, ca_scale = measure_scales(ae, stream, args.scale_batches, dev)
+    # Standardisation MUST come from the resumed checkpoint, never be
+    # remeasured: a second measurement pass draws different batches and lands
+    # on slightly different constants, which silently redefines the target the
+    # half-trained model was fitting.
+    blob_r = None
+    if args.resume is not None:
+        blob_r = torch.load(args.resume, map_location="cpu", weights_only=False)
+        z_mean = blob_r["z_mean"].to(dev)
+        z_std = blob_r["z_std"].to(dev)
+        ca_scale = float(blob_r["ca_scale"])
+        print(f"  resuming {args.resume.name} at step {blob_r['step']} "
+              f"(scales reused, not remeasured)", flush=True)
+    else:
+        z_mean, z_std, ca_scale = measure_scales(ae, stream, args.scale_batches, dev)
     print(f"  standardisation: ca_scale {ca_scale:.4f} nm | "
           f"z_std range [{float(z_std.min()):.3f}, {float(z_std.max()):.3f}]",
           flush=True)
@@ -137,9 +155,37 @@ def main() -> None:
     ck = Path("checkpoints/ae2"); ck.mkdir(parents=True, exist_ok=True)
     log = out / f"{args.tag}_flow.jsonl"
     best = float("inf")
+    start = 0
+    if blob_r is not None:
+        model.load_state_dict(blob_r["model"])
+        opt.load_state_dict(blob_r["opt"])
+        sched.load_state_dict(blob_r["sched"])
+        start = int(blob_r["step"])
+        best = float(blob_r.get("best", float("inf")))
+        # The data stream is reseeded from the resume point so the continuation
+        # does not replay the same crops it has already seen.
+        stream = batches(train, args.batch, args.crop,
+                         seed=args.seed + start, device=dev)
+        print(f"  restored optimiser+scheduler; continuing {start} -> "
+              f"{args.steps} with best val {best:.4f}", flush=True)
     t0 = time.time()
 
-    for step in range(args.steps):
+    def save_last(step_done, best_val):
+        """Crash recovery. Written to a temp name and renamed, so a crash
+        during the write cannot leave a truncated checkpoint behind."""
+        tmp = ck / f"{args.tag}_last.tmp"
+        torch.save(dict(cfg=asdict(cfg) | {"_ae": None},
+                        model={a: b.cpu() for a, b in model.state_dict().items()},
+                        opt=opt.state_dict(), sched=sched.state_dict(),
+                        z_mean=z_mean.cpu(), z_std=z_std.cpu(),
+                        ca_scale=ca_scale, ae_ckpt=str(args.ae),
+                        step=step_done, best=best_val, params=npar,
+                        args=vars(args) | {"cache": str(args.cache),
+                                           "ae": str(args.ae),
+                                           "resume": str(args.resume)}), tmp)
+        tmp.replace(ck / f"{args.tag}_last.pt")
+
+    for step in range(start, args.steps):
         b = next(stream)
         x1, z1 = prep(b)
         loss, parts = model.loss(x1, z1, b["resseq"], b["mask"])
@@ -150,6 +196,9 @@ def main() -> None:
         sched.step()
         if dev == "mps" and (step + 1) % args.empty_cache_every == 0:
             torch.mps.empty_cache()
+
+        if (step + 1) % args.save_every == 0:
+            save_last(step + 1, best)
 
         if (step + 1) % args.log_every == 0:
             row = dict(step=step + 1, wall=round(time.time() - t0, 1),
@@ -200,7 +249,9 @@ def main() -> None:
                                                    "ae": str(args.ae)}),
                            ck / f"{args.tag}_flow.pt")
             model.train()
+            save_last(step + 1, best)
 
+    save_last(args.steps, best)
     print(f"[{args.tag}] done in {time.time()-t0:.0f}s, best val {best:.4f}", flush=True)
 
 

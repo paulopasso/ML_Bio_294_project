@@ -116,8 +116,24 @@ def chi_angles(coords, atom_mask, aatype, mask) -> torch.Tensor:
 class Cache:
     """The flat arrays `scripts/ae2_cache.py` wrote, with crop sampling."""
 
+    # The big arrays are identical for every split -- only the per-protein
+    # index arrays differ. Loading them once per Cache meant the train and val
+    # instances each materialised a 2.05 GB `coords`, 2 GB of pure duplication
+    # on a machine that was already swapping. Keyed by path, loaded once.
+    _ARRAYS: dict = {}
+
+    @classmethod
+    def _load(cls, path):
+        key = str(path)
+        if key not in cls._ARRAYS:
+            z = np.load(path, allow_pickle=False)
+            cls._ARRAYS[key] = {k: z[k] for k in
+                                ("coords", "mask", "aatype", "plddt", "resseq",
+                                 "pids", "starts", "lengths", "is_val")}
+        return cls._ARRAYS[key]
+
     def __init__(self, path, split: str = "train"):
-        z = np.load(path, allow_pickle=False)
+        z = self._load(path)
         self.coords = z["coords"]
         self.mask = z["mask"]
         self.aatype = z["aatype"]
