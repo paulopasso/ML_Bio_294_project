@@ -2231,3 +2231,38 @@ Tertiary packing is what capacity, compute and data buy. 14.4M parameters and 9.
 memory-starved laptop against La-Proteina's 158M on a cluster is the honest explanation of
 record. No change available on this hardware is a plausible route to 90% designable; the AE
 result does not transfer to the generator and must not be quoted as if it does.
+
+## (after crash) - THE CONTROL ARM LANDED AND IT RESETS THE BAR
+
+`real_crops` n=30: REAL 128-residue val crops carrying their REAL sequences,
+through the identical ESMFold pipeline.
+
+| | scRMSD med | mean | min | max | scTM | pLDDT | <2A | <5A |
+|---|---|---|---|---|---|---|---|---|
+| REAL crops | **3.450** | 5.102 | 0.717 | **15.165** | 0.794 | 69.4 | 40.0% | 63.3% |
+| ours (ae2_small_200k) | 16.904 | - | 12.689 | - | 0.293 | 34.0 | 0.0% | 0.0% |
+| B0_default (different bank) | 0.703 | - | - | - | 0.978 | 86.8 | - | - |
+
+**Two things follow, and the first is a correction of my own reporting.**
+
+1. **I was comparing against the wrong bar.** The 0.57-0.70 A arms are not the
+   target for this setup. On 128-residue fragments cut out of 139-503 residue
+   parents - which is 100% of what we train and sample - real protein with its
+   real sequence scores **3.45 A median and only 40% under 2 A**, and the worst
+   real crop reaches **15.2 A**. A 128-residue fragment is not a self-contained
+   protein and ESMFold is right to refuse to fold some of them. Every earlier
+   entry that framed 16.9 A against 0.70 A overstated the gap by a factor of 5.
+
+2. **The model is still genuinely bad.** 16.9 vs 3.45 is a factor of 4.9, our
+   median sits past the *worst* real crop, and 0% vs 40% under 2 A is not a
+   framing artefact. The 09:55 conclusion - the defect is tertiary
+   organisation - survives. It is just not a 24x failure, it is a ~5x one.
+
+**And it reconciles the contradiction I could not explain.** VAL loss fell for
+all 200k steps while designability did not move at all. Those are consistent if
+the model is large enough to keep reducing velocity MSE and too small to
+represent global packing: 12 layers, token 384, pair 96, 14.4M params against
+La-Proteina's 158M. "Underfit on the training objective" and "lacks the
+capacity for tertiary structure" are different statements and I conflated them
+when I argued against more parameters. That argument was weaker than I made it
+sound.

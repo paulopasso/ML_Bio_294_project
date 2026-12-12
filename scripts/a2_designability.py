@@ -93,6 +93,18 @@ ARMS = {
     # all-atom CO-designability, directly comparable to the B0/B1/eta_z arms
     # and not to the MPNN arms. The default fmt "{key}_{field}" already
     # matches the keys that script writes.
+    # CONTROL, and possibly the most important arm in the file: REAL 128-residue
+    # val crops scored with their OWN real sequences, through the identical
+    # pipeline. 92.5% of training residues come from proteins longer than 128,
+    # so nearly every crop is a FRAGMENT of a larger protein with its core cut
+    # through. If real crops do not score well here, the generator's target is
+    # itself largely non-designable and no amount of capacity fixes it - the
+    # evaluation would be mis-specified rather than the model being bad.
+    "real_crops": {
+        "source": "results/real_crops_30.npz",
+        "keys": {0: "real_crop"},
+        "note": "REAL val crops, real sequences - upper bound / target sanity check",
+    },
     "ae2_small": {
         "source": "results/ae2_samples.npz",
         "keys": {0: "ae2_flow", 1: "ae2_flow_s1", 2: "ae2_flow_s2"},
