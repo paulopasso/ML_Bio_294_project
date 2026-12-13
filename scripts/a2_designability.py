@@ -100,6 +100,24 @@ ARMS = {
     # through. If real crops do not score well here, the generator's target is
     # itself largely non-designable and no amount of capacity fixes it - the
     # evaluation would be mis-specified rather than the model being bad.
+    "big34_50k": {
+        "source": "results/ae2_samples_big34_50k.npz",
+        "keys": {0: "big34_50k"},
+        "note": "23.8M AE + 34.0M flow (16L/512/128), MID-TRAINING checkpoint at "
+                "50k of 250k steps, best val 1.5147. Sampled 200 Euler steps, "
+                "no bond projection. Read against ae2_small_200k (16.904 A, the "
+                "FINISHED 14.4M model) and real_crops (3.450 A, the real bar).",
+    },
+    "big34_50k_fixed": {
+        "source": "results/ae2_samples_big34_50k_fixed.npz",
+        "keys": {0: "big34_50k_fixed"},
+        "note": "IDENTICAL chains to big34_50k (same ckpt, same seed), plus 20 "
+                "passes of Ca-Ca bond projection onto 3.8413 A. The ONLY "
+                "difference is bond length, so this is the paired test that was "
+                "never actually run: ae2_small_refined (80k, refined) was only "
+                "ever compared against ae2_small_200k (200k, raw) - different "
+                "checkpoints, so it never isolated the bond term at all.",
+    },
     "real_crops": {
         "source": "results/real_crops_30.npz",
         "keys": {0: "real_crop"},
