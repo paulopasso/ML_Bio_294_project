@@ -71,8 +71,8 @@ for k in ["AE1_full_split","FRESH_final_ema","FRESH_final_raw"]:
     print(k,d["rmsd_A"],d["params"],z.shape)
 d=pd.read_parquet(data("a2_designability.parquet"))
 groups=["real_crops","ae2_small_200k","big34_50k"]
-fig,ax=plt.subplots(figsize=(5.35,1.55))
-for i,(a,f,c) in enumerate(zip(groups,["real_crops_30","ae2_samples_200k","ae2_samples_big34_50k"],[ink,accent,accent])):
+
+for a,f in zip(groups,["real_crops_30","ae2_samples_200k","ae2_samples_big34_50k"]):
     t=d[d.arm==a]
     z=np.load(data(f+".npz"))
     ca=z[z.files[0]][:,:,1,:]
@@ -82,19 +82,36 @@ for i,(a,f,c) in enumerate(zip(groups,["real_crops_30","ae2_samples_200k","ae2_s
     v=np.sort(t.scRMSD.values)
     assert len(v)==30
     print("quartiles",np.quantile(v,[0,.25,.5,.75,1]),sum(v<2))
-    y=2-i
-    ax.scatter(v,y+np.random.default_rng(4).uniform(-.19,.19,30),s=14,alpha=.68,
-               color=c,edgecolors="white",lw=.4)
-    ax.plot([np.median(v)]*2,[y-.31,y+.31],color=c,lw=2.2)
-ld=d.loc[d.arm=="B0_default","scRMSD"].to_numpy()
-assert len(ld)==100 and sum(ld<2)==90
-ax.scatter(ld,3+np.random.default_rng(42).uniform(-.23,.23,100),s=8,
-           alpha=.53,color=grey,edgecolors="white",lw=.25)
-ax.plot([np.median(ld)]*2,[2.65,3.35],color=ink,lw=2.2)
-ax.axvline(2,ls="--",color=grey,lw=1)
+# Summarize the dense cluster below 2 Å without overprinting individual points.
+fig,ax=plt.subplots(figsize=(5.48,1.87))
+fig.subplots_adjust(left=.195,right=.715,top=.84,bottom=.26)
+rows=["B0_default",*groups]
+for i,arm in enumerate(rows):
+    x=d.loc[d.arm==arm,"scRMSD"].to_numpy()
+    assert np.isfinite(x).all()
+    if arm=="B0_default":
+        assert len(x)==100 and sum(x<2)==90
+    lo,q1,med,q3,hi=np.quantile(x,[0,.25,.5,.75,1])
+    y=3-i
+    shade,mark=("#E6C68D","#90601E") if i<2 else ("#E9AC99",accent)
+    ax.hlines(y,lo,hi,color="#AAA39A",lw=1.05,zorder=2)
+    ax.vlines([lo,hi],y-.10,y+.10,color="#AAA39A",lw=.95,zorder=2)
+    ax.hlines(y,q1,q3,color=shade,lw=6.7,zorder=3)
+    ax.vlines(med,y-.23,y+.23,color=mark,lw=1.35,zorder=4)
+    for xpos,value in [(1.15,f"{med:.2f}"),(1.43,f"{sum(x<2)}/{len(x)}")]:
+        ax.text(xpos,y,value,transform=ax.get_yaxis_transform(),
+                ha="center",va="center",fontsize=8.8,color="#494440")
+for xpos,label in [(1.15,"Median (Å)"),(1.43,"< 2 Å")]:
+    ax.text(xpos,3.86,label,transform=ax.get_yaxis_transform(),
+            ha="center",va="center",fontsize=8.2,weight="bold",color="#514943")
+ax.axvline(2,color="#8A7C6F",lw=.9,ls=(0,(3,2)),zorder=1)
 ax.set(yticks=[3,2,1,0],yticklabels=["LD1","AFDB crops","14.4M · 190k","34M · 50k"],
-       xlim=(0,30.5),ylim=(-.53,3.5),xlabel="Self-consistency RMSD (Å)")
-ax.grid(axis="x",color="#E6E5E2",lw=.65)
+       xticks=range(0,31,5),xlim=(-.45,30.5),ylim=(-.48,3.48),
+       xlabel="Self-consistency RMSD (Å)")
+ax.spines["left"].set_visible(False)
+ax.tick_params(axis="y",pad=5)
+ax.tick_params(axis="both",colors="#494440")
+ax.grid(axis="x",color="#EDEAE6",lw=.6)
 save(fig,"refolding")
 # Paired comparisons, with the residue names ordered by gain.
 v=p.groupby("aa3")[["raw","can"]].mean()*100
