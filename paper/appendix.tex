@@ -1,0 +1,198 @@
+\section{What changes when a protein rotates?}
+\label{app:pose}
+\subsection{The code moves more than the decoded side chain}
+The eight-protein experiment in Section~\ref{sec:rotation} measures how far a code moves under a rigid rotation. It leaves open a different question. If we encode the rotated structure and decode it in the same frame, do we recover the same side-chain state? This control matters because a decoder that behaves inconsistently across views could complicate the interpretation of the editing experiment.
+
+We ran the unedited AE1 round trip on 24 proteins in the deposited orientation and 23 random orientations per protein. The 4,519 residues yielded 108,456 residue--orientation observations. We evaluated torsions directly because their values do not depend on the coordinate frame. Mean absolute \chiang{} error was $2.209\degm$ in the deposited frame and $2.208\degm$ across the other views. At sites with a measured \chiang{}, every view recovered the original identity.
+
+\begin{table}[h]
+\centering
+\caption{Orientation sensitivity among the 3,894 sites with a measured first torsion. Sites are grouped by whether their decoded state changed at least once in 24 views. Distances use the input angle and its nearest bin boundary. Both angular columns report medians over sites.}
+\label{tab:jitter}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Decoded state & Sites & Distance to boundary & Circular SD across views\\
+\midrule
+Stable & 3,877 & $53.4\degm$ & $0.77\degm$\\
+Changed & 17 & $10.9\degm$ & $7.02\degm$\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Only 17 sites changed bins (0.44\%). They lay closer to a boundary and also varied more across views (\tab{tab:jitter}). The large change in latent coordinates therefore coexists with stable unedited predictions for most sites. The main experiment tests the harder requirement that a single displacement keep its meaning across sites.
+
+\subsection{Do directions with little atomic motion still encode identity?}
+We next asked whether we could retain only the code directions that move atoms most. At 124 sites we estimated the decoder Jacobian $J_i$ by central differences with step $0.01$, holding the trace and all other codes fixed. We restricted the output to the site's observed atoms and ranked the eigenvectors of the mean $J_i^\top J_i$ by eigenvalue. Each eigenvalue divided by their sum gives that direction's share of local squared coordinate sensitivity.
+
+\begin{table}[h]
+\centering
+\caption{Residue identity from code projections. Both classifiers used the same 40,000 residues and five protein-grouped folds. The random row gives the range across three random subspaces. Linear discriminant analysis (LDA) was fitted within each training fold.}
+\label{tab:rank}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Subspace & Sensitivity share & Logistic accuracy & Boosted accuracy\\
+\midrule
+Top three directions & 91.66\% & 51.1\% & 57.7\%\\
+Middle two & 8.23\% & 57.6\% & 62.1\%\\
+Bottom three & 0.11\% & 30.6\% & 33.4\%\\
+Random three & --- & 52.0--58.7\% & 58.5--62.5\%\\
+Three LDA directions & --- & 79.4\% & 85.0\%\\
+All eight & 100\% & 99.9\% & 99.8\%\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The bottom three directions still predict identity above the 10.2\% majority baseline. Conversely, retaining the directions responsible for most motion gives no clear identity advantage over a random projection (\tab{tab:rank}). These results are consistent with our choice to retain eight code dimensions in the smaller AE2. They leave open whether a different learned compression could succeed.
+
+\clearpage
+\section{Which properties does the code add beyond the backbone?}
+\label{app:crystal}
+\subsection{Matched comparisons on predicted and experimental structures}
+A rotamer depends on both residue type and backbone geometry \cite{dunbrack,shapovalov}. A strong probe might recover only those correlations. We therefore asked whether the deposited AE1 code gave a classifier more information than the amino-acid type when both classifiers also received the same backbone features. We repeated the comparison on X-ray structures to test whether the pattern depended on AFDB predictions.
+
+The AFDB panel required residue pLDDT of at least 80. The X-ray panel comprised 270 single-protein-entity structures at resolution better than $2.0\ang$, with 54,527 residues before task filters. We used the first eligible chain of each entry. Within each dataset and target we selected complete cases, capped the sample at 40,000 rows, and compared histogram gradient-boosted classifiers on identical rows and five protein-grouped folds. The X-ray rotamer task had 39,968 eligible rows.
+
+Both classifiers received distances to neighbors two, three and four residues away in each direction, a bend angle, two pseudo-dihedrals and neighbor counts within 8, 10 and $12\ang$. We paired those features with either the one-hot residue type or the eight-dimensional code. This comparison replaces the type with the code. Section~\ref{sec:probe} instead adds the code to known identity on a smaller paired panel.
+
+\begin{table}[h]
+\centering
+\caption{Out-of-fold accuracy in percent. The last column subtracts the type-plus-trace accuracy from the code-plus-trace accuracy in percentage points, using unrounded rates.}
+\label{tab:controls}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrr@{}}
+\toprule
+Data & Target & Type + trace & Code + trace & Difference\\
+\midrule
+AFDB & Rotamer & 77.05 & 79.85 & $+2.80$\\
+X-ray & Rotamer & 74.01 & 77.03 & $+3.01$\\
+\addlinespace
+AFDB & Buried & 86.35 & 86.08 & $-0.27$\\
+X-ray & Buried & 88.01 & 87.82 & $-0.19$\\
+\addlinespace
+AFDB & Secondary structure & 91.99 & 91.65 & $-0.33$\\
+X-ray & Secondary structure & 91.24 & 90.89 & $-0.35$\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{Do observed backbone angles erase the advantage?}
+We replaced the trace features with sine and cosine pairs for the observed backbone angles $\phi$ and $\psi$. Accuracy rose from 76.80\% with type to 81.40\% with the code on AFDB and from 74.32\% to 79.52\% on X-ray structures. The code retained its advantage with observed angles in place of trace features. This control concerns prediction. We did not repeat the editing experiment on the X-ray set.
+
+\paragraph{Why the burial control matters.}
+We used MDTraj \cite{mdtraj} for the Shrake--Rupley surface calculation \cite{shrake} and three-state secondary structure from DSSP \cite{dssp}. A residue was buried if its accessible area was below 25\% of the residue-specific maximum \cite{tien}. A linear code-only classifier reached 61.34\% on AFDB and 62.14\% on X-ray structures. Shuffling burial labels within amino-acid type gave 61.17\% and 62.26\%. The apparent accuracy can largely be explained by type preferences.
+
+We computed exposure on isolated chains. Removing partners and ligands can expose interface residues artificially. The close results in \tab{tab:controls} limit the claim to these features, labels and classifiers. They do not rule out other ways of recovering environmental information.
+
+\clearpage
+\section{Which edits account for the pooled result?}
+\label{app:edits}
+\subsection{Coverage and variation across amino acids}
+Of 68 candidate transitions involving $-60\degm$, 36 met the fitting threshold. Our 509 cases cover 480 sites, 29 with two targets. Figure~\ref{fig:typesedit} separates the 16 eligible amino acids so that common transitions do not obscure smaller groups.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.98\linewidth]{types.pdf}
+\caption{Aligned edits at $k=6$. Each pair compares a fitted direction with its length-matched random control. Counts range from eight cases for tryptophan to 66 for leucine.}
+\label{fig:typesedit}
+\end{figure}
+
+The fitted advantage ranged from 68.4 points for tyrosine to 100 for tryptophan. Direction also mattered. For tyrosine the fitted edit reached 11 of 12 targets going from $-60\degm$ to trans, but only two of seven in the reverse direction. Either estimate is imprecise at this sample size.
+
+\subsection{Why the target-hit curve turns down}
+\begin{table}[h]
+\centering
+\caption{Counts on the same 509 aligned cases at each strength. The three outcome counts impose successive requirements. The final column is a subset of the target hits and isolates the isoleucine transition from $-60\degm$ to $+60\degm$ (39 cases).}
+\label{tab:editcounts}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrr@{}}
+\toprule
+$k$ & Target & + Identity & + No clash & Isoleucine hits\\
+\midrule
+0 & 0 & 0 & 0 & 0\\
+1 & 0 & 0 & 0 & 0\\
+2 & 52 & 52 & 43 & 2\\
+3 & 190 & 188 & 142 & 11\\
+4 & 348 & 344 & 249 & 26\\
+6 & 472 & 465 & 313 & 28\\
+8 & 461 & 441 & 274 & 9\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The net loss of 11 hits between $k=6$ and $k=8$ conceals a loss of 19 in one transition (\tab{tab:editcounts}). In the other 470 cases, hits rose from 444 to 452. Yet strict successes in those same 470 cases fell from 293 to 272. This post hoc exclusion explains the shape of the target-only curve. It gives no reason to discard the difficult transition or to prefer the larger edit.
+
+\paragraph{Random-control uncertainty.}
+For the 509 fixed cases, let $\hat p$ be the empirical hit rate under one independent random direction per case. Hoeffding's bound gives $\Pr(|\hat p-\mathbb E\hat p|\geq\epsilon)\leq 2\exp(-2\cdot509\epsilon^2)$ \cite{hoeffding}. At 95\% coverage the half-width is 0.0602, rounded outward to 6.1 percentage points. This calculation concerns one frame at one strength. The protein bootstrap in Section~\ref{sec:edits} addresses variation across proteins.
+
+\clearpage
+\section{Can we edit a code without re-encoding each site?}
+\label{app:condition}
+The aligned experiment requires a separate encoder pass for every site. When a generator already supplies codes, we would like to work in their original coordinates. We tested whether a map fitted to paired views could translate an aligned edit into a different direction for each local frame. This is a separate experiment on generated chains.
+
+\subsection{Fitting the map and testing the edits}
+We used ridge regression to predict the aligned AE1 code from the deposited code, the nine entries of the local rotation matrix and all 72 products of a code component with a matrix entry. We standardized the features and fit the map on AFDB training proteins with ridge penalty 1. For a fixed frame the map is affine in the code. Its $8\times8$ derivative $J$ describes changes in the aligned code. The derivative in Appendix~\ref{app:pose} instead describes changes in atomic coordinates.
+
+For an aligned direction $d$, the transpose $J^\top d$ points toward increasing agreement with $d$. The pseudoinverse $J^+d$ attempts to reproduce the requested displacement, which can amplify errors along directions with small singular values. Damped least squares \cite{dls} limits that amplification by using $(J^\top J+\lambda^2 I)^{-1}J^\top d$.
+
+We tested 1,400 sites on 11 LD1 samples of lengths 64 to 300 \cite{geffner}. Five samples selected the damping coefficient from six multiples of the median singular value. The best mean joint rate occurred at the median singular value. The other six samples provided 731 test sites. We normalized each direction and tried strengths 1, 2, 3, 4 and 6 in units of the square root of the mean variance across the eight source-state coordinates.
+
+\begin{table}[h]
+\centering
+\caption{Results averaged over all five nonzero strengths on the six test chains. Each row has 3,655 trials. The joint outcome requires the target state and original identity. It omits the clash screen in Section~\ref{sec:edits}. The sample and strength scale also differ from the main experiment.}
+\label{tab:transport}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Direction in original coordinates & Target with identity & Identity retained\\
+\midrule
+Random & 7.03\% & 62.60\%\\
+Transpose & 44.10\% & 78.58\%\\
+Pseudoinverse & 28.54\% & 87.39\%\\
+Damped least squares & 48.18\% & 86.27\%\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Damping improved the joint rate over the transpose on all six chains (\tab{tab:transport}). The pooled gain was 4.12 percentage points (95\% paired bootstrap interval over chains, 2.78 to 5.68). At strength 3, where both methods peaked, the gap was only 1.78 points. Most of the advantage came at larger strengths. Six chains provide limited evidence about new samples.
+
+\subsection{What explains the low pseudoinverse score?}
+In a separate 600-site test on eight generated chains, we raised every singular value below half the largest to that threshold, keeping the singular vectors fixed. The median condition number fell from 4.93 to 2.00. The pseudoinverse success rate rose from 27.9\% to 39.5\%, while the transpose rate changed from 44.4\% to 44.1\%. Sensitivity to small singular values thus explains much of the difference between these two rules.
+
+The result did not transfer to a placement test on eight chains. We divided the hydrophobic fraction at exposed sites (relative accessibility $>0.5$) by that of the full chain. With the same damping rule the mean ratio stayed at 0.496 over 2 to 40 iterations. The transpose reached 0.558 at 30 iterations. This task used a derivative from codes to atoms. We could not compare structural costs at equal positive gains.
+
+\clearpage
+\section{What do the compact models learn with more training?}
+\label{app:training}
+\subsection{Separating weight averaging from model size}
+How much could weight averaging change the comparison in Section~\ref{sec:compact}? At 40 points in the 23.82M-parameter AE2 run, we evaluated the current weights and their exponential moving average on identical validation crops.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.88\linewidth]{learning.pdf}
+\caption{Validation crops from a single AE2 run. Table~\ref{tab:weights} evaluates full chains.}
+\label{fig:learning}
+\end{figure}
+
+At 10,000 updates averaging reduced crop RMSD from $0.303\ang$ to $0.249\ang$. At 400,000 updates the difference had narrowed to $0.135\ang$ versus $0.131\ang$ (\fig{fig:learning}). The training log chose weights by total validation loss, which also includes the latent regularizer. At 230,000 updates it favored the current weights even though the moving average had lower RMSD ($0.133\ang$ versus $0.142\ang$).
+
+\begin{table}[h]
+\centering
+\caption{Full-chain reconstruction on the same 523,551 residues. Both AE2 rows use the final update. The last column reports mean absolute first-torsion error where defined.}
+\label{tab:weights}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Model and weights & Heavy-atom RMSD & \chiang{} error\\
+\midrule
+AE1, released & $0.07552\ang$ & $2.125\degm$\\
+AE2, current & $0.13394\ang$ & $3.320\degm$\\
+AE2, moving average & $0.13143\ang$ & $3.263\degm$\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+On full chains, averaging closed only $0.00251\ang$ of the $0.05842\ang$ difference between AE1 and the final unaveraged AE2. The reconstruction trade-off persists with either choice of weights.
+
+\subsection{Training longer and taking more integration steps}
+\label{app:steps}
+The 14.4M flow's validation loss fell from 1.554 at 50,000 updates to 1.452 at 190,000, then rose slightly to 1.455 at 200,000. The 34M flow continued from 1.515 at 50,000 to 1.402 at 250,000. We have refolding results for the smaller model at 190,000 and the larger one at 50,000. Lower velocity error at 250,000 leaves the later model's refolding performance unresolved.
+
+A separate check asked whether coarse numerical integration explained the broad distribution of neighboring \ca{} distances. Holding an intermediate checkpoint and the noise seed fixed, we ran Euler integration for 100, 200, 500 and 1,000 steps. Mean spacing rose from $3.576\ang$ to $3.614\ang$, while the four standard deviations were $0.626$, $0.626$, $0.631$ and $0.632\ang$. At 200 steps, decoding preserved the input mean and standard deviation ($3.599\ang$ and $0.626\ang$).
+
+Finer integration did little to narrow the distribution for this seed. The irregularity was present before decoding. Its contribution to refolding error remains unknown.

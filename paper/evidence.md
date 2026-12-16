@@ -51,10 +51,16 @@ The default LD1 comparison uses B0_default under the same own-sequence, residue-
 
 The correlations use each chain once within each compact group. Both radius and RMSD depend on spatial scale. No intervention establishes the proportion explained by spacing. The first 13 complete redesign groups have similar original median error to the remaining 17, but the groups were not randomized.
 
-## Overview and appendix
+## Supplementary evidence
 
-Run python paper/overview.py to regenerate the page-one overview and the appendix by-type chart. It reads the committed code vectors, matched editing records, evaluation summaries and refolding table. The leucine illustration uses the included leucine.png. To rerender only that panel, run paper/molecule.py from the repository root with PyMOL open-source 3.2, Pillow and NumPy and the original AFDB input PDBs. The illustration uses two fitting examples, not edited structures. Their zero-based residue indices in results/canon_frames.parquet are 45 and 52, corresponding to PDB positions 46 and 53.
+Run `python paper/appendix_checks.py` from the repository root to rebuild `types.pdf` and `learning.pdf` and check the tables against the saved results. Paths below refer to the indicated Git snapshot. No new model inference is required.
 
-The deposited and aligned PCA plots use the same 673 rows and the same plotting scale, with the horizontal sign chosen to put the trans centroid on the right. The projections are illustrative, separate from the published paper's t-SNE. The arrow joins projected centroids and does not encode the selected edit length. Aggregate hit rates include all evaluation types.
+| Appendix | Records | Interpretation |
+|---|---|---|
+| A. Rotation and code projections | `a7dd1d7` · `results/pose_cost.csv`, `pose_jitter.csv`, `code_rank.csv` and `scripts/jacobian.py` | Bin-edge distance is the shortest distance to a multiple of 120 degrees. Group medians use 3,894 sites with a defined first torsion. Local atomic sensitivity and identity accuracy measure different properties. |
+| B. Matched probes | `a7dd1d7` · `results/burial_control.csv`, `angle_control.csv`, `scripts/burial_control.py`, `laprot/probes.py`, `laprot/features.py` | Match complete cases within each target. Use the within-type permutation column for the burial control. The experimental panel tests prediction only. |
+| C. Editing | `d76cc7a` · `results/steering_frames.parquet` | Count targets, joint successes and zero-clash joint successes separately. The isoleucine exclusion is a retrospective decomposition of the curve. |
+| D. Frame-dependent directions | `1124dec` · `results/hb/hb6_dls_wide.parquet`, `hb8_wide_analysis.json`, `hb10_floor.parquet`, `hb12_floor_analysis.json`, `hb11_place.parquet`, `hb13_place_analysis.json` | The stored hit_strict flag here requires identity and the requested state only. For the flooring comparison use pooled proportions from the underlying records. The placement ratio is the exposed hydrophobic fraction divided by the whole-chain fraction. |
+| E. Training and sampling | `a7dd1d7` · `results/ae2/FRESH_local.jsonl`, `eval_AE1_full_split.json`, `eval_FRESH_final_raw.json`, `eval_FRESH_final_ema.json`, `FRESHFLOW_flow.jsonl`, `BIG34_flow.jsonl` and `PLAN-ae2-campaign.md` | The single-seed Euler sweep is transcribed from the campaign notes, lines 1778–1795. It is separate from the two refolding checkpoints. |
 
-In the paper directory, build report.tex for the linked appendix or submission.tex for eight main pages and references alone. Both use the same manuscript source.
+From the paper directory run `latexmk -pdf -interaction=nonstopmode report.tex submission.tex`. The full report includes the linked appendix and its references. The shorter version has eight main pages and only the references they cite.
