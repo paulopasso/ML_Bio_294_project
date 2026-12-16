@@ -50,3 +50,11 @@ The 2,902-chain evaluation times come from eval_secs in the two JSON records. Th
 The default LD1 comparison uses B0_default under the same own-sequence, residue-indexed C-alpha score at length 128. These are independently generated chains. Its seed-level counts range from 7 to 10 passes out of 10. The 64-chain geometry check uses results/ae2/flow_eval.jsonl with distances converted from nm to angstroms. It matches validation lengths up to 128 and does not record the sampled noise seed or exact checkpoint step. It cannot establish seed replication.
 
 The correlations use each chain once within each compact group. Both radius and RMSD depend on spatial scale. No intervention establishes the proportion explained by spacing. The first 13 complete redesign groups have similar original median error to the remaining 17, but the groups were not randomized.
+
+## Overview and appendix
+
+Run python paper/overview.py to regenerate the page-one overview and the appendix by-type chart. It reads the committed code vectors, matched editing records, evaluation summaries and refolding table. The leucine illustration uses the included leucine.png. To rerender only that panel, run paper/molecule.py from the repository root with PyMOL open-source 3.2, Pillow and NumPy and the original AFDB input PDBs. The illustration uses two fitting examples, not edited structures. Their zero-based residue indices in results/canon_frames.parquet are 45 and 52, corresponding to PDB positions 46 and 53.
+
+The deposited and aligned PCA plots use the same 673 rows and the same plotting scale, with the horizontal sign chosen to put the trans centroid on the right. The projections are illustrative, separate from the published paper's t-SNE. The arrow joins projected centroids and does not encode the selected edit length. Aggregate hit rates include all evaluation types.
+
+In the paper directory, build report.tex for the linked appendix or submission.tex for eight main pages and references alone. Both use the same manuscript source.

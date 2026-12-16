@@ -26,20 +26,23 @@
 Aligning a protein to the backbone of one residue makes a targeted side-chain edit transferable across proteins in La-Proteina's frozen autoencoder. For each amino-acid type and ordered rotamer transition, we fit one direction and reuse it on proteins excluded from direction fitting. Across 509 cases in 80 AlphaFold models, the aligned edit reached its target in 92.7\% of cases versus 7.7\% for a random edit of equal length at the selected strength. In the deposited frame the rates were 14.1\% and 14.3\%. Requiring unchanged identity and no detected severe overlap reduced aligned success to 61.5\%. We then trained a separate local-frame autoencoder with 9.3\% of the parameters. Its reconstruction error rose from $0.076\ang$ to $0.131\ang$. Neither of two compact flow checkpoints produced a sequence below $2\ang$ backbone self-consistency error in 30 trials each. The local frames used for reconstruction depend on a trace that generation must itself supply.
 \end{abstract}
 
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{overview.pdf}
+\caption{\textbf{A shared frame reveals a direction for editing.} (A) Two leucine side chains from different AFDB models, superposed on their backbone atoms. (B--C) The same 673 leucines projected onto the first two principal components of each encoding. Circles show the $-60\degm$ state and triangles show trans. The arrow connects the aligned class means. Target hits use all 509 cases in frozen AE1 at $k=6$. Size and reconstruction RMSD compare AE2 with AE1.}
+\label{fig:overview}
+\end{figure}
+
 \section{Introduction}
-Take a leucine side chain and rotate the entire protein on the screen. The side chain still points in the same direction relative to its backbone. If we learned how to turn it into another conformation, we would like the same edit to work in the rotated protein. A representation can reconstruct both views accurately while assigning them very different codes. That distinction matters whenever we want to reuse an edit across proteins.
-
-La-Proteina \cite{geffner} offers a way to ask this question experimentally. Its partial autoencoder leaves the alpha-carbon (\ca{}) trace visible and compresses residue identity and the remaining atomic detail into continuous codes. In Figure~8, Geffner et al.\ show that a t-SNE projection groups codes by amino-acid type and that perturbing one code mainly affects its own residue. These observations establish where an edit acts. They leave open how to choose its direction.
-
-We study the angle of rotation about the first bond from the backbone into the side chain. This torsion, \chiang{}, varies within a residue type and remains unchanged under rigid rotation. A classifier can exploit correlations between amino-acid type and torsion. A more demanding test asks whether a direction learned from other proteins can move a particular residue into a specified state while retaining its identity.
-
-Our hypothesis is that arbitrary orientation makes the same transition look different across proteins. We test it by rotating the input to a common backbone frame, fitting an edit, and comparing it with a random displacement of the same length. Throughout the rotation, prediction and editing experiments, we leave every weight of the released encoder and decoder unchanged.
-
-The result raises a second question. If orientation can be supplied by the backbone, how small can a model be while retaining useful accuracy? We train a separate autoencoder and then a generator to distinguish the cost of reconstructing known structures from that of producing new ones.
+A rigid rotation leaves a protein's side-chain angles unchanged. Can it change how we edit them? Figure~\ref{fig:overview} shows the problem for leucine. Two states overlap in a projection of La-Proteina's codes. Orienting each protein around the residue separates the same examples and suggests a direction to move between states.
 
 \nextpage
+La-Proteina \cite{geffner} keeps the alpha-carbon (\ca{}) trace explicit and encodes residue identity and the remaining atoms in eight numbers per residue. Geffner et al.\ show in their Figure~8 that codes cluster by amino-acid type under t-SNE and that a perturbation mainly affects its own residue. This tells us where a change acts. Can we choose which conformation it produces?
+
+We study \chiang{}, the torsion around the first side-chain bond. Rotamer libraries describe how preferred angles depend on residue identity and backbone geometry \cite{dunbrack,shapovalov}. We ask whether one direction for a given type and transition works across proteins. We leave the released encoder and decoder frozen throughout the rotation, prediction and editing experiments. We then train separate compact models to test whether local frames also help when reconstructing and generating structures.
+
 \paragraph{Related work and scope.}
-AlphaFold uses residue frames to place atoms \cite{jumper}. FrameFlow applies flow matching \cite{lipman} to backbone positions and rotations \cite{yim}. La-Proteina generates positions and codes jointly \cite{geffner}. Our contribution is a paired test of whether a familiar local frame makes a fixed, type-specific latent edit transferable in an existing model. We compare each direction to its own random control and measure what survives identity and steric checks.
+AlphaFold uses residue frames to place atoms \cite{jumper}, and PIPPack predicts side-chain torsions from sequence and local structure \cite{pippack}. FrameFlow applies flow matching to backbone frames \cite{lipman,yim}, while Protpardelle models atoms directly \cite{chu}. Our contribution is a paired intervention on an existing code. For each type and transition, we compare a fitted edit with a random displacement of identical length in each frame, then check identity and steric overlap.
 
 \section{Methods}
 \subsection{Measuring orientation dependence in a frozen encoder}
@@ -60,14 +63,7 @@ In the \emph{deposited frame} we encode the input once. In the \emph{aligned fra
                     u^{(i)}=R_i(u-x_i).
                     \label{eq:frame}
 \end{equation}
-This is a rigid transformation. Reorienting the whole input by $Q$ changes the frame to $R_iQ^\top$, which cancels $Q$ in Eq.~\ref{eq:frame}. The aligned input is therefore the same for every global pose, up to numerical precision. We re-encode the chain separately for each selected site and retain its code. Figure~\ref{fig:frame} shows the distinction.
-
-\begin{figure}[h]
-\centering
-\includegraphics[width=.72\linewidth]{frame.pdf}
-\caption{Two views of one backbone plane (left) give the same aligned view (right). We use the three labeled atoms to orient the whole chain. The side chain plays no role in choosing the axes.}
-\label{fig:frame}
-\end{figure}
+This is a rigid transformation. Reorienting the whole input by $Q$ changes the frame to $R_iQ^\top$, which cancels $Q$ in Eq.~\ref{eq:frame}. The aligned input is therefore the same for every global pose, up to numerical precision. We re-encode the chain separately for each selected site and retain its code. \ifdefined\ShortPaper\else Appendix~\ref{sec:annex} illustrates the rotation and explains the projections in \fig{fig:overview}.\fi
 
 \nextpage
 \subsection{From a readout to a targeted intervention}
@@ -108,7 +104,7 @@ Let $y_1=(x_1,z_1)$ denote the scaled data and $y_0$ independent standard Gaussi
 
 The smaller flow has 12 transformer blocks of width 384 and 96 pair features. Its 14.4M parameters represent an elevenfold reduction from the 158.4M flow in the released LD1 checkpoint. We compare both compact flows against the released LD1 and AE1 pipeline at default settings, using the same sequence and backbone scoring rule.
 
-We compare each decoded sequence's ESMFold prediction \cite{lin} with its generated trace using \ca{} RMSD after optimal rigid alignment at fixed residue indices. We call this self-consistency RMSD (scRMSD). We use three recycles and count values below $2\ang$, adapting the evaluation in \cite{geffner}. Our test uses the model's own sequence and only \ca{} atoms. The original paper's all-atom co-designability score and its best-of-several redesigned sequences answer different questions. We apply the same calculation to native sequences of held-out 128-residue AFDB fragments. This control measures what the predictor can recover when the rest of a chain is missing. It is a computational proxy for agreement, with no experimental folding or functional measurements.
+We compare each decoded sequence's ESMFold prediction \cite{lin} with its generated trace using \ca{} RMSD after optimal rigid alignment at fixed residue indices \cite{kabsch}. We call this self-consistency RMSD (scRMSD). We use three recycles and count values below $2\ang$, adapting the evaluation in \cite{geffner}. Our test uses the model's own sequence and only \ca{} atoms. The original paper's all-atom co-designability score and its best-of-several redesigned sequences answer different questions. We apply the same calculation to native sequences of held-out 128-residue AFDB fragments. This control measures what the predictor can recover when the rest of a chain is missing. It is a computational proxy for agreement, with no experimental folding or functional measurements.
 
 \section{Experiments}
 \subsection{A rigid rotation changes the code}
@@ -154,6 +150,7 @@ The deposited classifier predicted the trans state for 502 of 515 valines. Since
 
 \nextpage
 \subsection{Alignment separates fitted edits from random perturbations}
+\label{sec:edits}
 A probe can separate states without identifying an edit that moves between them. We tested all four edits on the same cases (\fig{fig:edit}). We selected $k=6$ for the highest aligned target rate on this grid. Intervals at that strength do not adjust for selection.
 
 \begin{figure}[h]
@@ -183,7 +180,7 @@ Aligned & Fitted & 92.7\% & 91.4\% & 61.5\%\\
 \end{tabular*}
 \end{table}
 
-We drew one random direction per case and frame, reused across strengths. Conditional on these cases, independent draws give a conservative 95\% bound of $\pm6.1$ points on each pooled random rate at a fixed strength by Hoeffding's inequality \cite{hoeffding}. This bounds draw noise separately from protein sampling. We did not repeat the random seeds.
+We drew one random direction per case and frame, reused across strengths. Conditional on these cases, independent draws give a conservative 95\% bound of $\pm6.1$ points on each pooled random rate at a fixed strength by Hoeffding's inequality \cite{hoeffding}. This bounds draw noise separately from protein sampling. We did not repeat the random seeds.\ifdefined\ShortPaper\else See \fig{fig:typesedit} for the breakdown by residue.\fi
 
 \paragraph{The cost of reaching the target.}
 Of 472 aligned hits, 465 retained identity and 313 passed the overlap screen (\tab{tab:edit}). Only six unedited cases had a clash. Strict success rose from 48.9\% at $k=4$ to 61.5\% at $k=6$ (95\% interval 57.5--65.4\%) and fell to 53.8\% at $k=8$. These edits were neither relaxed nor refolded.
@@ -309,5 +306,61 @@ John Jumper et al.
 Wassily Hoeffding.
 \href{https://doi.org/10.1080/01621459.1963.10500830}{Probability inequalities for sums of bounded random variables}.
 \emph{Journal of the American Statistical Association}, 58(301):13--30, 1963.
+
+\bibitem{dunbrack}
+Roland L. Dunbrack Jr. and Martin Karplus.
+\href{https://doi.org/10.1006/jmbi.1993.1170}{Backbone-dependent rotamer library for proteins. Application to side-chain prediction}.
+\emph{Journal of Molecular Biology}, 230:543--574, 1993.
+
+\bibitem{shapovalov}
+Maxim V. Shapovalov and Roland L. Dunbrack Jr.
+\href{https://doi.org/10.1016/j.str.2011.03.019}{A smoothed backbone-dependent rotamer library for proteins derived from adaptive kernel density estimates and regressions}.
+\emph{Structure}, 19:844--858, 2011.
+
+\bibitem{pippack}
+Nicholas Z. Randolph and Brian Kuhlman.
+\href{https://doi.org/10.1002/prot.26705}{Invariant point message passing for protein side chain packing}.
+\emph{Proteins}, 92:1220--1233, 2024.
+
+\bibitem{chu}
+Alexander E. Chu et al.
+\href{https://doi.org/10.1073/pnas.2311500121}{An all-atom protein generative model}.
+\emph{Proceedings of the National Academy of Sciences}, 121:e2311500121, 2024.
+
+\bibitem{kabsch}
+Wolfgang Kabsch.
+\href{https://doi.org/10.1107/S0567739476001873}{A solution for the best rotation to relate two sets of vectors}.
+\emph{Acta Crystallographica A}, 32:922--923, 1976.
 \end{thebibliography}
+
+\ifdefined\ShortPaper\else
+\clearpage
+\appendix
+\section{Reading the latent projections and the editing controls}
+\label{sec:annex}
+\subsection{How we constructed Figure~\ref{fig:overview}}
+Leucine was the most frequent type in the fitting panel. Of 676 examples, 460 fell near $-60\degm$, 213 were trans and only three fell near $+60\degm$. We show the two states eligible for editing. In PyMOL we superposed Leu46 of AFDB A0A087ACU3 and Leu53 of A0A1S3UBM6 by fitting N, \ca{} and C. Both are input structures from the fitting set. Neither is a decoded edit.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.66\linewidth]{frame.pdf}
+\caption{Two poses of the same backbone plane give one aligned view. The three atoms determine the rotation of the full protein in Eq.~\ref{eq:frame}.}
+\label{fig:frame}
+\end{figure}
+
+We fitted principal component analysis separately to centered, unscaled codes in each frame without using labels. The first two components explain 33.1\% and 26.6\% of variance before alignment and 65.3\% and 12.7\% afterward. The plots share a scale but use different bases. The edit uses all eight dimensions.
+
+\subsection{Does the result extend beyond leucine?}
+Figure~\ref{fig:typesedit} shows all 16 types that passed the fitting rule. The aligned advantage over random ranged from 68.4 percentage points for tyrosine to 100 for tryptophan. The latter estimate rests on only eight cases. See \tab{tab:edit} for the stricter outcome.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.98\linewidth]{types.pdf}
+\caption{Aligned edits at $k=6$. Each pair shows the target-hit rates for fitted and random displacements on the same evaluation cases. Numbers below the residue names give case counts. Multiple transitions can share a residue, and multiple residues can share a protein.}
+\label{fig:typesedit}
+\end{figure}
+
+\paragraph{Random-control uncertainty.}
+For 509 fixed cases, let $\hat p$ be the empirical hit rate under one independent random direction per case. Hoeffding's bound gives $\Pr(|\hat p-\mathbb E\hat p|\geq\epsilon)\leq 2\exp(-2\cdot509\epsilon^2)$ \cite{hoeffding}. At 95\% coverage the half-width is 0.0602, rounded outward to 6.1 percentage points. This calculation concerns one frame at one strength. The protein bootstrap in Section~\ref{sec:edits} addresses variation across proteins.
+\fi
 \end{document}
