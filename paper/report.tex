@@ -1,10 +1,12 @@
 \documentclass{article}
-\usepackage[preprint,nonatbib]{neurips_2019}
+\usepackage[nonatbib]{neurips_2019}
 \usepackage[T1]{fontenc}
 \usepackage{amsmath,amssymb,graphicx,booktabs,microtype,xcolor}
 \usepackage[hidelinks]{hyperref}
 \hypersetup{pdftitle={Local Frames for Rotamer Control in La-Proteina},pdfauthor={Paul Ruiz Alliata and Abdullah Mansour}}
 \makeatletter
+% Keep the review line numbers, but show the course authors and only the page number.
+\@submissionfalse
 \renewcommand{\@notice}{}
 \makeatother
 \newcommand{\ca}{C$_\alpha$}
@@ -114,11 +116,11 @@ We compare each decoded sequence's ESMFold prediction \cite{lin} with its genera
 \label{sec:rotation}
 The mean relative displacement in Eq.~\ref{eq:drift} was 0.858 under rotation, 0.004 under translation and 1.389 after shuffling residues. Rotation therefore changes the codes substantially even though \chiang{} is identical. The mean cosine similarity before and after rotation was 0.615. In a separate 24-protein control, mean unedited \chiang{} error stayed at $2.21\degm$ across orientations.\ifdefined\ShortPaper\else{} See Appendix~\ref{app:pose} for the rare state changes and the decoder sensitivity test.\fi
 
-The transformation in Eq.~\ref{eq:frame} removes global pose variation and selects one particular view for the frozen encoder. These effects change together. To separate them, we would need to repeat the paired experiment with several fixed rotations applied after alignment. Each would remove pose variation while presenting a different view.
-
 \nextpage
 \subsection{Alignment makes the first torsion easier to read}
 \label{sec:probe}
+The transformation in Eq.~\ref{eq:frame} removes global pose variation and selects one particular view for the frozen encoder. These effects change together. To separate them, we would need to repeat the paired experiment with several fixed rotations applied after alignment. Each would remove pose variation while presenting a different view.
+
 Alignment raised pooled rotamer accuracy by 26.3 percentage points with class balancing. The worst aligned fold (71.6\%) exceeded the best deposited fold (48.5\%). The mean absolute angular error also fell from $58.8\degm$ to $37.2\degm$, so the improvement extends beyond the chosen bins.
 
 \begin{table}[h]
