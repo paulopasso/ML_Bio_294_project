@@ -18,9 +18,9 @@ def save(fig, name):
     fig.savefig(out / (name+".pdf"), bbox_inches="tight", pad_inches=.035,
                 metadata={"CreationDate": None, "ModDate": None})
     plt.close(fig)
-teal, rust, grey, ink = "#00756e", "#b74b24", "#637282", "#192e41"
+accent, grey, ink = "#9B3929", "#706D69", "#201F1D"
 mpl.rcParams.update({"font.size":9,"pdf.fonttype":42,"axes.spines.top":False,
-    "axes.spines.right":False,"axes.edgecolor":"#adb9c0","axes.labelcolor":ink,
+    "axes.spines.right":False,"axes.edgecolor":"#B8B6B2","axes.labelcolor":ink,
     "text.color":ink,"xtick.color":ink,"ytick.color":ink,"xtick.major.size":0,
     "ytick.major.size":0,"axes.axisbelow":True,"axes.titlelocation":"left"})
 print(pd.read_csv(data("equivariance.csv")).filter(regex="_rel").mean())
@@ -51,14 +51,14 @@ print(s[s.dose==6].groupby("arm")[["hit","identity_ok","same","strict"]].sum())
 print(s[s.dose==6].groupby("arm").size())
 print(s[s.dose==6].groupby(["arm","aa3"]).hit.mean().unstack(0))
 fig,axes = plt.subplots(1,2,figsize=(5.48,1.87),sharey=True)
-for ax,arm,title,col in zip(axes,["can","raw"],["Aligned frame","Deposited frame"],[teal,rust]):
+for ax,arm,title,col in zip(axes,["can","raw"],["Aligned frame","Deposited frame"],[accent,ink]):
     for mode,style,c in [("direction","o-",col),("random","s--",grey)]:
         v=s[s.arm==arm+"_"+mode].groupby("dose").hit.mean()*100
         ax.plot(v.index,v,style,c=c,lw=1.8,ms=4,markeredgecolor="white",mew=.55,
                 label="Fitted" if mode=="direction" else "Random")
     ax.set(xticks=[0,1,2,3,4,6,8],yticks=[0,25,50,75,100],ylim=(-4,104),xlabel="Edit strength  $k$")
     ax.set_title(title,fontsize=10,weight="bold")
-    ax.grid(axis="y",color="#e1e6ea",lw=.65)
+    ax.grid(axis="y",color="#E6E5E2",lw=.65)
 axes[0].set_ylabel("Target reached (%)")
 axes[0].legend(frameon=False,loc="upper left",fontsize=8)
 axes[1].legend(frameon=False,loc="upper left",fontsize=8)
@@ -72,7 +72,7 @@ for k in ["AE1_full_split","FRESH_final_ema","FRESH_final_raw"]:
 d=pd.read_parquet(data("a2_designability.parquet"))
 groups=["real_crops","ae2_small_200k","big34_50k"]
 fig,ax=plt.subplots(figsize=(5.35,1.55))
-for i,(a,f,c) in enumerate(zip(groups,["real_crops_30","ae2_samples_200k","ae2_samples_big34_50k"],[teal,ink,rust])):
+for i,(a,f,c) in enumerate(zip(groups,["real_crops_30","ae2_samples_200k","ae2_samples_big34_50k"],[ink,accent,accent])):
     t=d[d.arm==a]
     z=np.load(data(f+".npz"))
     ca=z[z.files[0]][:,:,1,:]
@@ -94,20 +94,20 @@ ax.plot([np.median(ld)]*2,[2.65,3.35],color=ink,lw=2.2)
 ax.axvline(2,ls="--",color=grey,lw=1)
 ax.set(yticks=[3,2,1,0],yticklabels=["LD1","AFDB crops","14.4M · 190k","34M · 50k"],
        xlim=(0,30.5),ylim=(-.53,3.5),xlabel="Self-consistency RMSD (Å)")
-ax.grid(axis="x",color="#e1e6ea",lw=.65)
+ax.grid(axis="x",color="#E6E5E2",lw=.65)
 save(fig,"refolding")
 # Paired comparisons, with the residue names ordered by gain.
 v=p.groupby("aa3")[["raw","can"]].mean()*100
 v=v.loc[(v["can"]-v["raw"]).sort_values(ascending=False).index]
 fig,ax=plt.subplots(figsize=(5.5,2.12))
 x=np.arange(len(v))
-ax.vlines(x,v.raw,v["can"],lw=1.6,color="#b5c2c9")
-ax.scatter(x,v.raw,c=rust,s=22,label="Deposited",zorder=3)
-ax.scatter(x,v["can"],c=teal,s=23,marker="s",label="Aligned",zorder=3)
+ax.vlines(x,v.raw,v["can"],lw=1.6,color="#C3C0BB")
+ax.scatter(x,v.raw,c=ink,s=22,label="Deposited",zorder=3)
+ax.scatter(x,v["can"],c=accent,s=23,marker="s",label="Aligned",zorder=3)
 ax.set(xticks=x,xticklabels=[s.title() for s in v.index],ylim=(0,103),
        yticks=[0,25,50,75,100],ylabel="Correct rotamer (%)",xlim=(-.6,16.6))
 ax.tick_params(axis="x",labelsize=8)
-ax.grid(axis="y",color="#e1e6ea",lw=.65)
+ax.grid(axis="y",color="#E6E5E2",lw=.65)
 ax.legend(ncol=2,frameon=False,loc="lower center",bbox_to_anchor=(.5,.98))
 save(fig,"probe")
 # Restrict the sequence control to the 13 complete groups, matching by parent.
@@ -124,7 +124,7 @@ def motif(x,theta):
     r=np.array([[np.cos(t),-np.sin(t)],[np.sin(t),np.cos(t)]])
     q=np.array([[-.35,.90],[0.,0.],[1.,0.]])@r.T + [x,0]
     ax.plot(*q.T,color=grey,lw=2,zorder=1)
-    ax.scatter(*q.T,c=[ink,teal,rust],s=[220,270,220],zorder=2)
+    ax.scatter(*q.T,c=[ink,accent,grey],s=[220,270,220],zorder=2)
     for name,(u,v) in zip(["N",r"C$_\alpha$","C"],q):
         ax.text(u,v,name,color="white",ha="center",va="center",fontsize=8,weight="bold")
 for x,theta in [(0,54),(2.7,-65),(6.1,0)]:motif(x,theta)
