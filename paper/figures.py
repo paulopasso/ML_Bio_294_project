@@ -71,7 +71,7 @@ for k in ["AE1_full_split","FRESH_final_ema","FRESH_final_raw"]:
     print(k,d["rmsd_A"],d["params"],z.shape)
 d=pd.read_parquet(data("a2_designability.parquet"))
 groups=["real_crops","ae2_small_200k","big34_50k"]
-fig,ax=plt.subplots(figsize=(5.35,1.58))
+fig,ax=plt.subplots(figsize=(5.35,1.55))
 for i,(a,f,c) in enumerate(zip(groups,["real_crops_30","ae2_samples_200k","ae2_samples_big34_50k"],[teal,ink,rust])):
     t=d[d.arm==a]
     z=np.load(data(f+".npz"))
@@ -86,9 +86,14 @@ for i,(a,f,c) in enumerate(zip(groups,["real_crops_30","ae2_samples_200k","ae2_s
     ax.scatter(v,y+np.random.default_rng(4).uniform(-.19,.19,30),s=14,alpha=.68,
                color=c,edgecolors="white",lw=.4)
     ax.plot([np.median(v)]*2,[y-.31,y+.31],color=c,lw=2.2)
+ld=d.loc[d.arm=="B0_default","scRMSD"].to_numpy()
+assert len(ld)==100 and sum(ld<2)==90
+ax.scatter(ld,3+np.random.default_rng(42).uniform(-.23,.23,100),s=8,
+           alpha=.53,color=grey,edgecolors="white",lw=.25)
+ax.plot([np.median(ld)]*2,[2.65,3.35],color=ink,lw=2.2)
 ax.axvline(2,ls="--",color=grey,lw=1)
-ax.set(yticks=[2,1,0],yticklabels=["AFDB crops","14.4M · 200k","34M · 50k"],
-       xlim=(0,30.5),ylim=(-.53,2.5),xlabel="Self-consistency RMSD (Å)")
+ax.set(yticks=[3,2,1,0],yticklabels=["LD1","AFDB crops","14.4M · 190k","34M · 50k"],
+       xlim=(0,30.5),ylim=(-.53,3.5),xlabel="Self-consistency RMSD (Å)")
 ax.grid(axis="x",color="#e1e6ea",lw=.65)
 save(fig,"refolding")
 # Paired comparisons, with the residue names ordered by gain.
