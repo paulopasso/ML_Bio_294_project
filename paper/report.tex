@@ -1,0 +1,300 @@
+\documentclass{article}
+\usepackage[preprint,nonatbib]{neurips_2019}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,graphicx,booktabs,microtype,xcolor}
+\definecolor{link}{HTML}{006863}
+\usepackage[colorlinks,linkcolor=link,citecolor=link,urlcolor=link]{hyperref}
+\hypersetup{pdftitle={Local Frames for Rotamer Control in La-Proteina},pdfauthor={Anonymous}}
+\makeatletter
+\renewcommand{\@noticestring}{Course project draft. Formatted with the NeurIPS 2019 style.}
+\makeatother
+\newcommand{\ca}{C$_\alpha$}
+\newcommand{\chiang}{$\chi_1$}
+\newcommand{\ang}{\,\text{\AA}}
+\newcommand{\degm}{^{\circ}}
+\newcommand{\fig}[1]{Figure~\ref{#1}}
+\newcommand{\tab}[1]{Table~\ref{#1}}
+\newcommand{\nextpage}{\clearpage}
+\raggedbottom
+\title{Local Frames for Rotamer Control in La-Proteina\\[3pt]
+\large From latent edits to compact autoencoders and flow matching}
+\author{Anonymous}
+\begin{document}
+\maketitle
+\begin{abstract}
+La-Proteina represents each amino acid by an explicit alpha-carbon position and an eight-dimensional code. Can a single direction in that code select a side-chain conformation across proteins? On 509 transitions in 80 held-out AlphaFold models, a fitted edit in the deposited frame reached the requested first side-chain rotamer at nearly the same rate as a random edit of equal length (14.1\% versus 14.3\%). After aligning the protein to the edited residue, the rates were 92.7\% and 7.7\%. Requiring preserved identity and no detected clash reduced success to 61.5\%. We then trained a local-frame autoencoder with 9.3\% of the original parameters. Its reconstruction error was $0.131\ang$ versus $0.076\ang$ for the original. Neither compact flow checkpoint produced a sample below $2\ang$ self-consistency error in 30 trials each. Local coordinates make a known structure easier to edit, while generation still has to produce the backbone that defines those coordinates.
+\end{abstract}
+
+\section{Introduction}
+Take a leucine side chain and rotate the entire protein on the screen. The side chain still points in the same direction relative to its backbone. If we learned how to turn it into another conformation, we would like the same edit to work in the rotated protein. A representation can reconstruct both views accurately while assigning them very different codes. That distinction matters whenever we want to reuse an edit across proteins.
+
+La-Proteina \cite{geffner} offers a way to ask this question experimentally. Its partial autoencoder leaves the alpha-carbon (\ca{}) trace visible and compresses residue identity and the remaining atomic detail into continuous codes. In Figure~8, Geffner et al.\ show that a t-SNE projection groups codes by amino-acid type and that perturbing one code mainly affects its own residue. These observations establish where an edit acts. They leave open how to choose its direction.
+
+We study the angle of rotation about the first bond from the backbone into the side chain. This torsion, \chiang{}, varies within a residue type and remains unchanged under rigid rotation. A classifier can exploit correlations between amino-acid type and torsion. A more demanding test asks whether a direction learned from other proteins can move a particular residue into a specified state while retaining its identity.
+
+Our working hypothesis is that arbitrary orientation makes this edit harder to learn. Two side chains can occupy the same state relative to their backbones while pointing in opposite directions in space. A learner that sees only the code must somehow reconcile those views. We ask what happens when we supply that alignment explicitly.
+
+This hypothesis also suggests a test of model size. If the decoder can obtain orientation directly from the backbone, a small network may be able to spend more of its capacity on local geometry. We find a large improvement in rotamer control and a qualified result for reconstruction. The smaller autoencoder remains accurate on the scale of a bond length, but the compact generators fail to produce sequences consistent with their own backbones.
+
+\nextpage
+\paragraph{Related work and scope.}
+Flow matching learns a velocity field that transports noise to data \cite{lipman}. Protein models differ in what they transport. FrameFlow represents backbone residues by positions and orientations \cite{yim}. La-Proteina instead generates positions and latent codes jointly, then decodes the rest of the atoms \cite{geffner}. Its ablations show the value of keeping the \ca{} trace explicit. We keep this choice fixed and ask how much the coordinate system of the remaining information matters.
+
+We compare two views of a frozen encoder, then train a compact model that builds its own local frames. Finally, we remove the supplied trace. This tests whether a model that can reconstruct a protein can also generate a compatible sequence and backbone.
+
+\section{Methods}
+\subsection{Measuring orientation dependence in a frozen encoder}
+We use the released unconditional AE1 checkpoint \cite{code}. Write $X$ for the observed atoms and sequence, $x_i$ for the position of residue $i$'s \ca{}, and $z_i(X)\in\mathbb R^8$ for its posterior mean. Using the mean eliminates variation from posterior sampling. The decoder receives all the $x_i$ and $z_i$. It copies the \ca{} positions, so accurate reconstruction alone cannot tell us whether the codes change under rotation.
+
+For each of eight proteins we applied four random proper rotations $Q$. We measured the displacement of the codes relative to their original scale,
+\begin{equation}
+ D(Q;X)=\frac{\sum_i\|z_i(QX)-z_i(X)\|_2}{\sum_i\|z_i(X)\|_2}.
+ \label{eq:drift}
+\end{equation}
+A translation tests sensitivity to the origin. Permuting code rows within the same chain gives a reference for replacing a residue's code with another code of similar scale. We average over transformations and proteins.
+
+\subsection{Reading the same residue in two frames}
+We used predicted structures from the AlphaFold Protein Structure Database (AFDB) \cite{afdb}. We kept chains of length 40--320 and sampled up to 15 eligible residues per protein, requiring a defined \chiang{}, backbone N, \ca{} and C atoms, and residue confidence (pLDDT) of at least 70. The resulting panel contains 5,625 residues from 375 proteins. The labels describe the predicted coordinates.
+
+In the \emph{deposited frame} we encode the input once. In the \emph{aligned frame} we put the origin at $x_i$, point the first axis toward backbone C, and take the component of the N direction perpendicular to that axis as the second axis. The normalized axes and their cross product form the rows of $R_i$. For column coordinates, we replace each atom $u$ in the entire chain by
+\begin{equation}
+                    u^{(i)}=R_i(u-x_i).
+                    \label{eq:frame}
+\end{equation}
+This is a rigid transformation. Reorienting the whole input by $Q$ changes the frame to $R_iQ^\top$, which cancels $Q$ in Eq.~\ref{eq:frame}. The aligned input is therefore the same for every global pose, up to numerical precision. We re-encode the chain separately for each selected site and retain its code. Figure~\ref{fig:frame} shows the distinction.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.72\linewidth]{frame.pdf}
+\caption{Two views of one backbone plane (left) give the same aligned view (right). We use the three labeled atoms to orient the whole chain. The side chain plays no role in choosing the axes.}
+\label{fig:frame}
+\end{figure}
+
+\nextpage
+\subsection{From a readout to a targeted intervention}
+We divide \chiang{} into three rotamer states centered at $-60\degm$, $+60\degm$ and $180\degm$, with boundaries at $-120\degm$, $0\degm$ and $120\degm$. This coarse label describes only the first torsion. We fit class-balanced logistic regression to predict the state and ridge regression (penalty 1) to predict the sine and cosine of the angle. We recover the angle with $\operatorname{atan2}$ and report absolute circular error. Five-fold cross-validation groups rows by protein. Each fold uses the training means and standard deviations to scale the features. We also predict the most common training state for each known amino-acid type, a baseline that needs no coordinates.
+
+For each amino-acid type, we consider transitions from $-60\degm$ to either other state and the reverse transitions. We require at least 40 fitting examples in each state. For source $s$ and target $t$, let $\mu_s,\mu_t$ be their mean codes within that type. We fit 36 directions per frame and edit one code,
+\begin{equation}
+ d_{st}=\frac{\mu_t-\mu_s}{\|\mu_t-\mu_s\|_2},\qquad
+ \sigma_s=\operatorname{SD}_{j\in s}(d_{st}^{\top}z_j),\qquad
+ z_i'=z_i+k\sigma_s d_{st}.
+ \label{eq:edit}
+\end{equation}
+We use $k\in\{0,1,2,3,4,6,8\}$. Standardizing by the source spread makes the step interpretable within a transition. Equal $k$ can give different absolute lengths across frames. Our primary control replaces $d_{st}$ with a normalized Gaussian vector and keeps the same step length within each frame. This tests whether the fitted direction adds anything beyond the size of the perturbation.
+
+\paragraph{Paired evaluation.}
+We excluded every fitting protein and sampled up to six eligible sites per evaluation protein. The same 480 sites in 80 proteins yielded 509 site--transition pairs because some sites had two targets. For each pair we decoded the complete chain in the chosen frame with only row $i$ changed. All other codes and the \ca{} trace stayed fixed. The aligned arm requires a separate encoder pass per site. In the deposited frame one pass suffices for every site in a protein.
+
+We score three nested outcomes. First, the decoded angle must enter the requested bin, using the original residue's atom definition. Second, the decoded residue type must also match the input. Third, no edited side-chain heavy atom may lie within $2.5\ang$ of a heavy atom outside residues $i-1,i,i+1$. The last test detects severe overlaps and does not certify energetic stability. We report pooled fractions and resample whole proteins for 95\% percentile intervals (4,000 draws). For paired effects we first take the difference in success rates within each protein, then average equally across proteins.
+
+\subsection{A local frame available at decoding time}
+The aligned probe uses N and C, two atoms that the decoder must predict. Giving it those atoms would leak the answer. We therefore construct a different frame for our compact autoencoder (AE2). For an interior residue the first axis follows $x_{i+1}-x_{i-1}$. The second follows the component of $x_{i+1}+x_{i-1}-2x_i$ perpendicular to the first. The cross product completes the frame. At an end we use the first or last three positions. Degenerate sites borrow the nearest valid frame.
+
+The encoder reads local atom offsets, atom masks, residue type and torsion features. The decoder sees each code and the offsets of up to four neighbors on either side expressed in that site's frame. It predicts residue logits and local offsets, which we rotate back and add to $x_i$. Thus every site can use its own frame in a single pass. This differs from the repeated, whole-chain rotations used to probe AE1.
+
+The distinction also changes what can go wrong. If two neighboring trace segments are nearly collinear, their plane is poorly determined. A small coordinate error can then turn the second axis substantially. The reconstruction test supplies an observed trace, whereas the generation test must tolerate the geometry of a sampled trace.
+
+
+\nextpage
+\subsection{Training and evaluating the compact models}
+\paragraph{Reconstruction.}
+We retained 40,493 AFDB chains of length 32--512 with mean pLDDT at least 80. Because related sequences can appear in several proteomes, we assigned entire MMseqs2 clusters \cite{mmseqs} to one split (30\% identity threshold, 50\% target coverage). This gave 36,440 training and 4,053 validation chains. We use the 2,902 validation chains at most 320 residues long for full-chain comparisons to AE1. This split controls overlap within our training campaign. We cannot exclude overlap with AE1's original training set.
+
+AE2 uses ten transformer blocks in each of the encoder and decoder, eight attention heads, token width 384 and pair width 96. We keep eight latent dimensions. The objective adds mean squared atomic distance in nm$^2$, sequence cross-entropy and $10^{-4}$ times the per-residue Gaussian KL divergence to a standard normal prior. We trained with AdamW for 400,000 steps at a peak learning rate of $2\times10^{-4}$, using batches of three crops of up to 128 residues. Evaluation uses the exponential moving average of weights and deterministic codes. We pool squared distances over observed atoms representable by the decoder before taking the square root. Keeping both models in the input frame avoids fitting away reconstruction errors.
+
+\paragraph{Generation.}
+We freeze AE2 and learn a joint flow over the trace and its deterministic codes. We center each crop and align the trace to its principal axes, fixing signs by third moments and enforcing a right-handed frame. This removes one global orientation per chain. It does not provide the local frames of an unknown backbone. We scale trace coordinates and standardize latent channels using training statistics.
+
+Let $y_1=(x_1,z_1)$ denote the scaled data and $y_0$ independent standard Gaussian noise of the same shape. For a uniform time $t$ we regress from $y_t=(1-t)y_0+ty_1$ to the velocity $y_1-y_0$ \cite{lipman}. We sum the mean squared errors of the coordinate and latent blocks, averaging over the components of each block separately. At sampling time we integrate the learned velocity by Euler steps and decode the resulting trace and codes together.
+
+The smaller flow has 12 transformer blocks of width 384 and 96 pair features. Its 14.4M parameters represent an elevenfold reduction from the 158.4M network in the released LD1 checkpoint. The two stages therefore have similar parameter reductions. We evaluate their errors separately because only the flow has to supply the trace. We also include an intermediate checkpoint from a larger run to check whether the failure is specific to the smallest network.
+
+We compare each decoded sequence's ESMFold prediction \cite{lin} with its generated trace using \ca{} RMSD after optimal rigid alignment at fixed residue indices. We call this self-consistency RMSD (scRMSD). We use three recycles and count values below $2\ang$, adapting the evaluation in \cite{geffner}. Our test uses the model's own sequence and only \ca{} atoms. The original paper's all-atom co-designability score and its best-of-several redesigned sequences answer different questions. We apply the same calculation to native sequences of held-out 128-residue AFDB fragments. This control measures what the predictor can recover when the rest of a chain is missing. It is a computational proxy for agreement, with no experimental folding or functional measurements.
+
+\section{Experiments}
+\subsection{A rigid rotation changes the code}
+The mean relative displacement in Eq.~\ref{eq:drift} was 0.858 under rotation, 0.004 under translation and 1.389 after shuffling residues. Rotation therefore changes the codes substantially even though \chiang{} is identical. The mean cosine similarity before and after rotation was 0.615. The rotated code still resembled its original value, so a useful readout might survive even in the deposited frame.
+
+A rotation changes many features of a protein at once. To ask whether that dependence matters for a specific readout, we next compare the two encodings on exactly the same residue labels.
+
+\nextpage
+\subsection{Alignment makes the first torsion easier to read}
+The deposited code gave 47.7\% rotamer accuracy. The aligned code gave 73.9\%, a gain of 26.3 percentage points with the same eight inputs and the same classifier (\tab{tab:probe}). The lowest aligned accuracy across the five protein folds was 71.6\%, above the highest deposited accuracy of 48.5\%. The angular regression also improved, so the gain does not depend on where the three bin boundaries fall.
+
+\begin{table}[h]
+\centering
+\caption{Readout on 5,625 residues. Accuracy is pooled across held-out folds. The constant-angle reference minimizes absolute circular error on the full panel and is an optimistic descriptive baseline. The type-only rule uses the training folds.}
+\label{tab:probe}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Input & Code dimensions & State accuracy & Mean angle error\\
+\midrule
+Overall majority or best constant angle & 0 & 55.9\% & $54.5\degm$\\
+Known amino-acid type & 0 & 63.5\% & ---\\
+Deposited code & 8 & 47.7\% & $58.8\degm$\\
+Aligned code & 8 & 73.9\% & $37.2\degm$\\
+Both codes & 16 & 80.4\% & $32.9\degm$\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{How far does identity alone go?}
+Knowing that a residue is leucine already narrows the likely angles. An identity-only rule reached 63.5\%, nearly eight points above the overall majority. The aligned probe exceeded this stronger baseline by 10.4 points. The deposited classifier fell below both. Its training loss gives rare classes more weight, while accuracy counts every observation equally. Low accuracy under that choice cannot establish that the unaligned code lacks torsion information.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.98\linewidth]{probe.pdf}
+\caption{Accuracy by amino-acid type, ordered by the change after alignment. Each pair shows predictions from the same two pooled classifiers on the same examples. Threonine and valine are the two exceptions to the overall improvement.}
+\label{fig:types}
+\end{figure}
+
+\paragraph{What the average conceals.}
+Alignment improved predictions for 15 of 17 types (\fig{fig:types}). Leucine rose from 50.7\% to 95.9\%, while valine fell from 80.8\% to 54.0\%. Combining both codes improved pooled accuracy a further 6.5 points. This comparison doubles the feature count and requires two views, so it cannot isolate why the views complement one another. It does show that the aligned view alone leaves some useful signal unused.
+
+A linear boundary can separate groups without pointing in a direction the decoder will interpret as an edit. We therefore tested transitions within the same amino-acid type, using a different set of proteins.
+
+\nextpage
+\subsection{Alignment separates fitted edits from random perturbations}
+In the deposited frame, fitted directions showed no clear advantage over random directions at any tested strength. In the aligned frame they separated sharply between $k=2$ and $k=6$ (\fig{fig:edit}). We report $k=6$ because it gave the highest aligned target rate on this grid. Its interval describes performance at that setting and does not adjust for choosing the peak.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.98\linewidth]{steering.pdf}
+\caption{Changing one code in AE1. Both panels use the same 509 transitions. The horizontal axis is measured in source-class standard deviations along each fitted direction. Within each panel the random edit has exactly the same length as the fitted edit for each case.}
+\label{fig:edit}
+\end{figure}
+
+At $k=6$, the aligned edit reached 472 targets versus 39 with random edits. The deposited edit reached 72 versus 73. Giving each protein equal weight, the fitted direction improved on random by 84.7 percentage points in the aligned frame (95\% interval 81.4 to 88.0) and by $-0.2$ points in the deposited frame ($-3.8$ to $3.5$). This within-frame contrast is important. A direct comparison of the two fitted edits alone could reflect differences in step length.
+
+\begin{table}[h]
+\centering
+\caption{Success at $k=6$. Each column adds a requirement to the previous column. All percentages use the full 509 cases as denominator, including those where the predicted identity changed.}
+\label{tab:edit}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrr@{}}
+\toprule
+Frame & Direction & Target & + Same identity & + No clash\\
+\midrule
+Deposited & Random & 14.3\% & 7.3\% & 5.3\%\\
+Deposited & Fitted & 14.1\% & 9.4\% & 6.3\%\\
+Aligned & Random & 7.7\% & 4.3\% & 3.5\%\\
+Aligned & Fitted & 92.7\% & 91.4\% & 61.5\%\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Where successful edits fail.}
+Of the 472 aligned hits, 465 preserved identity. Of those, 152 failed the clash check, leaving 313 successes (\tab{tab:edit}). The corresponding pooled rate was 61.5\% (95\% interval 57.5--65.4\%). Only six of 509 unedited reconstructions had a clash. Most overlaps thus appeared after moving the side chain. Fixing the \ca{} trace did not freeze the entire backbone either. The edited site's N, C and O atoms moved by $0.124\ang$ on average relative to the unedited decode.
+
+Increasing $k$ to 8 reduced strict success to 53.8\%. A longer step can keep a side chain in the requested bin while changing its identity or moving atoms into a neighbor. We did not relax or refold these edits. The experiment establishes control over a decoded torsion under a specific geometric screen.
+
+
+\nextpage
+\subsection{How much accuracy survives a smaller autoencoder?}
+A pilot compared local and global coordinates in a roughly 6.4M-parameter architecture. At 10,000 steps the logged validation RMSDs were $0.216\ang$ and $0.324\ang$. The validation routine selected moving-average weights for the local model and raw weights for the global model. Comparing raw weights on both sides narrows the gap to $0.314\ang$ versus $0.324\ang$. Only one of three planned seeds reached this comparison. The pilot therefore gives weak evidence about the effect of the frame on training efficiency.
+
+The full experiment asks what accuracy the compact model actually achieved. On the same 523,551 residues, AE2 was 10.8 times smaller by parameter count and incurred 1.74 times its pooled error (\tab{tab:ae}). The largest absolute increase was in side-chain atoms beyond C$_\beta$. The first torsion was still reconstructed to within $3.26\degm$ on average. This is much more accurate than the linear readout, as the decoder has access to all codes and the trace.
+
+\begin{table}[h]
+\centering
+\caption{Full-chain reconstruction on 2,902 validation proteins. Counts include encoder and decoder. The last two columns separate side-chain atoms beyond C$_\beta$ from the first torsion error.}
+\label{tab:ae}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+& Parameters & All atoms & Backbone & Beyond C$_\beta$ & \chiang{} MAE\\
+\midrule
+AE1 & 256.18M & $0.0755\ang$ & $0.0586\ang$ & $0.0974\ang$ & $2.12\degm$\\
+AE2 & 23.82M & $0.1314\ang$ & $0.1070\ang$ & $0.1692\ang$ & $3.26\degm$\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+AE2 missed the prespecified parity criteria of $0.0753\ang$ and $2.110\degm$, set on an earlier reference panel. It also missed the remeasured AE1 values. The parameter reduction describes a complete autoencoder trained from scratch. Its architecture, training corpus and budget differ from AE1's, so the comparison cannot attribute the reduction to canonicalization alone.
+
+\subsection{The compact flows fail the refolding test}
+We evaluated a 14.4M-parameter flow after 200,000 updates and a 34M flow at 50,000 updates. Median scRMSD was $16.90\ang$ and $15.99\ang$, respectively, compared with $3.45\ang$ for held-out fragments (\fig{fig:fold}). No generated sequence passed the $2\ang$ threshold in either set, compared with 12 of 30 controls. Both generated sets use sampling seed 0. The larger model's log extends to 250,000 steps. The available refolding scores cover only its early checkpoint, so the two samples cannot establish a scaling trend.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.96\linewidth]{refolding.pdf}
+\caption{Refolding 128-residue sequences. Each dot is one of 30 samples per row. Solid ticks mark medians and the dashed line marks $2\ang$. The reference fragments use their original sequences.}
+\label{fig:fold}
+\end{figure}
+
+\nextpage
+\subsection{A diagnostic difference in the generated traces}
+We compared the same samples before refolding to locate errors already present in the generated backbone. The smaller flow produced chains with nearly the reference radius of gyration, a measure of overall size. Yet adjacent \ca{} distances fluctuated about ten times as much within a chain (\tab{tab:geometry}). Roughly a third of the generated links lay outside $3.6$--$4.0\ang$. This descriptive window contains 99.9\% of the reference links.
+
+\begin{table}[h]
+\centering
+\caption{Geometry before refolding. We average the radius of gyration $R_g$ and within-chain spacing standard deviation across chains. The last column pools 3,810 neighboring pairs per group.}
+\label{tab:geometry}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Trace source & $R_g$ & Mean spacing & Spacing SD & Outside window\\
+\midrule
+AFDB fragments & $17.57\ang$ & $3.842\ang$ & $0.030\ang$ & 0.13\%\\
+14.4M, 200k & $17.04\ang$ & $3.720\ang$ & $0.316\ang$ & 32.55\%\\
+34M, 50k & $16.16\ang$ & $3.729\ang$ & $0.354\ang$ & 32.18\%\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Could the decoded sequence alone explain the poor scores? In an exploratory control, we used ProteinMPNN \cite{mpnn} to propose alternative sequences for the smaller flow's backbones. The run ended early. For the 13 backbones with four completed alternatives each, the median scRMSD was $16.94\ang$ for the original sequence and $14.28\ang$ for the best of four. None passed. Even this favorable comparison leaves a large discrepancy, though it cannot rule out other sequences.
+
+The decoder copies the sampled \ca{} positions. A separate fixed-seed check at an intermediate checkpoint found a spacing spread of $0.626\ang$ with 100 Euler steps and $0.632\ang$ with 1,000. Finer integration did little in that check. The geometry discrepancy is present upstream of decoding, but the data do not establish how much of the refolding error it explains.
+
+\section{Discussion}
+\paragraph{Why alignment helps an edit.}
+A difference of class means assumes that examples of the same transition point in a consistent direction. If that direction rotates with the input, averaging across unrelated poses can cancel it. Expressing each example in the same backbone frame removes this source of variation. The matched random controls support this interpretation. They do not imply that a more flexible readout or an orientation-dependent edit would fail on the deposited code.
+
+\paragraph{Why the gain can stop at reconstruction.}
+AE2 receives the trace that defines every local axis. It can place atoms by predicting short offsets from known points. A flow has to generate those points together with compatible codes. Removing three rigid rotational degrees of freedom from a crop still leaves all its internal distances to be learned. A coordinate error small relative to the chain's radius can be large relative to the natural spread of adjacent distances. The blockwise velocity loss averages errors across positions and has no explicit penalty for that spread. This explains how a reasonable chain size can coexist with poor local geometry. It remains possible that tertiary packing or sequence compatibility contributes more to refolding failure.
+
+\paragraph{What would distinguish these explanations?}
+The cleanest next comparison would hold the training set, optimizer, parameter budget and weight selection fixed across frames and repeat the missing seeds. For generation, a paired evaluation of the same samples before and after correcting adjacent distances would test how much that defect alone matters. Evaluating the final larger checkpoint would distinguish early training from a persistent limitation. Neither model size nor the choice of frame has yet been isolated as the cause.
+
+The strongest result concerns an observed protein. Its local frame lets a simple edit select a side-chain state across held-out structures. The compact autoencoder retains much of the reconstruction accuracy at a measurable cost. Generating the structure that supplies those frames remains unresolved.
+
+\nextpage
+\begin{thebibliography}{9}
+\bibitem{geffner}
+Tomas Geffner, Kieran Didi, Zhonglin Cao, Danny Reidenbach, Zuobai Zhang, Christian Dallago, Emine Kucukbenli, Karsten Kreis, and Arash Vahdat.
+\href{https://arxiv.org/abs/2507.09466}{La-Proteina: Atomistic protein generation via partially latent flow matching}.
+\emph{International Conference on Learning Representations}, 2026. See Figure~8, Appendix D and Table~9.
+
+\bibitem{lipman}
+Yaron Lipman, Ricky T. Q. Chen, Heli Ben-Hamu, Maximilian Nickel, and Matt Le.
+\href{https://arxiv.org/abs/2210.02747}{Flow matching for generative modeling}.
+\emph{International Conference on Learning Representations}, 2023.
+
+\bibitem{yim}
+Jason Yim et al.
+\href{https://arxiv.org/abs/2310.05297}{Fast protein backbone generation with SE(3) flow matching}.
+\emph{arXiv:2310.05297}, 2023.
+
+\bibitem{code}
+NVIDIA BioNeMo.
+\href{https://github.com/NVIDIA-BioNeMo/la-proteina}{La-Proteina implementation and model releases}.
+GitHub repository. Unconditional checkpoint \texttt{AE1\_ucond\_512.ckpt}.
+
+\bibitem{afdb}
+Mihaly Varadi et al.
+\href{https://doi.org/10.1093/nar/gkad1011}{AlphaFold Protein Structure Database in 2024: Providing structure coverage for over 214 million protein sequences}.
+\emph{Nucleic Acids Research}, 52(D1):D368--D375, 2024.
+
+\bibitem{mmseqs}
+Martin Steinegger and Johannes S\"oding.
+\href{https://doi.org/10.1038/nbt.3988}{MMseqs2 enables sensitive protein sequence searching for the analysis of massive data sets}.
+\emph{Nature Biotechnology}, 35:1026--1028, 2017.
+
+\bibitem{lin}
+Zeming Lin et al.
+\href{https://doi.org/10.1126/science.ade2574}{Evolutionary-scale prediction of atomic-level protein structure with a language model}.
+\emph{Science}, 379(6637):1123--1130, 2023.
+\bibitem{mpnn}
+Justas Dauparas et al.
+\href{https://doi.org/10.1126/science.add2187}{Robust deep learning-based protein sequence design using ProteinMPNN}.
+\emph{Science}, 378(6615):49--56, 2022.
+\end{thebibliography}
+\end{document}
