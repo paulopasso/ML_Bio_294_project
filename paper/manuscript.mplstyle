@@ -1,0 +1,6 @@
+# Match the NeurIPS template's Times text and the manuscript's T1 encoding.
+text.usetex: True
+font.family: serif
+font.serif: Times
+text.latex.preamble: \usepackage[T1]{fontenc}
+font.size: 9

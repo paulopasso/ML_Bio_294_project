@@ -19,7 +19,8 @@ def save(fig, name):
                 metadata={"CreationDate": None, "ModDate": None})
     plt.close(fig)
 accent, grey, ink = "#9B3929", "#706D69", "#201F1D"
-mpl.rcParams.update({"font.size":9,"pdf.fonttype":42,"axes.spines.top":False,
+plt.style.use(out / "manuscript.mplstyle")
+mpl.rcParams.update({"axes.spines.top":False,
     "axes.spines.right":False,"axes.edgecolor":"#B8B6B2","axes.labelcolor":ink,
     "text.color":ink,"xtick.color":ink,"ytick.color":ink,"xtick.major.size":0,
     "ytick.major.size":0,"axes.axisbelow":True,"axes.titlelocation":"left"})
@@ -57,9 +58,9 @@ for ax,arm,title,col in zip(axes,["can","raw"],["Aligned frame","Deposited frame
         ax.plot(v.index,v,style,c=c,lw=1.8,ms=4,markeredgecolor="white",mew=.55,
                 label="Fitted" if mode=="direction" else "Random")
     ax.set(xticks=[0,1,2,3,4,6,8],yticks=[0,25,50,75,100],ylim=(-4,104),xlabel="Edit strength  $k$")
-    ax.set_title(title,fontsize=10,weight="bold")
+    ax.set_title(rf"\textbf{{{title}}}",fontsize=10)
     ax.grid(axis="y",color="#E6E5E2",lw=.65)
-axes[0].set_ylabel("Target reached (%)")
+axes[0].set_ylabel(r"Target reached (\%)")
 axes[0].legend(frameon=False,loc="upper left",fontsize=8)
 axes[1].legend(frameon=False,loc="upper left",fontsize=8)
 fig.subplots_adjust(wspace=.13)
@@ -83,39 +84,36 @@ for a,f in zip(groups,["real_crops_30","ae2_samples_200k","ae2_samples_big34_50k
     assert len(v)==30
     print("quartiles",np.quantile(v,[0,.25,.5,.75,1]),sum(v<2))
 # Summarize the dense cluster below 2 Å without overprinting individual points.
-# Use the manuscript's T1 Times fonts for the labels, ticks and summary columns.
-with mpl.rc_context({"text.usetex": True, "font.family": "serif",
-                     "font.serif": ["Times"], "text.latex.preamble": r"\usepackage[T1]{fontenc}"}):
-    fig,ax=plt.subplots(figsize=(5.48,1.87))
-    fig.subplots_adjust(left=.195,right=.715,top=.84,bottom=.26)
-    rows=["B0_default",*groups]
-    for i,arm in enumerate(rows):
-        x=d.loc[d.arm==arm,"scRMSD"].to_numpy()
-        assert np.isfinite(x).all()
-        if arm=="B0_default":
-            assert len(x)==100 and sum(x<2)==90
-        lo,q1,med,q3,hi=np.quantile(x,[0,.25,.5,.75,1])
-        y=3-i
-        shade,mark=("#E6C68D","#90601E") if i<2 else ("#E9AC99",accent)
-        ax.hlines(y,lo,hi,color="#AAA39A",lw=1.05,zorder=2)
-        ax.vlines([lo,hi],y-.10,y+.10,color="#AAA39A",lw=.95,zorder=2)
-        ax.hlines(y,q1,q3,color=shade,lw=6.7,zorder=3)
-        ax.vlines(med,y-.23,y+.23,color=mark,lw=1.35,zorder=4)
-        for xpos,value in [(1.15,f"{med:.2f}"),(1.43,f"{sum(x<2)}/{len(x)}")]:
-            ax.text(xpos,y,value,transform=ax.get_yaxis_transform(),
-                    ha="center",va="center",fontsize=8.8,color="#494440")
-    for xpos,label in [(1.15,"Median (Å)"),(1.43,"< 2 Å")]:
-        ax.text(xpos,3.86,rf"\textbf{{{label}}}",transform=ax.get_yaxis_transform(),
-                ha="center",va="center",fontsize=8.6,color="#514943")
-    ax.axvline(2,color="#8A7C6F",lw=.9,ls=(0,(3,2)),zorder=1)
-    ax.set(yticks=[3,2,1,0],yticklabels=["LD1","AFDB crops","14.4M · 190k","34M · 50k"],
-           xticks=range(0,31,5),xlim=(-.45,30.5),ylim=(-.48,3.48),
-           xlabel="Self-consistency RMSD (Å)")
-    ax.spines["left"].set_visible(False)
-    ax.tick_params(axis="y",pad=5)
-    ax.tick_params(axis="both",colors="#494440")
-    ax.grid(axis="x",color="#EDEAE6",lw=.6)
-    save(fig,"refolding")
+fig,ax=plt.subplots(figsize=(5.48,1.87))
+fig.subplots_adjust(left=.195,right=.715,top=.84,bottom=.26)
+rows=["B0_default",*groups]
+for i,arm in enumerate(rows):
+    x=d.loc[d.arm==arm,"scRMSD"].to_numpy()
+    assert np.isfinite(x).all()
+    if arm=="B0_default":
+        assert len(x)==100 and sum(x<2)==90
+    lo,q1,med,q3,hi=np.quantile(x,[0,.25,.5,.75,1])
+    y=3-i
+    shade,mark=("#E6C68D","#90601E") if i<2 else ("#E9AC99",accent)
+    ax.hlines(y,lo,hi,color="#AAA39A",lw=1.05,zorder=2)
+    ax.vlines([lo,hi],y-.10,y+.10,color="#AAA39A",lw=.95,zorder=2)
+    ax.hlines(y,q1,q3,color=shade,lw=6.7,zorder=3)
+    ax.vlines(med,y-.23,y+.23,color=mark,lw=1.35,zorder=4)
+    for xpos,value in [(1.15,f"{med:.2f}"),(1.43,f"{sum(x<2)}/{len(x)}")]:
+        ax.text(xpos,y,value,transform=ax.get_yaxis_transform(),
+                ha="center",va="center",fontsize=8.8,color="#494440")
+for xpos,label in [(1.15,"Median (Å)"),(1.43,"< 2 Å")]:
+    ax.text(xpos,3.86,rf"\textbf{{{label}}}",transform=ax.get_yaxis_transform(),
+            ha="center",va="center",fontsize=8.6,color="#514943")
+ax.axvline(2,color="#8A7C6F",lw=.9,ls=(0,(3,2)),zorder=1)
+ax.set(yticks=[3,2,1,0],yticklabels=["LD1","AFDB crops","14.4M · 190k","34M · 50k"],
+       xticks=range(0,31,5),xlim=(-.45,30.5),ylim=(-.48,3.48),
+       xlabel="Self-consistency RMSD (Å)")
+ax.spines["left"].set_visible(False)
+ax.tick_params(axis="y",pad=5)
+ax.tick_params(axis="both",colors="#494440")
+ax.grid(axis="x",color="#EDEAE6",lw=.6)
+save(fig,"refolding")
 # Paired comparisons, with the residue names ordered by gain.
 v=p.groupby("aa3")[["raw","can"]].mean()*100
 v=v.loc[(v["can"]-v["raw"]).sort_values(ascending=False).index]
@@ -125,7 +123,7 @@ ax.vlines(x,v.raw,v["can"],lw=1.6,color="#C3C0BB")
 ax.scatter(x,v.raw,c=ink,s=22,label="Deposited",zorder=3)
 ax.scatter(x,v["can"],c=accent,s=23,marker="s",label="Aligned",zorder=3)
 ax.set(xticks=x,xticklabels=[s.title() for s in v.index],ylim=(0,103),
-       yticks=[0,25,50,75,100],ylabel="Correct rotamer (%)",xlim=(-.6,16.6))
+       yticks=[0,25,50,75,100],ylabel=r"Correct rotamer (\%)",xlim=(-.6,16.6))
 ax.tick_params(axis="x",labelsize=8)
 ax.grid(axis="y",color="#E6E5E2",lw=.65)
 ax.legend(ncol=2,frameon=False,loc="lower center",bbox_to_anchor=(.5,.98))
@@ -146,7 +144,7 @@ def motif(x,theta):
     ax.plot(*q.T,color=grey,lw=2,zorder=1)
     ax.scatter(*q.T,c=[ink,accent,grey],s=[220,270,220],zorder=2)
     for name,(u,v) in zip(["N",r"C$_\alpha$","C"],q):
-        ax.text(u,v,name,color="white",ha="center",va="center",fontsize=8,weight="bold")
+        ax.text(u,v,rf"\textbf{{{name}}}",color="white",ha="center",va="center",fontsize=8.5)
 for x,theta in [(0,54),(2.7,-65),(6.1,0)]:motif(x,theta)
 ax.annotate("",xy=(5.15,.16),xytext=(3.98,.16),arrowprops=dict(arrowstyle="->",lw=1.6,color=ink))
 ax.text(4.57,.48,"Align",ha="center",fontsize=9)

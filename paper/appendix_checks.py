@@ -7,7 +7,7 @@ import matplotlib as mpl
 mpl.use("Agg")
 import matplotlib.pyplot as plt
 root = Path(__file__).resolve().parent
-mpl.rcParams.update({"font.family":"DejaVu Sans", "pdf.fonttype":42, "font.size":8.5})
+plt.style.use(root / "manuscript.mplstyle")
 accent, grey, ink = "#9B3929", "#706D69", "#201F1D"
 def blob(name,revision='a7dd1d7'):
     return io.BytesIO(subprocess.check_output(['git','show',f'{revision}:results/{name}'],cwd=root))
@@ -23,7 +23,7 @@ ax.vlines(x,100*v.can_random,100*v.can_direction,color='#C3C0BB',lw=1.7)
 for a,mark,col,name in [('can_random','o',grey,'Random'),('can_direction','s',accent,'Fitted')]:
     ax.scatter(x,100*v[a],s=21,marker=mark,c=col,label=name,zorder=3)
 ax.set(xticks=x,xticklabels=[f"{aa.title()}\n{k}" for aa,k in n.items()],
-       ylabel='Target reached (%)',yticks=[0,25,50,75,100],ylim=(-6,106),xlim=(-.55,15.55))
+       ylabel=r'Target reached (\%)',yticks=[0,25,50,75,100],ylim=(-6,106),xlim=(-.55,15.55))
 ax.grid(axis='y',color='#E6E5E2',lw=.6)
 ax.set_axisbelow(True)
 ax.spines[['left','right','top','bottom']].set_visible(False)
