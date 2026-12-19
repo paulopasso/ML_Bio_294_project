@@ -1,0 +1,422 @@
+{
+ "config": {
+  "seed": 0,
+  "n_shards": 4,
+  "n_rows": 11040,
+  "note": "T12 pooled; canonical frame headline"
+ },
+ "by_kind_type": [
+  {
+   "swap_kind": "asymmetric_heteroatom",
+   "native_aa": "ASN",
+   "n": 240,
+   "median": 0.980916559716559,
+   "lo": 0.8547043880405091,
+   "hi": 1.105039882361436,
+   "mean": 1.1829785203494574,
+   "cosine": 0.7619136876005622
+  },
+  {
+   "swap_kind": "asymmetric_heteroatom",
+   "native_aa": "GLN",
+   "n": 240,
+   "median": 0.7862318032557228,
+   "lo": 0.7597457411063554,
+   "hi": 0.8281475830016578,
+   "mean": 0.9808102762134927,
+   "cosine": 0.7201305365920752
+  },
+  {
+   "swap_kind": "asymmetric_heteroatom",
+   "native_aa": "HIS",
+   "n": 240,
+   "median": 0.5446728945012612,
+   "lo": 0.5297421449324541,
+   "hi": 0.5609572926442119,
+   "mean": 0.5700327300665706,
+   "cosine": 0.8902133960130125
+  },
+  {
+   "swap_kind": "asymmetric_prochiral",
+   "native_aa": "LEU",
+   "n": 240,
+   "median": 0.918101093385417,
+   "lo": 0.8650309995318725,
+   "hi": 0.9467162986610055,
+   "mean": 0.9766888740470352,
+   "cosine": 0.6557806735590428
+  },
+  {
+   "swap_kind": "asymmetric_prochiral",
+   "native_aa": "VAL",
+   "n": 240,
+   "median": 0.8766621738283423,
+   "lo": 0.8430676146590009,
+   "hi": 0.9259916618160747,
+   "mean": 1.038363874392991,
+   "cosine": 0.5579866578531043
+  },
+  {
+   "swap_kind": "noop",
+   "native_aa": "ALA",
+   "n": 240,
+   "median": 0.0,
+   "lo": 0.0,
+   "hi": 0.0,
+   "mean": 0.0,
+   "cosine": 1.0
+  },
+  {
+   "swap_kind": "noop",
+   "native_aa": "GLY",
+   "n": 240,
+   "median": 0.0,
+   "lo": 0.0,
+   "hi": 0.0,
+   "mean": 0.0,
+   "cosine": 1.0
+  },
+  {
+   "swap_kind": "symmetric",
+   "native_aa": "ARG",
+   "n": 240,
+   "median": 0.4745200774682366,
+   "lo": 0.45662221293278116,
+   "hi": 0.49707844070728124,
+   "mean": 0.4934637244620772,
+   "cosine": 0.9048659240242553
+  },
+  {
+   "swap_kind": "symmetric",
+   "native_aa": "ASP",
+   "n": 240,
+   "median": 0.940101104295574,
+   "lo": 0.855863694249816,
+   "hi": 1.0128878165587127,
+   "mean": 1.0233027593024249,
+   "cosine": 0.6949224373066081
+  },
+  {
+   "swap_kind": "symmetric",
+   "native_aa": "GLU",
+   "n": 240,
+   "median": 0.8152773518307639,
+   "lo": 0.7689678660834806,
+   "hi": 0.8595646670618841,
+   "mean": 0.8119842070330408,
+   "cosine": 0.6633761560291305
+  },
+  {
+   "swap_kind": "symmetric",
+   "native_aa": "PHE",
+   "n": 240,
+   "median": 0.7648314743625814,
+   "lo": 0.756725921956461,
+   "hi": 0.7789247210841546,
+   "mean": 0.8449079421644533,
+   "cosine": 0.7042352834148303
+  },
+  {
+   "swap_kind": "symmetric",
+   "native_aa": "TYR",
+   "n": 240,
+   "median": 0.7127107714941896,
+   "lo": 0.6962660161619186,
+   "hi": 0.7339534623767108,
+   "mean": 0.7994645703895622,
+   "cosine": 0.7683754839488858
+  }
+ ],
+ "by_kind": {
+  "asymmetric_heteroatom": {
+   "n": 720,
+   "median": 0.7189218160799729,
+   "lo": 0.684217999258659,
+   "hi": 0.7597508411307389
+  },
+  "asymmetric_prochiral": {
+   "n": 480,
+   "median": 0.8966511128202475,
+   "lo": 0.8741742003394295,
+   "hi": 0.9196585945295505
+  },
+  "noop": {
+   "n": 480,
+   "median": 0.0,
+   "lo": 0.0,
+   "hi": 0.0
+  },
+  "symmetric": {
+   "n": 1200,
+   "median": 0.7427951739530543,
+   "lo": 0.7326120535875175,
+   "hi": 0.7538192529805245
+  }
+ },
+ "swap_offtarget_CONTROL": {
+  "asymmetric_heteroatom": {
+   "n": 720,
+   "median": 2.614367318297198e-05,
+   "mean": 0.00018594903962632883,
+   "max": 0.02396423385598724
+  },
+  "asymmetric_prochiral": {
+   "n": 480,
+   "median": 5.0315107355339294e-05,
+   "mean": 0.00030492681412496586,
+   "max": 0.01932349132397775
+  },
+  "symmetric": {
+   "n": 1200,
+   "median": 0.0,
+   "mean": 0.00010989218094764388,
+   "max": 0.02429771676692345
+  }
+ },
+ "swap_global_CONTROL": {
+  "asymmetric_heteroatom": {
+   "n": 720,
+   "median": 0.6330563942925412,
+   "mean": 0.7239097333270994,
+   "max": 2.938863338253645
+  },
+  "asymmetric_prochiral": {
+   "n": 480,
+   "median": 1.058539394122732,
+   "mean": 1.105086510867847,
+   "max": 2.91409105325651
+  },
+  "noop": {
+   "n": 480,
+   "median": 0.0,
+   "mean": 0.0,
+   "max": 0.0
+  },
+  "symmetric": {
+   "n": 1200,
+   "median": 0.6967914244726461,
+   "mean": 0.7546872053016012,
+   "max": 2.349791568387539
+  }
+ },
+ "ordering_probe": {
+  "PHE": {
+   "n": 240,
+   "balanced_accuracy": 0.8797746438948337,
+   "accuracy": 0.8875,
+   "majority_balanced_accuracy": 0.5,
+   "majority_accuracy": 0.5708333333333333,
+   "n_classes": 2,
+   "shuffled": {
+    "balanced_accuracy_mean": 0.4949968109985117,
+    "accuracy_mean": 0.5349999999999999,
+    "majority_balanced_accuracy_mean": 0.5,
+    "majority_accuracy_mean": 0.5708333333333332,
+    "balanced_accuracy_sd": 0.043568285064200046,
+    "accuracy_sd": 0.03431876713662334,
+    "majority_balanced_accuracy_sd": 0.0,
+    "majority_accuracy_sd": 1.1102230246251565e-16,
+    "n_perm": 10
+   }
+  },
+  "TYR": {
+   "n": 240,
+   "balanced_accuracy": 0.7867585630743525,
+   "accuracy": 0.7875,
+   "majority_balanced_accuracy": 0.5,
+   "majority_accuracy": 0.525,
+   "n_classes": 2,
+   "shuffled": {
+    "balanced_accuracy_mean": 0.4697577276524645,
+    "accuracy_mean": 0.4766666666666667,
+    "majority_balanced_accuracy_mean": 0.5,
+    "majority_accuracy_mean": 0.5250000000000001,
+    "balanced_accuracy_sd": 0.057382963968863714,
+    "accuracy_sd": 0.05667892024377317,
+    "majority_balanced_accuracy_sd": 0.0,
+    "majority_accuracy_sd": 1.1102230246251565e-16,
+    "n_perm": 10
+   }
+  },
+  "ASP": {
+   "n": 240,
+   "balanced_accuracy": 0.7718750000000001,
+   "accuracy": 0.8041666666666667,
+   "majority_balanced_accuracy": 0.5,
+   "majority_accuracy": 0.6666666666666666,
+   "n_classes": 2,
+   "shuffled": {
+    "balanced_accuracy_mean": 0.491875,
+    "accuracy_mean": 0.64125,
+    "majority_balanced_accuracy_mean": 0.5,
+    "majority_accuracy_mean": 0.6666666666666667,
+    "balanced_accuracy_sd": 0.011709371246996994,
+    "accuracy_sd": 0.011403276819503342,
+    "majority_balanced_accuracy_sd": 0.0,
+    "majority_accuracy_sd": 1.1102230246251565e-16,
+    "n_perm": 10
+   }
+  },
+  "GLU": {
+   "n": 240,
+   "balanced_accuracy": 0.4857183560082627,
+   "accuracy": 0.525,
+   "majority_balanced_accuracy": 0.5,
+   "majority_accuracy": 0.5791666666666667,
+   "n_classes": 2,
+   "shuffled": {
+    "balanced_accuracy_mean": 0.4990597620913171,
+    "accuracy_mean": 0.545,
+    "majority_balanced_accuracy_mean": 0.5,
+    "majority_accuracy_mean": 0.5791666666666667,
+    "balanced_accuracy_sd": 0.034902004756743626,
+    "accuracy_sd": 0.0289755644178562,
+    "majority_balanced_accuracy_sd": 0.0,
+    "majority_accuracy_sd": 0.0,
+    "n_perm": 10
+   }
+  },
+  "ARG": {
+   "n": 0,
+   "error": "too few"
+  }
+ },
+ "decoder_ordering": {
+  "ASP": {
+   "n": 240,
+   "reproduces_input": 0.9583333333333334,
+   "flips_when_input_flips": 0.8666666666666667,
+   "emits_constant": 0.6916666666666667,
+   "input_balance": 0.6666666666666666
+  },
+  "GLU": {
+   "n": 240,
+   "reproduces_input": 0.9041666666666667,
+   "flips_when_input_flips": 0.9083333333333333,
+   "emits_constant": 0.5333333333333333,
+   "input_balance": 0.5791666666666667
+  },
+  "PHE": {
+   "n": 240,
+   "reproduces_input": 0.9958333333333333,
+   "flips_when_input_flips": 0.9916666666666667,
+   "emits_constant": 0.575,
+   "input_balance": 0.5708333333333333
+  },
+  "TYR": {
+   "n": 240,
+   "reproduces_input": 1.0,
+   "flips_when_input_flips": 0.9958333333333333,
+   "emits_constant": 0.525,
+   "input_balance": 0.525
+  }
+ },
+ "ordering_cost": {
+  "PHE": {
+   "n_labelled": 240,
+   "n_population": 1444,
+   "variance_along": 2.9648281787731046,
+   "total_variance": 4.861341313406388,
+   "fraction": 0.6098786297100421,
+   "isotropic_expectation": 0.125,
+   "fiber_dim": 1.9991373326397797,
+   "dims_equivalent": 1.2192311370325375
+  },
+  "TYR": {
+   "n_labelled": 240,
+   "n_population": 1279,
+   "variance_along": 3.007089753539533,
+   "total_variance": 4.43923493047161,
+   "fraction": 0.6773891899476628,
+   "isotropic_expectation": 0.125,
+   "fiber_dim": 1.9309208161616367,
+   "dims_equivalent": 1.307984887512811
+  },
+  "ASP": {
+   "n_labelled": 240,
+   "n_population": 2021,
+   "variance_along": 0.8936490945326253,
+   "total_variance": 3.178472166871637,
+   "fraction": 0.2811568098179025,
+   "isotropic_expectation": 0.125,
+   "fiber_dim": 4.625910425978989,
+   "dims_equivalent": 1.300606217871627
+  },
+  "GLU": {
+   "n_labelled": 240,
+   "n_population": 2543,
+   "variance_along": 1.388948382636171,
+   "total_variance": 3.7613176936494046,
+   "fraction": 0.3692717541464967,
+   "isotropic_expectation": 0.125,
+   "fiber_dim": 4.119152450657087,
+   "dims_equivalent": 1.5210866510509833
+  }
+ },
+ "ordering_principal_axis": {
+  "PHE": {
+   "n_labelled": 240,
+   "n_heldout": 1204,
+   "cos_with_pc1": 0.9287490615544345,
+   "pc1_share": 0.6888215118181391,
+   "fraction_heldout": 0.6168432229204687,
+   "fiber_dim": 1.9991373326397797,
+   "pr_upper_bound": 2.1075922685669313,
+   "isotropic_expectation": 0.125
+  },
+  "TYR": {
+   "n_labelled": 240,
+   "n_heldout": 1039,
+   "cos_with_pc1": 0.9792500396843834,
+   "pc1_share": 0.7022531302251749,
+   "fraction_heldout": 0.6698587810909687,
+   "fiber_dim": 1.9309208161616367,
+   "pr_upper_bound": 2.027741700844786,
+   "isotropic_expectation": 0.125
+  },
+  "ASP": {
+   "n_labelled": 240,
+   "n_heldout": 1781,
+   "cos_with_pc1": 0.8517634041135687,
+   "pc1_share": 0.31681910288436677,
+   "fraction_heldout": 0.27877411651287665,
+   "fiber_dim": 4.625910425978989,
+   "pr_upper_bound": 9.962705215524768,
+   "isotropic_expectation": 0.125
+  },
+  "GLU": {
+   "n_labelled": 240,
+   "n_heldout": 2303,
+   "cos_with_pc1": 0.944347631972286,
+   "pc1_share": 0.39646572563038973,
+   "fraction_heldout": 0.12448194816151321,
+   "fiber_dim": 4.119152450657087,
+   "pr_upper_bound": 6.361927311692267,
+   "isotropic_expectation": 0.125
+  }
+ },
+ "part_a_correction": {
+  "symmetric_types": [
+   "ARG",
+   "ASP",
+   "GLU",
+   "PHE",
+   "TYR"
+  ],
+  "periodic_chi_types": [
+   "ASP",
+   "GLU",
+   "PHE",
+   "TYR"
+  ],
+  "part_a_steered": [
+   "LEU",
+   "MET",
+   "VAL"
+  ],
+  "affected": [],
+  "n_checked": 4007,
+  "n_relabels": 0,
+  "correction_needed": false
+ }
+}

@@ -1,0 +1,60 @@
+{
+ "path": "results/payload.parquet",
+ "n_rows": 224140,
+ "columns": [
+  "resi",
+  "resseq",
+  "native_aa",
+  "decoded_aa",
+  "ablation",
+  "ablated_dim",
+  "identity_kept",
+  "bb_rmsd_NCO",
+  "cb_dev",
+  "ca_shift",
+  "dev_N",
+  "dev_C",
+  "dev_O",
+  "phi_err",
+  "psi_err",
+  "chi1_err",
+  "sasa_rel",
+  "ss_dssp",
+  "seed",
+  "pdb_id",
+  "chain",
+  "frame",
+  "condition",
+  "direction_id",
+  "step",
+  "alpha"
+ ],
+ "written_utc": "2026-12-02T19:47:27Z",
+ "git_sha": "e2425fdba33e349bc5d6a1cd3641ca4a16708087",
+ "git_dirty": true,
+ "python": "3.11.14",
+ "argv": [
+  "scripts/t11_payload.py",
+  "--ablate-chains",
+  "60"
+ ],
+ "config": {
+  "seed": 0,
+  "ckpt": "checkpoints/AE1_ucond_512.ckpt",
+  "ckpt_sha256": "898da17022cdeaaaea7caace41c8b6fe7bfcb78be4876b0113127eb9bb1527e6",
+  "cache": "cache/canon",
+  "n_residues": 35842,
+  "n_chains": 200,
+  "ablate_chains": 60,
+  "n_perm": 10,
+  "null_types": [
+   "GLY",
+   "ALA"
+  ],
+  "compare_types": [
+   "LEU",
+   "MET"
+  ],
+  "note": "T11; probes canonical frame, ablations global frame"
+ }
+}

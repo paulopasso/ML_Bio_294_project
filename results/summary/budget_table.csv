@@ -1,0 +1,7 @@
+component,dims,dims_95,basis,source
+identity,5.489407274682329,6.0,participation ratio of S_b,T9 step 1 · budget_meta.scatter_canonical.spectrum_between
+side-chain conformation,1.4804915541003139,,mean fiber dim of chi-bearing types minus the chi-less floor,T9 step 2 · budget_meta.fiber
+non-conformational payload (GLY/ALA floor),2.2501875715166406,,fiber dim of types with no chi at all,T9 step 2 · budget_meta.fiber[GLY|ALA]
+  of which backbone placement,1.1226171880339582,,backbone share 0.499 of the chi-less floor,T11 step 2 · payload_meta.backbone_share.nco
+symmetry bookkeeping (atom ordering),1.0822356983813566,,mean over 4 symmetric types of (held-out variance share along the ordering direction) x fiber dim,T12 step 4b · symmetry_meta.ordering_principal_axis
+unexplained by any measured property,2.259752388382757,,mean residual 0.411 of within-type variance x PR(S_w) 5.50,T9 step 3 · budget_meta.payload.chi_continuous

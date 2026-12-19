@@ -1,0 +1,1039 @@
+[
+ {
+  "pdb_id": "6L77",
+  "chain": "A",
+  "uniprot": [
+   "A0A193DU83"
+  ],
+  "chain_len": 209,
+  "cluster": "UniRef50_A0ABQ7LZB0",
+  "n_members": 26,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "9O7U",
+  "chain": "A",
+  "uniprot": [
+   "B6VQA9"
+  ],
+  "chain_len": 267,
+  "cluster": "UniRef50_B6VQA9",
+  "n_members": 1,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "5X4R",
+  "chain": "A",
+  "uniprot": [
+   "K9N5Q8"
+  ],
+  "chain_len": 333,
+  "cluster": "UniRef50_K9N5Q8",
+  "n_members": 211,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "4P47",
+  "chain": "A",
+  "uniprot": [
+   "A6X7C5"
+  ],
+  "chain_len": 320,
+  "cluster": "UniRef50_A0A5C5CLT6",
+  "n_members": 334,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "2Y2Z",
+  "chain": "A",
+  "uniprot": [
+   "Q9AMH9"
+  ],
+  "chain_len": 238,
+  "cluster": "UniRef50_Q9AMH9",
+  "n_members": 24,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "1ES5",
+  "chain": "A",
+  "uniprot": [
+   "P39042"
+  ],
+  "chain_len": 260,
+  "cluster": "UniRef50_P39042",
+  "n_members": 1152,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "4AE7",
+  "chain": "A",
+  "uniprot": [
+   "Q8N1Q8"
+  ],
+  "chain_len": 186,
+  "cluster": "UniRef50_Q8N1Q8",
+  "n_members": 120,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "2G5X",
+  "chain": "A",
+  "uniprot": [
+   "P85101"
+  ],
+  "chain_len": 234,
+  "cluster": "UniRef50_P85101",
+  "n_members": 14,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "1U53",
+  "chain": "A",
+  "uniprot": [
+   "Q7Z1H1"
+  ],
+  "chain_len": 193,
+  "cluster": "UniRef50_A0AA36GSW2",
+  "n_members": 5,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "4YNO",
+  "chain": "A",
+  "uniprot": [
+   "O15264"
+  ],
+  "chain_len": 342,
+  "cluster": "UniRef50_O15264",
+  "n_members": 625,
+  "n_in_training": 6,
+  "truncated": false,
+  "examples": [
+   "A0A3Q7RN20",
+   "A0A4W2DUS0",
+   "A0A6J0IXB3",
+   "A0A6J2H9H8",
+   "A0A7R5KH58"
+  ]
+ },
+ {
+  "pdb_id": "2E8F",
+  "chain": "A",
+  "uniprot": [
+   "O67503"
+  ],
+  "chain_len": 132,
+  "cluster": "UniRef50_O67503",
+  "n_members": 8,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "9CPE",
+  "chain": "A",
+  "uniprot": [
+   "Q16611"
+  ],
+  "chain_len": 156,
+  "cluster": "UniRef50_Q16611",
+  "n_members": 47,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "6APO",
+  "chain": "A",
+  "uniprot": [],
+  "chain_len": 116,
+  "cluster": null,
+  "n_members": 0,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "6VJ4",
+  "chain": "A",
+  "uniprot": [
+   "Q81TU1"
+  ],
+  "chain_len": 213,
+  "cluster": "UniRef50_Q81TU1",
+  "n_members": 275,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "1P1L",
+  "chain": "A",
+  "uniprot": [
+   "O28301"
+  ],
+  "chain_len": 102,
+  "cluster": "UniRef50_O28301",
+  "n_members": 8,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "6IY4",
+  "chain": "I",
+  "uniprot": [
+   "G3MEU6"
+  ],
+  "chain_len": 93,
+  "cluster": "UniRef50_A0A0M3UE06",
+  "n_members": 17,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "5OQ0",
+  "chain": "A",
+  "uniprot": [
+   "P02766"
+  ],
+  "chain_len": 116,
+  "cluster": "UniRef50_P02766",
+  "n_members": 123,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "4P5U",
+  "chain": "A",
+  "uniprot": [
+   "P27859"
+  ],
+  "chain_len": 262,
+  "cluster": "UniRef50_P27859",
+  "n_members": 1485,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "1BK1",
+  "chain": "A",
+  "uniprot": [
+   "P33557"
+  ],
+  "chain_len": 182,
+  "cluster": "UniRef50_P55329",
+  "n_members": 69,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "1QAU",
+  "chain": "A",
+  "uniprot": [
+   "P29476"
+  ],
+  "chain_len": 112,
+  "cluster": "UniRef50_P29476",
+  "n_members": 456,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "1OJQ",
+  "chain": "A",
+  "uniprot": [
+   "Q9ADS9"
+  ],
+  "chain_len": 212,
+  "cluster": "UniRef50_P24121",
+  "n_members": 23,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "2RIS",
+  "chain": "A",
+  "uniprot": [
+   "Q5A3V6"
+  ],
+  "chain_len": 196,
+  "cluster": "UniRef50_Q5A3V6",
+  "n_members": 111,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "3SK9",
+  "chain": "A",
+  "uniprot": [
+   "Q53VY2"
+  ],
+  "chain_len": 230,
+  "cluster": "UniRef50_Q53VY2",
+  "n_members": 26,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "1CUK",
+  "chain": "A",
+  "uniprot": [
+   "P0A809"
+  ],
+  "chain_len": 190,
+  "cluster": "UniRef50_P0A809",
+  "n_members": 3319,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "6UT9",
+  "chain": "A",
+  "uniprot": [
+   "E9BVI9"
+  ],
+  "chain_len": 161,
+  "cluster": "UniRef50_P12473",
+  "n_members": 1468,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "3M70",
+  "chain": "A",
+  "uniprot": [
+   "P45134"
+  ],
+  "chain_len": 277,
+  "cluster": "UniRef50_E1X791",
+  "n_members": 739,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "1I2T",
+  "chain": "A",
+  "uniprot": [
+   "O95071"
+  ],
+  "chain_len": 61,
+  "cluster": "UniRef50_O95071",
+  "n_members": 1690,
+  "n_in_training": 7,
+  "truncated": false,
+  "examples": [
+   "A0A452RUE0",
+   "A0A673UKV9",
+   "A0A7J8C4S7",
+   "A0A7J8DV89",
+   "B3KML2"
+  ]
+ },
+ {
+  "pdb_id": "1WNA",
+  "chain": "A",
+  "uniprot": [
+   "Q5SI52"
+  ],
+  "chain_len": 123,
+  "cluster": "UniRef50_A0ABN4IJS4",
+  "n_members": 18,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "3L78",
+  "chain": "A",
+  "uniprot": [
+   "Q8DU17"
+  ],
+  "chain_len": 117,
+  "cluster": "UniRef50_Q8DU17",
+  "n_members": 624,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "2IM9",
+  "chain": "A",
+  "uniprot": [
+   "Q5ZY11"
+  ],
+  "chain_len": 299,
+  "cluster": "UniRef50_Q5ZY11",
+  "n_members": 21,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "2X4J",
+  "chain": "A",
+  "uniprot": [
+   "Q6ZYJ4"
+  ],
+  "chain_len": 109,
+  "cluster": "UniRef50_Q6ZYJ4",
+  "n_members": 1,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "2FD5",
+  "chain": "A",
+  "uniprot": [
+   "Q9HZ91"
+  ],
+  "chain_len": 180,
+  "cluster": "UniRef50_Q9HZ91",
+  "n_members": 1075,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "4K2N",
+  "chain": "A",
+  "uniprot": [
+   "Q2W7Q6"
+  ],
+  "chain_len": 260,
+  "cluster": "UniRef50_A0A5J6MVT9",
+  "n_members": 17,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "12WN",
+  "chain": "A",
+  "uniprot": [],
+  "chain_len": 228,
+  "cluster": null,
+  "n_members": 0,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "4BXP",
+  "chain": "A",
+  "uniprot": [
+   "E7FCY1"
+  ],
+  "chain_len": 170,
+  "cluster": null,
+  "n_members": 0,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "9C38",
+  "chain": "A",
+  "uniprot": [
+   "Q9BZ71"
+  ],
+  "chain_len": 314,
+  "cluster": "UniRef50_Q9BZ71",
+  "n_members": 345,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "4Q2S",
+  "chain": "A",
+  "uniprot": [
+   "O13892"
+  ],
+  "chain_len": 136,
+  "cluster": "UniRef50_O13892",
+  "n_members": 4,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "5GKV",
+  "chain": "A",
+  "uniprot": [
+   "Q9ABH2"
+  ],
+  "chain_len": 371,
+  "cluster": "UniRef50_A0A4P1KKQ7",
+  "n_members": 125,
+  "n_in_training": 1,
+  "truncated": false,
+  "examples": [
+   "D9QKD7"
+  ]
+ },
+ {
+  "pdb_id": "1LKF",
+  "chain": "A",
+  "uniprot": [
+   "P0A077"
+  ],
+  "chain_len": 292,
+  "cluster": "UniRef50_Q2FVK1",
+  "n_members": 226,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "8GC6",
+  "chain": "A",
+  "uniprot": [
+   "Q9I0I1"
+  ],
+  "chain_len": 123,
+  "cluster": "UniRef50_Q9I0I1",
+  "n_members": 2099,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "7W3W",
+  "chain": "A",
+  "uniprot": [
+   "A0A9X0R8I3"
+  ],
+  "chain_len": 309,
+  "cluster": "UniRef50_A0A7X0H9B8",
+  "n_members": 6,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "3RNV",
+  "chain": "A",
+  "uniprot": [
+   "P89509"
+  ],
+  "chain_len": 123,
+  "cluster": "UniRef50_P89509",
+  "n_members": 514,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "1YH2",
+  "chain": "A",
+  "uniprot": [
+   "Q9NPD8"
+  ],
+  "chain_len": 156,
+  "cluster": "UniRef50_Q9NPD8",
+  "n_members": 494,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "1J5X",
+  "chain": "A",
+  "uniprot": [
+   "Q9WZS0"
+  ],
+  "chain_len": 312,
+  "cluster": "UniRef50_Q9WZS0",
+  "n_members": 5,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "1J3A",
+  "chain": "A",
+  "uniprot": [
+   "O59300"
+  ],
+  "chain_len": 129,
+  "cluster": "UniRef50_Q9V196",
+  "n_members": 20,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "5U75",
+  "chain": "A",
+  "uniprot": [
+   "G0Z026"
+  ],
+  "chain_len": 144,
+  "cluster": "UniRef50_G0Z026",
+  "n_members": 48,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "6FM5",
+  "chain": "A",
+  "uniprot": [
+   "Q6XBY7"
+  ],
+  "chain_len": 157,
+  "cluster": "UniRef50_N9D8T8",
+  "n_members": 73,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "1S7K",
+  "chain": "A",
+  "uniprot": [
+   "Q8ZPC0"
+  ],
+  "chain_len": 158,
+  "cluster": "UniRef50_P13857",
+  "n_members": 310,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "2QYW",
+  "chain": "A",
+  "uniprot": [
+   "O88384"
+  ],
+  "chain_len": 92,
+  "cluster": "UniRef50_Q9UEU0",
+  "n_members": 266,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "4MNO",
+  "chain": "A",
+  "uniprot": [
+   "Q9V138"
+  ],
+  "chain_len": 95,
+  "cluster": "UniRef50_Q9V138",
+  "n_members": 41,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "3WRP",
+  "chain": "A",
+  "uniprot": [
+   "P0A881"
+  ],
+  "chain_len": 101,
+  "cluster": "UniRef50_P0A881",
+  "n_members": 379,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "1IXL",
+  "chain": "A",
+  "uniprot": [
+   "O58863"
+  ],
+  "chain_len": 127,
+  "cluster": "UniRef50_O58863",
+  "n_members": 76,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "7BFY",
+  "chain": "A",
+  "uniprot": [
+   "B4EH86"
+  ],
+  "chain_len": 131,
+  "cluster": "UniRef50_B4EH86",
+  "n_members": 65,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "6NFS",
+  "chain": "A",
+  "uniprot": [
+   "C3JYL7"
+  ],
+  "chain_len": 97,
+  "cluster": "UniRef50_A0A7D5H660",
+  "n_members": 829,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "8THA",
+  "chain": "A",
+  "uniprot": [
+   "P41212"
+  ],
+  "chain_len": 77,
+  "cluster": "UniRef50_P41212",
+  "n_members": 506,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "8T7K",
+  "chain": "A",
+  "uniprot": [
+   "Q73MJ7"
+  ],
+  "chain_len": 156,
+  "cluster": "UniRef50_P19478",
+  "n_members": 36,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "3H6Q",
+  "chain": "A",
+  "uniprot": [
+   "B9V973"
+  ],
+  "chain_len": 168,
+  "cluster": "UniRef50_B9V973",
+  "n_members": 15,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "9E7C",
+  "chain": "A",
+  "uniprot": [
+   "Q92734"
+  ],
+  "chain_len": 87,
+  "cluster": "UniRef50_Q92734",
+  "n_members": 106,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "2QHT",
+  "chain": "A",
+  "uniprot": [
+   "Q5SLQ3"
+  ],
+  "chain_len": 210,
+  "cluster": "UniRef50_Q5SLQ3",
+  "n_members": 79,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "4H89",
+  "chain": "A",
+  "uniprot": [
+   "D2Q3N2"
+  ],
+  "chain_len": 163,
+  "cluster": "UniRef50_A0ACG2K526",
+  "n_members": 394,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "5EGG",
+  "chain": "A",
+  "uniprot": [
+   "P61077"
+  ],
+  "chain_len": 148,
+  "cluster": "UniRef50_P61077",
+  "n_members": 197,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "6GEU",
+  "chain": "A",
+  "uniprot": [
+   "Q5T440"
+  ],
+  "chain_len": 310,
+  "cluster": "UniRef50_Q5T440",
+  "n_members": 160,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "1IKO",
+  "chain": "P",
+  "uniprot": [
+   "P52800"
+  ],
+  "chain_len": 141,
+  "cluster": "UniRef50_P52799",
+  "n_members": 425,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "7B5W",
+  "chain": "A",
+  "uniprot": [
+   "I7JWA3"
+  ],
+  "chain_len": 97,
+  "cluster": "UniRef50_I7JWA3",
+  "n_members": 27,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "2FWM",
+  "chain": "X",
+  "uniprot": [
+   "P15047"
+  ],
+  "chain_len": 212,
+  "cluster": "UniRef50_P15047",
+  "n_members": 2563,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "3UX2",
+  "chain": "A",
+  "uniprot": [
+   "Q9H5X1"
+  ],
+  "chain_len": 122,
+  "cluster": "UniRef50_Q9H5X1",
+  "n_members": 55,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "2HLR",
+  "chain": "A",
+  "uniprot": [
+   "Q91WY9"
+  ],
+  "chain_len": 67,
+  "cluster": "UniRef50_Q13873",
+  "n_members": 301,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "4PSD",
+  "chain": "A",
+  "uniprot": [
+   "A0A024SC78"
+  ],
+  "chain_len": 223,
+  "cluster": "UniRef50_A8QPD8",
+  "n_members": 44,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "2PE8",
+  "chain": "A",
+  "uniprot": [
+   "Q96I25"
+  ],
+  "chain_len": 101,
+  "cluster": "UniRef50_Q96I25",
+  "n_members": 189,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "1DUN",
+  "chain": "A",
+  "uniprot": [
+   "P11204"
+  ],
+  "chain_len": 120,
+  "cluster": "UniRef50_P11204",
+  "n_members": 23,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "1W41",
+  "chain": "A",
+  "uniprot": [
+   "P29160"
+  ],
+  "chain_len": 99,
+  "cluster": "UniRef50_Q5JE35",
+  "n_members": 31,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "6UPS",
+  "chain": "A",
+  "uniprot": [
+   "B3CVM3"
+  ],
+  "chain_len": 238,
+  "cluster": "UniRef50_B3CVM3",
+  "n_members": 9,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "4U3V",
+  "chain": "A",
+  "uniprot": [
+   "O31784"
+  ],
+  "chain_len": 242,
+  "cluster": "UniRef50_O31784",
+  "n_members": 731,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "1A1X",
+  "chain": "A",
+  "uniprot": [
+   "P56278"
+  ],
+  "chain_len": 106,
+  "cluster": "UniRef50_P56278",
+  "n_members": 142,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "6NI4",
+  "chain": "A",
+  "uniprot": [
+   "Q4K977"
+  ],
+  "chain_len": 226,
+  "cluster": "UniRef50_Q8G9F9",
+  "n_members": 542,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "9DJ9",
+  "chain": "A",
+  "uniprot": [
+   "P51452"
+  ],
+  "chain_len": 178,
+  "cluster": "UniRef50_P51452",
+  "n_members": 33,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "4WZ0",
+  "chain": "A",
+  "uniprot": [
+   "Q5X159"
+  ],
+  "chain_len": 107,
+  "cluster": "UniRef50_Q5ZRQ0",
+  "n_members": 3,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "8XSH",
+  "chain": "A",
+  "uniprot": [
+   "C5RYK2"
+  ],
+  "chain_len": 339,
+  "cluster": "UniRef50_C5RYK2",
+  "n_members": 1,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ },
+ {
+  "pdb_id": "3C0F",
+  "chain": "B",
+  "uniprot": [
+   "O28758"
+  ],
+  "chain_len": 80,
+  "cluster": "UniRef50_O28758",
+  "n_members": 1,
+  "n_in_training": 0,
+  "truncated": false,
+  "examples": []
+ }
+]

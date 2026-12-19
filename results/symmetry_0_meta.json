@@ -1,0 +1,33 @@
+{
+ "config": {
+  "seed": 0,
+  "ckpt": "checkpoints/AE1_ucond_512.ckpt",
+  "ckpt_sha256": "898da17022cdeaaaea7caace41c8b6fe7bfcb78be4876b0113127eb9bb1527e6",
+  "per_type": 60,
+  "n_chains": 50,
+  "shard": 0,
+  "n_shards": 4,
+  "symmetric": [
+   "PHE",
+   "TYR",
+   "ASP",
+   "GLU",
+   "ARG"
+  ],
+  "note": "T12; canonical frame headline, global frame as a control"
+ },
+ "counts": {
+  "GLN|asymmetric_heteroatom": 60,
+  "VAL|asymmetric_prochiral": 60,
+  "ASN|asymmetric_heteroatom": 60,
+  "PHE|symmetric": 60,
+  "HIS|asymmetric_heteroatom": 60,
+  "LEU|asymmetric_prochiral": 60,
+  "ASP|symmetric": 60,
+  "TYR|symmetric": 60,
+  "ARG|symmetric": 60,
+  "ALA|noop": 60,
+  "GLY|noop": 60,
+  "GLU|symmetric": 60
+ }
+}
