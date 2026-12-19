@@ -114,7 +114,7 @@ Exclusions, and why they are what they are:
   collision.
 
 No MolProbity or Phenix binary is available in this environment, so the
-independent clashscore the plan asks for as a second measure is **not**
+independent clashscore is **not**
 reported. The geometry z-scores are an independent check of a different kind
 (covalent rather than steric), and the native baseline below is what makes the
 clash numbers interpretable.

@@ -14,6 +14,7 @@
 # the JSON sidecar of the table it produced, and is named in the report that
 # uses it.
 set -euo pipefail
+mkdir -p logs
 PY=.venv/bin/python
 SHARDS=${SHARDS:-8}
 log() { echo "=== $* ($(date +%H:%M:%S))"; }

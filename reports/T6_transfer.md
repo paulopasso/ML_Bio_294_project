@@ -29,7 +29,7 @@ from 121 proteins is a property of the latent space, not of those proteins.
 
 ## 2. Stratified transfer: the confound check comes back clean
 
-This is the check the plan flags as decisive: a direction fitted on exposed
+A direction fitted on exposed
 leucines that fails on buried ones would suggest the probe learned "exposed
 leucines tend to be tp" rather than a conformational axis.
 
@@ -49,8 +49,7 @@ test strata):
 **At α = 2.86**, before saturation: every cell 0.981–1.000.
 
 The matrix is **uniform, not off-diagonal**. A direction fitted on 296
-exposed leucines works perfectly on buried ones. The burial confound the plan
-warned about is not present.
+exposed leucines works perfectly on buried ones.
 
 The directions themselves say the same thing more directly — pairwise cosine
 between stratum-specific directions:
@@ -85,10 +84,10 @@ The exposed stratum has a wider latent spread and a slightly shorter distance
 to cover, so at any fixed α it is further along its own transition. By
 α ≥ 2.86 everything saturates and the difference disappears.
 
-## 3. Residue generalisation: the plan's expectation inverts
+## 3. Transfer across residue types
 
-The plan nominates VAL as "a clean three-state χ1 positive control" and MET
-as "a hard high-entropy case". The measurement puts them the other way round.
+We expected higher success on VAL than MET because VAL has fewer states.
+The observed ranking was reversed.
 
 Canonical frame, `d_raw_mean`, held-out chains:
 
@@ -160,8 +159,7 @@ is within noise at these sample sizes.
 
 ### Novelty
 
-The plan asks for success against sequence identity to the nearest training
-chain. Rather than run an alignment search against 344,507 AFDB sequences —
+We used a proxy for sequence identity to the nearest training chain. Rather than run an alignment search against 344,507 AFDB sequences —
 which would give a bound from a subsample — each held-out chain's **UniRef50
 cluster** is checked against both published training ID lists. That is a
 curated homology test, exact at the 50% identity level.

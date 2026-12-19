@@ -157,8 +157,7 @@ latent and the Cα trace: `decoder.feats_seq: [ca_coors_nm, z_latent_seq]`,
 `coors_nm [b,n,37,3]`, `seq_logits [b,n,20]`, `aatype_max [b,n]`,
 `atom_mask [b,n,37]`.
 
-All three facts the plan asks to confirm hold, and the smoke test checks each
-numerically (`reports/_t0_smoke.txt`):
+The [smoke test](../reports/ae1_smoke_test.txt) checks three properties.
 
 - **Cα is copied from the input, not predicted.** `decoder.py:173-176`. This
   checkpoint has `abs_coors: False`, so the relative branch runs: slot 1 is
@@ -238,7 +237,7 @@ residue it measures, and reports sequence recovery over those residues.
 
 ## Smoke test
 
-`scripts/smoke_encode_decode.py` (log: `reports/_t0_smoke.txt`).
+`scripts/smoke_encode_decode.py` ([output](../reports/ae1_smoke_test.txt)).
 
 | pdb | L | sc missing | seq rec. (complete) | seq rec. (all) | all-atom RMSD Å | χ1 MAE ° | n LEU | LEU rotamer round-trip | Cα err nm | forced-seq Δ |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -259,9 +258,9 @@ after:
 - **One of 1PGA's three leucines already fails to round-trip its rotamer
   class**, with no editing at all. The ceiling is visibly below 1.0 at n = 18.
 
-## Contradictions with the paper
+## Comparison with the paper
 
-None. Every architectural fact the plan lists (8-d latent, β = 1e-4,
+The reported architecture (8-d latent, β = 1e-4,
 `p(s|x_Cα,z)·p(x_¬Cα|x_Cα,z)` factorisation, unit-variance Gaussian atom head,
 decoded-sequence atom selection, copied Cα, pair-biased non-local decoder) is
 confirmed in source or in the checkpoint's own config.
@@ -269,8 +268,8 @@ confirmed in source or in the checkpoint's own config.
 Two clarifications rather than contradictions:
 
 1. Upstream's AE inference path uses the **sampled** latent, not the mean
-   (`autoencoder.py:807-815`). The plan's T2 is right to fix the choice
-   explicitly in config; T5 step 5 covers the other setting.
+   (`autoencoder.py:807-815`). T2 records the choice in the configuration.
+   T5 step 5 covers the other setting.
 2. The released `configs/training_ae.yaml` points at a PDB dataloader, which
    is **not** what the released checkpoints trained on. Taking that config at
    face value would invert T1's exclusion argument.

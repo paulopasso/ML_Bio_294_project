@@ -74,12 +74,9 @@ n = 3,389:
 | **z against the null** | **−171.5** |
 | permutation p | < 1 × 10⁻⁴ |
 
-**The pre-registered dichotomy does not resolve, and that has to be said
-plainly.** The plan fixed a 15° line in advance and the measurement landed on
-it: median 14.95°, CI [14.75, 15.21], 50.4% of residues on each side. Reading
-"median < 15° ⇒ type-agnostic" off that would be reporting the third decimal
-place of a threshold chosen for roundness. The dichotomy as posed is a
-coin-flip here.
+The median was 14.95° and 50.4% of residues fell below 15°. The confidence
+interval [14.75°, 15.21°] spans the prespecified threshold, so this test
+cannot resolve the distinction.
 
 **What does resolve is the comparison to the null.** The null permutes each
 slot's χ1 across residues independently, preserving every slot's marginal χ1
@@ -128,10 +125,9 @@ decoded type is almost exact and the shadows degrade in the same order:
 ## Step 4 — The bond-length diagnostic: type-specific for the decoded type's
 ## own slot, shrunk for every other
 
-The plan offered two outcomes: each slot at its own Engh–Huber radius (type
+We considered two possibilities, each slot at its own Engh–Huber radius (type
 information reaches the coordinates) or all slots at a common radius (the head
-places a generic γ). **Neither happened.** The split is along a line the plan
-did not anticipate, and it is sharp.
+places a generic γ). The observations fit neither prediction.
 
 Ideals are derived from the vendored Engh–Huber table, not hand-copied — an
 earlier draft had them typed in and they had drifted by up to 0.015 Å, most of
@@ -228,7 +224,7 @@ steerability law is built to explain.
    readout and not an artefact.
 2. Conformational **direction** is encoded type-agnostically: across-slot χ1
    agreement is 14.95° against a 54.65° null, z = −171.
-3. The plan's 15° line does **not** decide the question — the CI straddles it —
+3. The prespecified 15° threshold does **not** decide the question — the CI straddles it —
    and the informative statement is the null comparison, not the threshold.
 4. Covalent **radius** is type-specific only for the decoded type's own slot
    (all five within |z| ≤ 1.3); shadow slots are shrunk to 0.65 of ideal.

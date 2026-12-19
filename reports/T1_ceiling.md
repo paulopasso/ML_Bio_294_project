@@ -18,7 +18,7 @@ class the autoencoder cannot round-trip into without any editing at all.
 | an independent normals-based dihedral, no shared code | **2.8 × 10⁻¹⁴ °** |
 | `mdtraj.compute_dihedrals`, a different library | **5.7 × 10⁻⁴ °** |
 
-Both inside the 10⁻³ ° tolerance the plan asks for.
+Both errors were within the prespecified 10⁻³ ° tolerance.
 
 Worth recording how this check earned its keep: the first version of the
 independent implementation omitted the IUPAC leading minus sign and returned
@@ -49,7 +49,7 @@ Class frequencies also reproduce the published populations — LEU mt 61.1% and
 tp 29.3% here against Lovell's ~59% and ~29% — so the labeller is measuring
 rotamers and not an artefact of this dataset.
 
-## The class histogram is as the plan predicted
+## Observed rotamer frequencies
 
 LEU, 3,389 residues: **mt 61.1%** dominates, **tp 29.3%** is the main minority
 state, then outlier 3.4%, mp 3.2%, tt 2.2%, pp 0.8%.
@@ -91,13 +91,12 @@ under editing is caused by the edit.
 
 ### What this means for T3
 
-The plan says to flag prominently any class round-tripping under ~70%. One
-does: **`outlier`, at 0.681 for LEU** (0.750 MET, 0.286 VAL). Three
-consequences, and the first is a result in its own right:
+The **`outlier`** recovery rates were 0.681 for LEU, 0.750 for MET and
+0.286 for VAL. LEU and VAL fell below the prespecified 70% threshold.
 
 1. **The decoder regularises toward canonical rotamers.** 32% of leucines that
    are natively between wells come back *in* a well — 11 as mp, 10 as mt, 9 as
-   tp, 6 as tt. This is the conditional-mean behaviour the plan predicts from
+   tp, 6 as tt. This is consistent with the conditional mean predicted by
    a factorized unit-variance Gaussian atom head, and it is visible with no
    editing whatsoever. It also sets the direction of the bias: the decoder
    prefers canonical states, so an edit that *produces* smearing is working

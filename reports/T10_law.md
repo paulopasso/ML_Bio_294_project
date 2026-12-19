@@ -58,7 +58,7 @@ predicted steerable by every estimator.
 Two poolings are reported, because conflating them is how this analysis went
 wrong twice during development and both are needed:
 
-**(a) The pre-registered comparison.** The plan named VAL 0.515 and MET 0.948.
+**(a) The pre-registered comparison.** The prespecified benchmarks were 0.515 for VAL and 0.948 for MET.
 Those are Part A / T6's per-type rates, which pool every transition of the
 headline direction family. Reproduced exactly:
 
@@ -207,7 +207,7 @@ asymmetry is explained by destination-well width, Spearman +0.857.
 **Not established — this task's central claim fails.** The quantitative
 predictor `margin / |slope|` does not predict the observed break dose: r² is
 −181 at best and the secant variant is rank-anti-correlated at −0.800. The
-binary law is indistinguishable from a constant "yes". **The plan's
+binary law is indistinguishable from a constant "yes". **The
 pre-registered out-of-sample test — calibrate on LEU, predict VAL's failure —
 is not passed: the law predicts VAL steerable.**
 

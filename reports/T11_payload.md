@@ -150,8 +150,7 @@ all three. The side-chain and identity columns are not separable — exactly the
 
 ### Cross-check against T9 step 5
 
-The plan asks for this table to be checked against T9's per-dimension mutual
-information, and the agreement is the strongest single result in Part B:
+We compared these values with the per-dimension mutual information estimates from T9.
 
 | comparison | Spearman | Pearson |
 |---|---|---|

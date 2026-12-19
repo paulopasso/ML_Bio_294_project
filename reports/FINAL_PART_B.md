@@ -1,6 +1,6 @@
 # Part B — How identity and conformation share eight dimensions
 
-Synthesis of T8 through T13, specified in `PLAN_T8_T13.md`.
+This study examines how the eight latent coordinates encode residue identity and side-chain conformation.
 
 **Set** 35,842 residues from 200 held-out X-ray chains, all 20 residue types,
 canonical frame throughout. Any global-frame number is labelled a control.
@@ -149,8 +149,8 @@ This was a central deliverable and it failed.
 - **Binarily**: the law predicts "steerable" for all seven types, agreeing
   7/7 — exactly matching the best constant predictor's 7/7. It never predicts
   failure, so it cannot be wrong informatively.
-- **The pre-registered test is not passed.** The plan asked for a law
-  calibrated on LEU that predicts VAL's failure (0.515) and MET's success
+- **The pre-registered test is not passed.** The test required a model
+  calibrated on LEU to predict VAL's failure (0.515) and MET's success
   (0.948). Both rates are reproduced exactly, and the law predicts **both**
   steerable.
 
@@ -212,7 +212,7 @@ failures. **The binary law is better described as untested than refuted.**
 | G4 | the steerability law, predicted vs observed — **fails** |
 | G5 | latent centroid distances beside T5's confusion matrix |
 | G6 | backbone share by secondary structure |
-| G7 | the cost of atom-ordering bookkeeping (beyond the plan's fixed list; added because T12's result had no figure) |
+| G7 | the cost of atom-ordering bookkeeping |
 
 All in light and dark, PDF and PNG, colour-blind-safe palette.
 

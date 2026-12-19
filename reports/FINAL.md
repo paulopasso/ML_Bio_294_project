@@ -158,9 +158,8 @@ Encode a native structure, decode with the latent untouched, 6,632 residues in
 Identity round-trips at 1.000 for every class of every residue type studied,
 so the identity gate in §3 is not limited by the autoencoder.
 
-The one class below the plan's 70% flag is `outlier`, and it is informative
-rather than inconvenient: **32% of leucines that natively sit between wells
-come back inside one.** The decoder regularises toward canonical rotamers,
+Only the `outlier` class fell below the prespecified 70% threshold. During
+reconstruction, **32% of leucines between wells moved into a well.** The decoder regularises toward canonical rotamers,
 which is the conditional-mean behaviour predicted from a factorized
 unit-variance Gaussian atom head — visible before any editing. `outlier` is
 consequently never used as a steering *target*, only recorded as an outcome.
@@ -213,8 +212,7 @@ result.
 reaches 0.339 and takes identity down with it; `d_soft` gets monotonically
 worse as the identity penalty grows (0.672 → 0.420 → 0.247 → 0.224), while
 protecting an identity that was never at risk. `d_orth` does not exist. The
-plan's contingency pointed at `d_soft` as the substitute for the impossible
-`d_orth`; the substitute turns out to be unnecessary.
+proposed substitute, `d_soft`, gave no advantage here.
 
 **Smearing is real but transient.** Mid-transition (α ≈ 1.9–3.0) about 9% of
 side chains sit in no well at all and the mean distance to the nearest well
@@ -300,11 +298,10 @@ conformational.
 **Across burial strata:** the fit-stratum × test-stratum matrix is **uniform**
 — every cell 1.00 at the operating dose, 0.981–1.000 at α = 2.86 — and
 stratum-specific directions have pairwise cosine ≥ 0.996. A direction fitted
-on 296 exposed leucines works perfectly on buried ones. The confound the plan
-warned about ("the probe learned that exposed leucines tend to be tp") is not
-present.
+on 296 exposed leucines works perfectly on buried ones. This transfer argues against the
+explanation that the probe simply learned a preference for tp at exposed sites.
 
-**Across residue types, the plan's expectation inverts.** MET — five classes,
+**Performance across residue types.** MET — five classes,
 three χ angles, nominated as the hard case — reaches 0.948 with identity
 1.000. VAL — three states, one χ, nominated as the clean positive control —
 reaches only 0.515 and is the one type where identity fails. Broken out by
@@ -356,8 +353,8 @@ that the structure elsewhere is unaffected.
 
 **Further limits specific to this study.** Only Cα is held fixed by
 construction; N/C/O move 0.128 Å. Clash counting is MolProbity-style but no
-MolProbity or Phenix binary was available, so the independent clashscore the
-plan asks for as a second measure is absent. No structure is relaxed or
+MolProbity or Phenix binary was available, so we could not report an independent
+clashscore. No structure is relaxed or
 force-field scored, so "2.3 clashes" is a property of the raw decode, not of
 a refined model. The control suite covers one transition in one frame. The
 main sweep covers mt↔tp (90.4% of leucines) at full resolution and the minor

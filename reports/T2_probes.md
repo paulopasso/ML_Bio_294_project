@@ -24,8 +24,7 @@ subspace of `z` exists. A direction fitted in one global orientation therefore
 need not mean anything in another.
 
 - **global** — the latent as the encoder produced it, in whatever orientation
-  the deposited structure happens to be in. This is the literal reading of the
-  plan.
+  the deposited structure happens to be in.
 - **canonical** — the protein re-encoded so the target residue has the
   identity backbone frame, and that residue's latent read there. One encoder
   pass per residue.
@@ -86,7 +85,7 @@ smaller because it costs one encoder pass per residue
 (`scripts/t2_identity_canon.py`), which is why it was built as a separate
 20-type sample rather than taken from T1's cache.
 
-## 3. The null space is empty — the plan's degenerate case
+## 3. Rank of the identity contrasts
 
 The rows that constrain an identity-preserving edit are the 19 logit contrasts
 `w_LEU − w_other`, not `W_id` itself: an edit is identity-preserving exactly
@@ -97,7 +96,7 @@ when it leaves every margin between LEU and a competitor unchanged.
 | global | 8 | 19 | **8** | **0** | 54.9, 22.1, 16.3, 12.2, 8.7, 3.9, 2.5, 1.64 |
 | canonical | 8 | 19 | **8** | **0** | 27.3, 11.6, 8.3, 7.7, 4.9, 2.8, 2.1, 0.98 |
 
-**Stated plainly, as the plan requires: the null space has dimension 0 in both
+**The null space has dimension 0 in both
 frames.** The 19 identity contrasts span all eight latent dimensions, and not
 marginally — the smallest singular value is 1.6–3% of the largest, so the rank
 is 8 even at a 1% tolerance (at a 10% tolerance it is 5 global, 6 canonical).
@@ -111,8 +110,7 @@ factorizes as `p(s | x_Cα, z) · p(x_¬Cα | x_Cα, z)` with *the same* 8 dims
 feeding both heads.
 
 `d_orth` therefore does not exist and **no orthogonality is claimed anywhere
-in this project**. T3 proceeds with the soft-constrained variant, exactly as
-the plan's contingency specifies.
+in this project**. T3 evaluates the prespecified soft-constrained alternative.
 
 It is worth being precise about what this does and does not forbid. It forbids
 *exact* linear identity invariance. It says nothing about whether a direction
@@ -136,8 +134,7 @@ All unit L2 norm. `d_soft` has a closed form: maximising the rotamer-logit
 gain `g·d` under an L2 penalty `w‖Ad‖²` on the predicted identity-logit change
 gives `d ∝ (w·AᵀA + I)⁻¹g`. As `w → 0` this recovers `d_raw_logit`, and as
 `w → ∞` it recovers the null-space projection — so the penalty sweep
-interpolates exactly between the two alternatives the plan names, and the
-whole sweep is kept.
+interpolates between the two alternatives. We report the full sweep.
 
 ### What the penalty buys, and what it costs (LEU, canonical, mt↔tp)
 
@@ -203,13 +200,9 @@ In the canonical frame every stratum-specific direction is within 0.95 of
 every other and within 0.978–0.996 of the global fit. **The direction is one
 direction**, not a family of local ones.
 
-This answers the plan's step-5 question in the direction that simplifies T3:
-stratum-local directions are *not* required in the canonical frame. It also
-makes a falsifiable prediction for T6 — the fit-stratum × test-stratum matrix
-should be close to uniform in the canonical frame — which T6 tests rather than
-assumes.
+These results suggest that a shared direction across strata is sufficient in
+the canonical frame. T6 tests whether success rates remain similar across
+combinations of fitting and evaluation strata.
 
-The wider reading: the instability the plan anticipated from β = 1e-4 is
-really an artefact of the arbitrary global orientation, not of weak
-regularisation. Remove the frame and the local-linearity worry largely
-dissolves.
+The observed sensitivity to orientation offers an alternative explanation
+for the instability initially attributed to weak regularisation (β = 1e-4).

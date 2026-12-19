@@ -98,17 +98,12 @@ Two findings here, and the second is a clean negative:
    the rotamer axis falls from 1.00 to 0.34 as w grows) but could not have
    predicted that the protection was worthless; only decoding could.
 
-   This is worth stating plainly because the plan's contingency pointed at
-   `d_soft` as the replacement for the impossible `d_orth`. The replacement
-   turns out not to be needed: the margin does the job that no linear
-   projection could.
+   The proposed fallback, `d_soft`, did not improve identity retention.
 
 ## Flip or smear?
 
-The plan asks specifically whether mass accumulates *between* wells rather
-than transferring between them — the predicted failure mode of a
-conditional-mean decoder. It does, transiently, and the transient is
-measurable.
+A conditional-mean decoder might place side chains between rotamer wells.
+We observed this effect at intermediate strengths.
 
 | α | reached | decoded as `outlier` | mean distance to nearest well |
 |---|---|---|---|
@@ -173,8 +168,7 @@ everywhere (the metric raises if it does not).
 
 ## Forced-sequence ablation
 
-The plan asks whether the edit moved the side chain or moved the identity and
-let the side chain follow. T0 established that this can be answered exactly
+Could a change in decoded identity explain the side-chain displacement? T0 established that this can be answered exactly
 rather than approximately: the decoder's coordinate and identity heads are
 independent linear maps off one trunk, so pinning the sequence re-selects
 atom37 slots over **unchanged** coordinates.

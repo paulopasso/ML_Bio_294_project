@@ -4,7 +4,7 @@ __pycache__/
 .DS_Store
 .qodo/
 
-# large artefacts, all reproducible from the README's Run section
+# Local data and model weights (see docs/reproduction.md)
 data/
 checkpoints/
 vendor/la-proteina/
@@ -14,11 +14,13 @@ results/reconstruction.parquet
 results/pose_cost.parquet
 results/crystal_residues.parquet
 
-# the explainer write-up: published as an artifact, not part of the repo
+# Local exports
 paper.html
 
-# local scratch findings, deliberately untracked
+# Local planning and working notes
 NOTES-local.md
+/PLAN.md
+/PLAN_*.md
 
 # T1 latent cache: ~47 MB of encoder output, regenerate with
 # scripts/t1_ceiling.py (it is the expensive step, so keep it locally)
@@ -26,3 +28,5 @@ cache/
 
 # run logs; provenance lives in each table's JSON sidecar, not here
 logs/
+/reports/_t4_baselines.txt
+/reports/_t7_aggregate.txt

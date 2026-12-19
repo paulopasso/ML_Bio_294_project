@@ -8,7 +8,7 @@ construction and is dropped by the loader's finiteness filter. It is the only
 difference between the canonical count of 35,842 and the global control's
 35,843, and it shows up as LYS n = 2,163 against 2,164.
 **Class sizes** TRP 481 and CYS 441 are the smallest; nothing is below 50, so
-**no type is underpowered** by the plan's threshold.
+all types meet the prespecified sample-size threshold.
 **Seed** 0. **Permutations** 10,000. **Bootstrap** 2,000 chain-level
 replicates. **Bins** 12, equal-occupancy.
 
@@ -54,8 +54,7 @@ correlated, four of them **coincide**.
 
 ### Global-frame control
 
-The plan requires any global-frame number to be labelled a control, and this
-one earns its place:
+The global frame serves as a control.
 
 | | between PR | within PR | between trace share |
 |---|---|---|---|
@@ -98,8 +97,7 @@ covariance: the number of directions that type's own cloud actually occupies.
 | LYS | 2,163 | 4 | 4.784 | 3.732 |
 | *PRO* | *1,624* | *2* | *2.651* | *2.298* |
 
-PRO is excluded from the regression as the plan fixes, and reported here: its
-fiber dimension of 2.651 sits with the χ-less types, not with the other
+We excluded PRO from the regression as prespecified. Its fiber dimension of 2.651 sits with the χ-less types, not with the other
 two-χ types, which is what a ring-constrained χ1 should look like.
 
 Floor (0 χ): ALA 2.196, GLY 2.304. Ceiling (4 χ): LYS 4.784, ARG 5.329. The
@@ -189,8 +187,8 @@ How much of a type's within-type variance do measured properties account for?
 Reported as the cumulative r² of a grouped-CV linear fit, conformation block
 first.
 
-The plan's wording asks for a rotamer-class block, but **six types
-(ASN, ASP, HIS, PHE, TYR, TRP) have no rotamer library in this project** —
+Rotamer classes are unavailable for **six types
+(ASN, ASP, HIS, PHE, TYR, TRP)** —
 their χ2 bond is not three-fold, so a staggered p/t/m bin would be the wrong
 scheme rather than a missing one. In that variant their residual is
 bookkeeping and cannot be compared across types. The `chi_continuous` variant
