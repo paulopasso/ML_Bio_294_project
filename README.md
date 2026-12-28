@@ -34,6 +34,7 @@ The two studies used different clash definitions.
 | How the code represents identity and side-chain geometry | [Follow-up study](reports/FINAL_PART_B.md) · [Individual experiments](reports/) |
 | Measurements and figures | [Summary tables](results/summary/) · [All results](results/) · [Figures](figures/) |
 | Analysis code | [Representation](laprot/) · [X-ray experiments](latentrot/) · [Scripts](scripts/) · [Aggregation](analysis/) |
+| AE2 autoencoder | [Checkpoint and evaluation history](checkpoints/ae2/) · [Weights (182 MiB)](checkpoints/ae2/FRESH_local.pt) |
 | Environment and model | [Dependencies](env/requirements.lock) · [Checkpoint and API notes](docs/API_NOTES.md) · [Upstream implementation](https://github.com/NVIDIA-BioNeMo/la-proteina) |
 
 The paper and its figure sources are on the [draft branch](https://github.com/paulopasso/ML_Bio_294_project/tree/draft/paper).
